@@ -15,7 +15,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119 a
 | Text encoding | UTF-8, Unicode scalar values only | RFC 3629 |
 | Canonical JSON | JCS, HMP integer profile (Section 2) | RFC 8785 |
 | Hash | SHA-256 | FIPS 180-4 |
-| Signatures | Ed25519, strict verification (no ZIP-215 relaxations) | RFC 8032 |
+| Signatures | Ed25519, strict verification (Section 1.3) | RFC 8032 |
 | Merkle tree | Certificate Transparency construction | RFC 9162 Section 2.1 |
 | Key derivation (lineage) | PBKDF2-HMAC-SHA256 | RFC 8018 |
 | Binary text encoding | base64url without padding for keys and signatures; lowercase hex for digests | RFC 4648 |
@@ -67,6 +67,7 @@ A separator MUST NOT be reused for a different purpose. A new purpose or a chang
 - Public keys MUST be canonical encodings of points that are not of small order.
 - `key_id = HEX(domain_hash("HMP:KEY_ID:1", public_key_bytes))`.
 - `sign(SEP, data) = Ed25519.Sign(secret, domain_input(SEP, data))`, written as base64url (86 characters).
+- Verification is strict: public keys and `R` MUST be canonical point encodings, `S` MUST be less than the group order L, public keys of small order are rejected, and the cofactored equation `[8][S]B = [8]R + [8][k]A` of RFC 8032 Section 5.1.7 is checked. Every implementation MUST use this exact rule so that all verifiers accept and reject the same signatures.
 
 ---
 
@@ -373,10 +374,11 @@ A verifier processes blocks in height order and MUST check, for every block:
 5. Publisher signature and witness quorum under that epoch.
 6. For each entry: payload validity, network, identifier, attestations; for each tombstone, well-formed digests.
 7. `body_hash` and `merkle_root`; no duplicate message identifiers within a block.
+8. `created_at` of the block is not earlier than that of the preceding block, and no message `created_at` is later than its block's `created_at`.
 
 A tombstone is not a verification failure; verifiers report the message as "content unavailable at this source".
 
-Issue codes used by the reference implementations include `height_gap`, `chain_break`, `sequence_gap`, `epoch_boundary`, `epoch_mismatch`, `publisher_unauthorized`, `publisher_signature`, `witness_quorum`, `certificate_mismatch`, `payload_invalid`, `message_id_mismatch`, `author_signature`, `moderation_attestation`, `body_hash_mismatch`, `merkle_root_mismatch`, `duplicate_message`, `count_mismatch`.
+Issue codes used by the reference implementations include `height_gap`, `chain_break`, `sequence_gap`, `epoch_boundary`, `epoch_mismatch`, `publisher_unauthorized`, `publisher_signature`, `witness_quorum`, `certificate_mismatch`, `payload_invalid`, `message_id_mismatch`, `author_signature`, `moderation_attestation`, `body_hash_mismatch`, `merkle_root_mismatch`, `duplicate_message`, `count_mismatch`, `timestamp_regression`, `message_after_block`.
 
 ---
 

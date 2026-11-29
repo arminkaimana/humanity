@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+      - name: Protocol vectors are deterministic
+        run: pnpm vectors && git diff --exit-code tests/protocol-vectors
+      - name: Tests (TypeScript, including the local Genesis Test)
+        run: pnpm test
+      - name: Independent Python verifier
+        run: |
+          python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors
+          python3 -I -m unittest discover -s verifiers/python
+      - name: Web app and offline reader
+        run: |
+          pnpm --filter @humanity/web build
+          pnpm --filter @humanity/web run budget
+          pnpm --filter @humanity/reader run check
+      - name: CLI bundle
+        run: pnpm --filter @humanity/cli build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the reference node image
+        run: docker build -f infrastructure/docker/Dockerfile -t humanity-node .
+      - name: Smoke test
+        run: docker run --rm humanity-node help

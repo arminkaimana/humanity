@@ -1,0 +1,29 @@
+# Local development network: 1 publisher, 4 Witnesses, 1 Guardian — all on one machine.
+# This is NOT an independent network; it is for development and Genesis Test rehearsals only.
+#
+# 1. Generate the network (keys, genesis, configs) into ./network:
+#      docker run --rm -v "$PWD/network:/network" humanity-node devnet create --dir /network --docker
+# 2. Start it:
+#      HUMANITY_ABUSE_SECRET=$(openssl rand -hex 32) docker compose -f infrastructure/docker/docker-compose.yml up
+x-node: &node
+  image: humanity-node
+  build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile }
+  volumes: ["../../network:/network"]
+  restart: unless-stopped
+
+services:
+  witness-1: { <<: *node, command: ["witness", "start", "--config", "/network/witness-1.json"] }
+  witness-2: { <<: *node, command: ["witness", "start", "--config", "/network/witness-2.json"] }
+  witness-3: { <<: *node, command: ["witness", "start", "--config", "/network/witness-3.json"] }
+  witness-4: { <<: *node, command: ["witness", "start", "--config", "/network/witness-4.json"] }
+  publisher:
+    <<: *node
+    command: ["serve", "--config", "/network/publisher.json"]
+    environment: [HUMANITY_ABUSE_SECRET]
+    ports: ["127.0.0.1:8800:8800"]
+    depends_on: [witness-1, witness-2, witness-3, witness-4]
+  guardian:
+    <<: *node
+    command: ["guardian", "start", "--config", "/network/guardian.json"]
+    ports: ["127.0.0.1:8850:8850"]
+    depends_on: [publisher]

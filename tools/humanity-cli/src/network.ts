@@ -68,6 +68,8 @@ export interface DevnetOptions {
   repoRoot: string | null;
   withdrawalWindowHours: number;
   blockIntervalMinutes: number;
+  /** Generate configuration for docker-compose service names instead of localhost. */
+  docker?: boolean;
 }
 
 export interface Devnet {
@@ -127,7 +129,7 @@ export function createDevnet(o: DevnetOptions): Devnet {
       data_dir: `data/witness-${i + 1}`,
       genesis_file: "genesis.json",
       pinned_genesis_hash: genesisHash,
-      listen: { host: "127.0.0.1", port: o.basePort + 1 + i },
+      listen: { host: o.docker ? "0.0.0.0" : "127.0.0.1", port: o.basePort + 1 + i },
       witness_key_file: `keys/witness-${i + 1}.key.json`,
     };
     writeJsonFile(path, cfg);
@@ -140,12 +142,12 @@ export function createDevnet(o: DevnetOptions): Devnet {
     data_dir: "data/publisher",
     genesis_file: "genesis.json",
     pinned_genesis_hash: genesisHash,
-    listen: { host: "127.0.0.1", port: o.basePort },
+    listen: { host: o.docker ? "0.0.0.0" : "127.0.0.1", port: o.basePort },
     publisher_key_file: "keys/publisher.key.json",
     moderator_key_file: "keys/moderator.key.json",
-    witnesses: witnessConfigs.map((_, i) => ({ name: `witness-${i + 1}`, url: `http://127.0.0.1:${o.basePort + 1 + i}` })),
+    witnesses: witnessConfigs.map((_, i) => ({ name: `witness-${i + 1}`, url: o.docker ? `http://witness-${i + 1}:${o.basePort + 1 + i}` : `http://127.0.0.1:${o.basePort + 1 + i}` })),
     allowed_origins: ["http://localhost:5173", "http://127.0.0.1:5173"],
-    web_root: o.repoRoot ? join(o.repoRoot, "apps/web/dist") : null,
+    web_root: o.docker ? "/app/web" : o.repoRoot ? join(o.repoRoot, "apps/web/dist") : null,
     abuse_secret_env: "HUMANITY_ABUSE_SECRET",
     turnstile_secret_env: null,
     classifier: null,
@@ -163,8 +165,8 @@ export function createDevnet(o: DevnetOptions): Devnet {
     role: "guardian",
     data_dir: "data/guardian-1",
     pinned_genesis_hash: genesisHash,
-    peers: [`http://127.0.0.1:${o.basePort}`],
-    listen: { host: "127.0.0.1", port: o.basePort + 50 },
+    peers: [o.docker ? `http://publisher:${o.basePort}` : `http://127.0.0.1:${o.basePort}`],
+    listen: { host: o.docker ? "0.0.0.0" : "127.0.0.1", port: o.basePort + 50 },
     guardian_key_file: null,
     sync_minutes: 10,
   };

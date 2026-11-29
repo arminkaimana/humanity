@@ -61,6 +61,7 @@ export class ChainVerifier {
   private expectedHeight = 1;
   private previousHash: string;
   private lastSequence = 0;
+  private lastCreatedAt = "";
   private readonly report: ArchiveReport;
 
   constructor(genesis: GenesisManifest, transitions: readonly GovernanceTransitionCertificate[] = []) {
@@ -107,6 +108,7 @@ export class ChainVerifier {
     if (header.height !== this.expectedHeight) issues.push({ code: "height_gap", message: `Expected height ${this.expectedHeight}, found ${header.height}` });
     if (header.previous_block_hash !== this.previousHash) issues.push({ code: "chain_break", message: "previous_block_hash does not match the preceding block" });
     if (header.first_message_sequence !== this.lastSequence + 1) issues.push({ code: "sequence_gap", message: "Message sequence is not continuous" });
+    if (typeof header.created_at === "string" && header.created_at < this.lastCreatedAt) issues.push({ code: "timestamp_regression", message: "Block created_at is earlier than the preceding block" });
     const epoch = findEpoch(this.governance, header.height);
     let messageIds: string[] = [];
     let tombstones = 0;
@@ -136,6 +138,7 @@ export class ChainVerifier {
     this.expectedHeight = header.height + 1;
     this.previousHash = blockHash || this.previousHash;
     this.lastSequence = header.last_message_sequence;
+    if (typeof header.created_at === "string" && header.created_at > this.lastCreatedAt) this.lastCreatedAt = header.created_at;
     return { height: header.height, block_hash: blockHash, ok, issues, message_ids: messageIds, tombstones };
   }
 

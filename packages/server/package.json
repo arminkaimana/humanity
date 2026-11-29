@@ -17,5 +17,8 @@
     "@humanity/protocol": "workspace:*",
     "@humanity/storage": "workspace:*",
     "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@humanity/sdk": "workspace:*"
   }
 }

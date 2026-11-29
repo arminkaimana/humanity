@@ -498,7 +498,9 @@ def from_base64url(text, expected_length=None):
 #   - the public key and R must be canonical point encodings (y < p, and
 #     x = 0 with the sign bit set is rejected),
 #   - S must be canonical (S < L),
-#   - the equation checked is the cofactorless [S]B == R + [k]A,
+#   - the equation checked is the cofactored [8][S]B == [8]R + [8][k]A, the
+#     form RFC 8032 Section 5.1.7 specifies and PROTOCOL.md Section 1.3 requires
+#     (it matches the TypeScript reference implementation exactly),
 #   - public keys of small order (the 8 torsion points) are rejected, as
 #     PROTOCOL.md Section 1.3 requires.
 #
@@ -629,8 +631,8 @@ def ed25519_verify(public_key, message, signature):
     if s >= ED_L:
         return False                      # non-canonical S (signature malleability)
     k = int.from_bytes(hashlib.sha512(R_bytes + public_key + message).digest(), "little") % ED_L
-    left = _point_mul(s, ED_BASE)
-    right = _point_add(R, _point_mul(k, A))
+    left = _point_mul(8, _point_mul(s, ED_BASE))
+    right = _point_mul(8, _point_add(R, _point_mul(k, A)))
     return _point_equal(left, right)
 
 
@@ -1167,6 +1169,12 @@ def verify_block_body(header, body, config):
         if not is_object(entry):
             issues.append(_issue("entry_shape", "Entry must be an object"))
             continue
+        payload = entry.get("payload")
+        if (not is_tombstone(entry) and is_object(payload) and isinstance(payload.get("created_at"), str)
+                and payload["created_at"] > header["created_at"]):
+            # Fixed-width RFC 3339 UTC timestamps compare correctly as strings.
+            issues.append(_issue("message_after_block", "Message created_at is later than the block created_at",
+                                 entry.get("message_id") if isinstance(entry.get("message_id"), str) else None))
         if is_tombstone(entry):
             if not check_tombstone(entry):
                 issues.append(_issue("tombstone_shape", "Malformed tombstone"))
@@ -1435,6 +1443,7 @@ class ChainVerifier:
         self.expected_height = 1
         self.previous_hash = self.governance.genesis_hash
         self.last_sequence = 0
+        self.last_created_at = ""
         self.report = {
             "ok": True,
             "genesis_hash": self.governance.genesis_hash,
@@ -1473,6 +1482,8 @@ class ChainVerifier:
             issues.append(_issue("chain_break", "previous_block_hash does not match the preceding block"))
         if not int_equals(h.get("first_message_sequence"), self.last_sequence + 1):
             issues.append(_issue("sequence_gap", "Message sequence is not continuous"))
+        if isinstance(h.get("created_at"), str) and h["created_at"] < self.last_created_at:
+            issues.append(_issue("timestamp_regression", "Block created_at is earlier than the preceding block"))
 
         # Step 4: the epoch covering this height.
         epoch = self.governance.find_epoch(height)
@@ -1511,6 +1522,8 @@ class ChainVerifier:
         self.expected_height = (height + 1) if is_int(height) else self.expected_height + 1
         if is_int(h.get("last_message_sequence")):
             self.last_sequence = h["last_message_sequence"]
+        if isinstance(h.get("created_at"), str) and h["created_at"] > self.last_created_at:
+            self.last_created_at = h["created_at"]
         return {"height": height, "block_hash": block_hash, "ok": not issues, "issues": issues}
 
     def finish(self):

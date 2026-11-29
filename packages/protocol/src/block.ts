@@ -211,6 +211,7 @@ export function verifyBlockBody(header: BlockHeader, body: BlockBody, opts: Body
         issues.push({ code: "payload_invalid", message: v.issues.map((i) => `${i.path}: ${i.message}`).join("; "), message_id: id });
       } else {
         if (entry.payload.network_id !== header.network_id) issues.push({ code: "payload_network", message: "Payload network mismatch", message_id: id });
+        if (entry.payload.created_at > header.created_at) issues.push({ code: "message_after_block", message: "Message created_at is later than the block created_at", message_id: id });
         const recomputed = computeMessageId(entry.payload);
         if (recomputed !== id) issues.push({ code: "message_id_mismatch", message: "Message identifier does not match payload", message_id: id });
         contentBytes += canonicalBytes(entry.payload).length;

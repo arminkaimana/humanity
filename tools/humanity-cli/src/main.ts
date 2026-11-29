@@ -86,7 +86,7 @@ Keys and networks
   key show-public --key FILE                      Print public key and key id
   genesis create --input FILE --out FILE          Create a genesis manifest from public keys
   genesis hash --file FILE                        Print a genesis hash
-  devnet create --dir DIR [--witnesses 4 --quorum 3 --base-port 8800 --window-hours 0]
+  devnet create --dir DIR [--witnesses 4 --quorum 3 --base-port 8800 --window-hours 0 --docker]
 
 Nodes (Cloudflare-independent reference deployment)
   serve --config publisher.json                   Run a publisher node (API, coordinator, anchoring)
@@ -178,6 +178,7 @@ async function main(argv: string[]): Promise<number> {
           repoRoot: repoRoot(),
           withdrawalWindowHours: num(flags, "window-hours", 0),
           blockIntervalMinutes: num(flags, "interval-minutes", 0),
+          docker: flags.docker === true,
         });
         out({ dir: n.dir, genesis_hash: n.genesisHash, publisher: n.publisherConfig, witnesses: n.witnessConfigs, guardian: n.guardianConfig, readme: join(n.dir, "README.txt") });
         return 0;
