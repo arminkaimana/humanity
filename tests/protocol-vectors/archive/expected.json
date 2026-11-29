@@ -1,0 +1,21 @@
+{
+  "genesis_hash": "17672eb8b36b4a4ba6913c6684f48f4c8a5ba9d8d013defdf86ebcd94d37c979",
+  "transition_hash": "beb7fd14b1bd0bc694cc49f1690ab439696dd923209568e73d3087cd825e8a37",
+  "head_height": 3,
+  "head_hash": "579b3d6bce3726969f6f53b34d47182924b63237a410720676fca301cc5bebb2",
+  "messages": 11,
+  "block_hashes": [
+    "68bcc07a6e23eceb8a6317f8fc6ae5b8b4637bea600e929f6ce5549f80310955",
+    "75ee2e28b3422049ec91a1f34f1ffee99b144e989c71d0dccd8c2d85d90f7e9c",
+    "579b3d6bce3726969f6f53b34d47182924b63237a410720676fca301cc5bebb2"
+  ],
+  "body_hashes": [
+    "364722358ecb1347f9a8a9695e317807a6d29f2222d538f6024ef32071d4312e",
+    "d2d3ee2e4332898248d4a8e4b4371c7e7690b95972cf00916e28e2d85b83d6e4",
+    "85cdcfa47f726a4c120e321fd23783c1d640ed599ad80448c8098c995e4ad0d2"
+  ],
+  "trusted_public_keys": {
+    "publisher_epoch1": "IMZfrAY1iHpKzcze6T1muzJ5nhltvROMjJrwUYrnlLk",
+    "publisher_epoch2": "XC7Vw48Pxfuwf87LuKCWcC2pmtkYaq7_78-tPCfaD5I"
+  }
+}

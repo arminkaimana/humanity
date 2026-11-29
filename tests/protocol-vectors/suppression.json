@@ -1,0 +1,28 @@
+{
+  "notice": {
+    "record": {
+      "protocol": "HMP",
+      "version": 1,
+      "type": "suppression_notice",
+      "network_id": "humanity-test",
+      "notice_id": "0123456789abcdef0123456789abcdef",
+      "message_id": "cee5828010a6ba529134f3b9e12ad36f4b4a6bbaa5b53ac98ac7bf60ce587874",
+      "block_hash": "75ee2e28b3422049ec91a1f34f1ffee99b144e989c71d0dccd8c2d85d90f7e9c",
+      "scope": "distribution",
+      "reason_code": "test_vector",
+      "legal_basis_reference": null,
+      "issued_at": "2026-12-01T00:00:00Z",
+      "epoch": 2
+    },
+    "signatures": [
+      {
+        "key_id": "ea0ec3a7445adfec0c0a243259d302c974d8ed5471e9f6ecdac9f4ca2507f999",
+        "signature": "TFbV2gaJ1gPvo_yw2wDGcW39EGU_mINI4SAAeKokr9sd9g4P2Pdi3ZJpb0Q9sqvbh75Ay_rSZH188XwneeCYBA"
+      }
+    ]
+  },
+  "signer_keys": [
+    "fWD4lyfZJFuSPv2TGWMniKo4cX_lQp1pUM7CcyphuKc"
+  ],
+  "threshold": 1
+}

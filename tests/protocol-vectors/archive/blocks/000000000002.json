@@ -1,0 +1,222 @@
+{
+  "header": {
+    "protocol": "HMP",
+    "version": 1,
+    "network_id": "humanity-test",
+    "type": "message_block",
+    "height": 2,
+    "epoch": 1,
+    "previous_block_hash": "68bcc07a6e23eceb8a6317f8fc6ae5b8b4637bea600e929f6ce5549f80310955",
+    "created_at": "2026-11-29T20:00:00Z",
+    "message_count": 4,
+    "first_message_sequence": 5,
+    "last_message_sequence": 8,
+    "merkle_root": "5cb15b6ceaa5cef6a46973578fc368e073a096497c8359715c13a556d8869f69",
+    "body_hash": "d2d3ee2e4332898248d4a8e4b4371c7e7690b95972cf00916e28e2d85b83d6e4",
+    "publisher_key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
+    "hash_algorithm": "sha256",
+    "signature_algorithm": "ed25519"
+  },
+  "body": {
+    "protocol": "HMP",
+    "version": 1,
+    "type": "message_block_body",
+    "entries": [
+      {
+        "message_id": "185c90c65893aef556f605afcb05fd7393a6edfcb303263f4d80d6f2fee0175a",
+        "payload": {
+          "protocol": "HMP",
+          "version": 1,
+          "type": "message",
+          "network_id": "humanity-test",
+          "nonce": "ca09c3acd8b559ae5d57db2368557b10",
+          "created_at": "2026-11-29T18:00:05Z",
+          "language": "ja",
+          "author": {
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human"
+          },
+          "origin": {
+            "country": null,
+            "region": null
+          },
+          "recipient": {
+            "type": "all_future_generations",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "未来の人々へ。平和と知恵と優しさがありますように。私たちのことを覚えていてください。",
+          "context_note": "Written during the early years of widespread artificial intelligence.",
+          "lineage": null,
+          "author_key": null,
+          "consent_version": "1.0",
+          "moderation_policy_version": "1.0"
+        },
+        "author_signature": null,
+        "moderation": {
+          "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
+          "policy_version": "1.0",
+          "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
+          "review_type": "automated",
+          "decided_on": "2026-11-29",
+          "signature": "3Hcc6uHYZLDNztiiksTFSDxP3a749qUu0YLr7m9eBDN_ZlUDpgcPQ1QBFosLvnATfLQcLHaawHqSu1Zxq5spBQ"
+        }
+      },
+      {
+        "message_id": "cee5828010a6ba529134f3b9e12ad36f4b4a6bbaa5b53ac98ac7bf60ce587874",
+        "payload": {
+          "protocol": "HMP",
+          "version": 1,
+          "type": "message",
+          "network_id": "humanity-test",
+          "nonce": "5d21035e5289d82a904ced6e29b0ca2e",
+          "created_at": "2026-11-29T18:00:06Z",
+          "language": "ko",
+          "author": {
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human"
+          },
+          "origin": {
+            "country": null,
+            "region": null
+          },
+          "recipient": {
+            "type": "future_year",
+            "year": 3000
+          },
+          "category": "hopes_for_the_future",
+          "content": "미래의 사람들에게, 평화와 지혜와 친절이 함께하기를 바랍니다. 우리를 기억해 주세요.",
+          "context_note": null,
+          "lineage": null,
+          "author_key": null,
+          "consent_version": "1.0",
+          "moderation_policy_version": "1.0"
+        },
+        "author_signature": null,
+        "moderation": {
+          "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
+          "policy_version": "1.0",
+          "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
+          "review_type": "automated",
+          "decided_on": "2026-11-29",
+          "signature": "Cbn14bh9CkcDTMKZUqdYDPPNjR1Z8a3pzwuEpBEnZdJFOlQp-bvDY7V6EvrmFLSTR5kRxTNP5rvZS7lQpoxaAA"
+        }
+      },
+      {
+        "message_id": "3e39100a326dce33da1599c8fe8966a1e61d7b8e4a855d7793407b2e2f8a8dc8",
+        "payload": {
+          "protocol": "HMP",
+          "version": 1,
+          "type": "message",
+          "network_id": "humanity-test",
+          "nonce": "1a9813a4270319d855e5baace1548b1c",
+          "created_at": "2026-11-29T18:00:07Z",
+          "language": "en",
+          "author": {
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human"
+          },
+          "origin": {
+            "country": null,
+            "region": null
+          },
+          "recipient": {
+            "type": "future_year",
+            "year": 3000
+          },
+          "category": "hopes_for_the_future",
+          "content": "Emoji and combining marks: 🌍🕊️👨‍👩‍👧 café (precomposed) and line\nbreaks\nkept.",
+          "context_note": null,
+          "lineage": null,
+          "author_key": null,
+          "consent_version": "1.0",
+          "moderation_policy_version": "1.0"
+        },
+        "author_signature": null,
+        "moderation": {
+          "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
+          "policy_version": "1.0",
+          "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
+          "review_type": "automated",
+          "decided_on": "2026-11-29",
+          "signature": "vyLnlxQH6D7JQoW80pdCxBoe0bXQfn4lJGW3wPArx5tWvMNallYoTx0Gl1clGZKsezj6hnurdgITqut6Mi2NAw"
+        }
+      },
+      {
+        "message_id": "4b35a8b6746e62c56b3b2f7039c7504761689294393edf9ddc998b29aeccccc5",
+        "payload": {
+          "protocol": "HMP",
+          "version": 1,
+          "type": "message",
+          "network_id": "humanity-test",
+          "nonce": "f00632e12cb5cabb9de102e50dc52ac4",
+          "created_at": "2026-11-29T18:00:08Z",
+          "language": "he",
+          "author": {
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human"
+          },
+          "origin": {
+            "country": null,
+            "region": null
+          },
+          "recipient": {
+            "type": "future_year",
+            "year": 3000
+          },
+          "category": "hopes_for_the_future",
+          "content": "לאנשי העתיד: שמרו על כדור הארץ ועל אהבה בין בני האדם. ‏שלום‏ מ־2026.",
+          "context_note": null,
+          "lineage": null,
+          "author_key": null,
+          "consent_version": "1.0",
+          "moderation_policy_version": "1.0"
+        },
+        "author_signature": null,
+        "moderation": {
+          "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
+          "policy_version": "1.0",
+          "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
+          "review_type": "automated",
+          "decided_on": "2026-11-29",
+          "signature": "Xb-mbfDDnyKOXJNODZObtgk__x9kFsjtZBIsEd-qyWECHRlhCQnR0U9zxOP9khBZ6spI6kY5nliJtZ_u9g2zBA"
+        }
+      }
+    ]
+  },
+  "certificate": {
+    "protocol": "HMP",
+    "version": 1,
+    "type": "block_certificate",
+    "network_id": "humanity-test",
+    "epoch": 1,
+    "height": 2,
+    "block_hash": "75ee2e28b3422049ec91a1f34f1ffee99b144e989c71d0dccd8c2d85d90f7e9c",
+    "publisher_signature": {
+      "key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
+      "signature": "Nes08cNLqtfL21rorS-lZA09yy4WB39626woOazh8_Q8zD6P18igv9bM1RuMxUiAXgnqD3KVVNV59VJiwKtECw"
+    },
+    "witness_signatures": [
+      {
+        "key_id": "903e03cbe552b22cb48b4aebd52628cb3933c40a41fbfd0da65ed3f5a9a57912",
+        "signature": "sud-YnE-j_oUWfdLWiESrPSV3n2oUP3P0SVyYUkaQY838EJO7yA_X2cyut-Oskq1wrZNefRtGFbcTAFqpHoiDg"
+      },
+      {
+        "key_id": "e28d2d30ea4113d53d6539e29d0930bb3c6b18feead6d85310c548858f466de9",
+        "signature": "s5GeIMRvNX_Raji4TP8beO0DrKF9dCXEtX0vji_HqWlRFXYyQAPtlB1v_VqtVYahFi_y-zBkFeXj41NS5ZZFCw"
+      },
+      {
+        "key_id": "a1b36c19cc66fc9dbc1462ac7b980d332d324be0258107cf770ad56c6562e57e",
+        "signature": "Ji_ri4UUtSUD22OlV-gk8CdbHg27KWcVJO4akhFd2bnXXB2V4-M0bbP0sEOThkgIYg_U-T5OFxRYJH7MWFgjBw"
+      },
+      {
+        "key_id": "590f71aa63bbd45549e44c889f005e3922ae0bdbb2887c911791e3e55ad413fa",
+        "signature": "kbxpZa7eqhxL5Lo7Xs3umFJypUkX0MSIhK4iAUWfjYRLCVdsrrvupR3_6nDqf4Ha0khjtxg2sXWX63oHvIt1BA"
+      }
+    ]
+  }
+}

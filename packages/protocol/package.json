@@ -1,0 +1,19 @@
+{
+  "name": "@humanity/protocol",
+  "version": "0.1.0",
+  "description": "Humanity Memory Protocol (HMP) reference implementation: canonical encoding, hashing, Merkle trees, signatures, blocks, governance, verification.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "vectors": "tsx scripts/generate-vectors.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@scure/bip39": "2.4.0"
+  }
+}

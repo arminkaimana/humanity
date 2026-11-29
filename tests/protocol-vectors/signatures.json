@@ -1,0 +1,54 @@
+{
+  "description": "Ed25519 (RFC 8032) over UTF8(separator) || 0x00 || data. Keys are 32-byte seeds in base64url.",
+  "key_id_rule": "key_id = hex(SHA256(UTF8('HMP:KEY_ID:1') || 0x00 || public_key_bytes))",
+  "cases": [
+    {
+      "secret_key": "G0on8iFItibK89NEt3NWFko6_i-7ArDq2c5u8toIV_4",
+      "public_key": "K3c18sm-Cbs3uJ5PJUG06alUBMxqVMQoOeo_xraAPP0",
+      "key_id": "de4663aa616e66439cb17f63a6fa3c0d5a613c2f278f9ad2ee47531bd13762b2",
+      "separator": "HMP:PUBLISHER_SIG:1",
+      "data_hex": "48756d616e697479204d656d6f72792050726f746f636f6c20746573742064617461",
+      "signature": "aSDfstcV-Hk2L6VsUCa0LT4AMD0wkH5LJxgSa-gRtPGq6HXeMrFN8mrQ9rYOyalbXHszMqFJs2vQevEhrv1YDg"
+    },
+    {
+      "secret_key": "G0on8iFItibK89NEt3NWFko6_i-7ArDq2c5u8toIV_4",
+      "public_key": "K3c18sm-Cbs3uJ5PJUG06alUBMxqVMQoOeo_xraAPP0",
+      "key_id": "de4663aa616e66439cb17f63a6fa3c0d5a613c2f278f9ad2ee47531bd13762b2",
+      "separator": "HMP:WITNESS_SIG:1",
+      "data_hex": "48756d616e697479204d656d6f72792050726f746f636f6c20746573742064617461",
+      "signature": "w_5Dg07l9wOBwll586vlsE1EJ_PxvnxsFALR4RWAVDSzC4wUZNZ4H1M2ivlMIrLS1zBoarjg4sxA8PWN4YVlAg"
+    },
+    {
+      "secret_key": "G0on8iFItibK89NEt3NWFko6_i-7ArDq2c5u8toIV_4",
+      "public_key": "K3c18sm-Cbs3uJ5PJUG06alUBMxqVMQoOeo_xraAPP0",
+      "key_id": "de4663aa616e66439cb17f63a6fa3c0d5a613c2f278f9ad2ee47531bd13762b2",
+      "separator": "HMP:AUTHOR:1",
+      "data_hex": "48756d616e697479204d656d6f72792050726f746f636f6c20746573742064617461",
+      "signature": "TtEQgzw3QBKJRxLHEyaJMx4tHTp4r3XAhhvWS4rpjH5c781sE7jN06tr4qV526wHMUQVv3vtOxJn2i9sbvumDQ"
+    }
+  ],
+  "separators": {
+    "MESSAGE": "HMP:MESSAGE:1",
+    "ENTRY": "HMP:ENTRY:1",
+    "BODY": "HMP:BODY:1",
+    "BLOCK": "HMP:BLOCK:1",
+    "PUBLISHER_SIG": "HMP:PUBLISHER_SIG:1",
+    "WITNESS_SIG": "HMP:WITNESS_SIG:1",
+    "AUTHOR": "HMP:AUTHOR:1",
+    "MODERATION": "HMP:MODERATION:1",
+    "LINEAGE": "HMP:LINEAGE:1",
+    "SUPPRESSION": "HMP:SUPPRESSION:1",
+    "COLLECTION": "HMP:COLLECTION:1",
+    "CONTEXT": "HMP:CONTEXT:1",
+    "GENESIS": "HMP:GENESIS:1",
+    "GOVERNANCE": "HMP:GOVERNANCE:1",
+    "GOVERNANCE_SIG": "HMP:GOVERNANCE_SIG:1",
+    "ACCEPTANCE": "HMP:ACCEPTANCE:1",
+    "EPOCH_SEAL": "HMP:EPOCH_SEAL:1",
+    "ANCHOR": "HMP:ANCHOR:1",
+    "KEY_ID": "HMP:KEY_ID:1",
+    "SNAPSHOT": "HMP:SNAPSHOT:1",
+    "AVAILABILITY": "HMP:AVAILABILITY:1",
+    "PARTNER": "HMP:PARTNER:1"
+  }
+}

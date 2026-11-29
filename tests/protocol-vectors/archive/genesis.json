@@ -1,0 +1,49 @@
+{
+  "protocol": "HMP",
+  "version": 1,
+  "type": "genesis_manifest",
+  "network_id": "humanity-test",
+  "mission": "Preserve the voice of humanity for future generations. (Test network — not real messages.)",
+  "encoding_rules": "HMP v1: UTF-8, RFC 8785 JCS integer profile, SHA-256, Ed25519, RFC 9162 Merkle trees, base64url without padding, lowercase hex.",
+  "created_at": "2026-01-01T00:00:00Z",
+  "protocol_specification_digest": "fd0de23a512bbd293737ae0c2c4dfb3b493fe0efe9a0add929ae5d55a99a7cc1",
+  "source_release_digest": "07f77b97f1a77eb882f7a46d87420bea6c4b06a6ea479d2041fe5ab2ff4ecfd3",
+  "limits": {
+    "max_messages_per_block": 1000,
+    "max_block_message_bytes": 8388608
+  },
+  "initial_epoch": {
+    "epoch": 1,
+    "publisher_key": "IMZfrAY1iHpKzcze6T1muzJ5nhltvROMjJrwUYrnlLk",
+    "witness_keys": [
+      "WI0iUazDPWikibmkRjM8k5f6eQztPRWHGYZU8Up3Sr8",
+      "pmruTBSRP4zgjl3bJNembhuo7MwPUkOd12PwIoXpo0k",
+      "zLzgWvzmtRJSB8Ah8P3m5FLk_lM6Cp6ZeZ0xQcIVMKU",
+      "Lnn3AjfRLypLA9yOcajTDENMpQsyCbrHC7o-U6W12gY"
+    ],
+    "witness_quorum": 3,
+    "moderation_operator_keys": [
+      "9LqDTBATWPogl4_ziYsmRBLjoHtJEhiMy4o2QIukomI"
+    ],
+    "moderation_policies": [
+      {
+        "version": "1.0",
+        "digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7"
+      }
+    ],
+    "suppression_signer_keys": [
+      "fWD4lyfZJFuSPv2TGWMniKo4cX_lQp1pUM7CcyphuKc"
+    ],
+    "suppression_threshold": 1,
+    "curator_keys": [
+      "a31rnIDpzkQdB9PEsA9oARECwfDRdOAYQPhw4skDHIQ"
+    ],
+    "context_editor_keys": [
+      "xfqUHAt69jLS0LtM4KxExv69B0Z728fOcetqMsxfFMQ"
+    ],
+    "partner_approver_keys": [
+      "3VYumczQkQL06TCh6EdlGDoKEGhur0NwAqY7z5QZumg"
+    ]
+  },
+  "governance_rules": "Transitions require the witness quorum of the current epoch and acceptance by every new key."
+}

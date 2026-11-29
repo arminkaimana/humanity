@@ -1,0 +1,65 @@
+{
+  "description": "RFC 8785 canonicalization, HMP integer profile. `input_json` is parsed with a strict parser, then canonicalized.",
+  "valid": [
+    {
+      "input_json": "{\"b\":2,\"a\":1}",
+      "canonical": "{\"a\":1,\"b\":2}",
+      "canonical_utf8_hex": "7b2261223a312c2262223a327d"
+    },
+    {
+      "input_json": "{\"1\":\"one\",\"€\":\"euro\",\"\\r\":\"cr\",\"😀\":\"emoji\",\"\":\"c1\",\"ö\":\"o-umlaut\"}",
+      "canonical": "{\"\\r\":\"cr\",\"1\":\"one\",\"\":\"c1\",\"ö\":\"o-umlaut\",\"€\":\"euro\",\"😀\":\"emoji\"}",
+      "canonical_utf8_hex": "7b225c72223a226372222c2231223a226f6e65222c22c280223a226331222c22c3b6223a226f2d756d6c617574222c22e282ac223a226575726f222c22f09f9880223a22656d6f6a69227d"
+    },
+    {
+      "input_json": "{\"text\":\"quote \\\" backslash \\\\ slash / control \\u0001\\u001f tab \\t newline \\n\"}",
+      "canonical": "{\"text\":\"quote \\\" backslash \\\\ slash / control \\u0001\\u001f tab \\t newline \\n\"}",
+      "canonical_utf8_hex": "7b2274657874223a2271756f7465205c22206261636b736c617368205c5c20736c617368202f20636f6e74726f6c205c75303030315c753030316620746162205c74206e65776c696e65205c6e227d"
+    },
+    {
+      "input_json": "{\"numbers\":[0,1,-1,9007199254740991,-9007199254740991]}",
+      "canonical": "{\"numbers\":[0,1,-1,9007199254740991,-9007199254740991]}",
+      "canonical_utf8_hex": "7b226e756d62657273223a5b302c312c2d312c393030373139393235343734303939312c2d393030373139393235343734303939315d7d"
+    },
+    {
+      "input_json": "{\"nested\":{\"z\":[],\"y\":{},\"x\":[null,true,false]}}",
+      "canonical": "{\"nested\":{\"x\":[null,true,false],\"y\":{},\"z\":[]}}",
+      "canonical_utf8_hex": "7b226e6573746564223a7b2278223a5b6e756c6c2c747275652c66616c73655d2c2279223a7b7d2c227a223a5b5d7d7d"
+    },
+    {
+      "input_json": "\"Привет, будущее\"",
+      "canonical": "\"Привет, будущее\"",
+      "canonical_utf8_hex": "22d09fd180d0b8d0b2d0b5d1822c20d0b1d183d0b4d183d189d0b5d0b522"
+    }
+  ],
+  "invalid": [
+    {
+      "input_json": "{\"a\":1,\"a\":2}",
+      "reason": "duplicate key"
+    },
+    {
+      "input_json": "{\"a\":1.5}",
+      "reason": "fraction"
+    },
+    {
+      "input_json": "{\"a\":1e2}",
+      "reason": "exponent"
+    },
+    {
+      "input_json": "{\"a\":9007199254740992}",
+      "reason": "integer out of range"
+    },
+    {
+      "input_json": "{\"a\":-0}",
+      "reason": "negative zero"
+    },
+    {
+      "input_json": "\"\\ud800\"",
+      "reason": "unpaired surrogate"
+    },
+    {
+      "input_json": "{\"a\":1} 1",
+      "reason": "trailing data"
+    }
+  ]
+}
