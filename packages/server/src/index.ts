@@ -20,10 +20,14 @@ import {
   parseStrictJson,
   verifyCollectionManifest,
   verifyPartnerAuthorization,
+  verifySuppressionRetraction,
+  verifyKeyCompromiseNotice,
   verifySuppressionNotice,
   replayGovernance,
   type CollectionManifest,
   type PartnerAuthorization,
+  type SuppressionRetraction,
+  type KeyCompromiseNotice,
   type GovernanceTransitionCertificate,
   type SignedRecord,
   type SuppressionNotice,
@@ -339,6 +343,46 @@ export function createApp(d: ServerDeps): Hono {
     await d.adminAuth.audit(keyId, "suppression:apply", signed.record.notice_id);
     return c.json({ ok: true });
   });
+  app.post("/v1/admin/suppressions/retractions", async (c) => {
+    const { keyId, body } = await admin(c, "operator_admin");
+    const signed = parseStrictJson(body) as unknown as SignedRecord<SuppressionRetraction>;
+    const gov = replayGovernance(d.config.genesis, await d.transitions());
+    const epoch = gov.epochs.find((e) => e.config.epoch === signed.record?.epoch);
+    if (!epoch || !verifySuppressionRetraction(signed, epoch.config.suppression_signer_keys, epoch.config.suppression_threshold)) {
+      throw new AppError(422, "invalid_retraction", "Retraction is not validly signed by authorized signers");
+    }
+    const notice = await d.db.first<{ message_id: string }>("SELECT message_id FROM suppression_notices WHERE notice_id = ?", [signed.record.notice_id]);
+    if (!notice) throw new AppError(404, "unknown_notice", "No such suppression notice");
+    await d.store.putImmutable(`suppressions/retractions/${signed.record.notice_id}.json`, jsonBytes(signed));
+    await d.db.batch([
+      { sql: "INSERT OR IGNORE INTO suppression_retractions (notice_id, signed_json, issued_at) VALUES (?, ?, ?)", params: [signed.record.notice_id, JSON.stringify(signed), signed.record.issued_at] },
+      { sql: "DELETE FROM suppression_notices WHERE notice_id = ?", params: [signed.record.notice_id] },
+      { sql: "UPDATE published_messages SET suppressed_scope = (SELECT scope FROM suppression_notices WHERE message_id = ? LIMIT 1) WHERE message_id = ?", params: [notice.message_id, notice.message_id] },
+    ]);
+    await d.adminAuth.audit(keyId, "suppression:retract", signed.record.notice_id);
+    return c.json({ ok: true });
+  });
+  app.post("/v1/admin/key-compromise", async (c) => {
+    const { keyId, body } = await admin(c, "operator_admin");
+    const signed = parseStrictJson(body) as unknown as SignedRecord<KeyCompromiseNotice>;
+    const gov = replayGovernance(d.config.genesis, await d.transitions());
+    const current = gov.epochs[gov.epochs.length - 1]!;
+    if (signed.record?.network_id !== d.config.genesis.network_id || !verifyKeyCompromiseNotice(signed, current.config.witness_keys, current.config.witness_quorum)) {
+      throw new AppError(422, "invalid_notice", "Key compromise notice needs the Witness quorum of the current epoch");
+    }
+    await d.store.putImmutable(`governance/compromises/${signed.record.key_id}.json`, jsonBytes(signed));
+    await d.db.run("INSERT OR IGNORE INTO key_compromise_notices (key_id, role, compromised_since, signed_json, issued_at) VALUES (?, ?, ?, ?, ?)", [
+      signed.record.key_id,
+      signed.record.role,
+      signed.record.compromised_since,
+      JSON.stringify(signed),
+      signed.record.issued_at,
+    ]);
+    await d.adminAuth.audit(keyId, "key:compromised", signed.record.key_id);
+    return c.json({ ok: true });
+  });
+  app.get("/v1/governance/key-compromises", async (c) => c.json((await d.db.all<{ signed_json: string }>("SELECT signed_json FROM key_compromise_notices ORDER BY issued_at")).map((r) => JSON.parse(r.signed_json))));
+
   // ---- Partner-assisted submission (Section 42.3) ------------------------------------------------------------
   app.post("/v1/partner/submissions", async (c) => {
     const body = await c.req.text();

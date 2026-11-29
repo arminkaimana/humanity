@@ -28,7 +28,8 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 - ~~Partner-assisted submission with signed `partner_authorization` records and per-partner daily limits~~ — done (`/v1/partner/submissions`, `humanity partner authorize`).
 - ~~Record partner provenance in the archive~~ — done: payload field `assisted_by`, required for `transcribed` messages, in both verifiers and the vectors.
 - ~~Suppression retractions and key compromise notices~~ — done (new separators, vectors, both verifiers).
-- [ ] API and CLI endpoints to submit retractions and key compromise notices, and interface warnings for objects signed after a reported compromise.
+- ~~API endpoints for retractions and key compromise notices~~ — done; reported compromises appear in `/v1/network/status`.
+- [ ] Web interface warning on objects signed with a key after its reported compromise time.
 - ~~Era Context Archive release tooling~~ — done (`humanity context release|sign|verify`).
 - ~~Collection curation tooling~~ — done (`humanity collection create|verify`).
 - ~~Institutional deposit registry tooling~~ — done (`humanity deposit record|verify`).

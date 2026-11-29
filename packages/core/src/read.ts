@@ -223,7 +223,9 @@ export class ReadService {
     );
     const deposit = await this.db.first<Record<string, unknown>>("SELECT institution, deposited_at, verified_at FROM deposits WHERE status = 'verified' ORDER BY deposited_at DESC LIMIT 1");
     const current = gov.epochs[gov.epochs.length - 1]!;
+    const compromised = await this.db.all("SELECT key_id, role, compromised_since FROM key_compromise_notices ORDER BY issued_at");
     return {
+      reported_key_compromises: compromised,
       network_id: this.config.genesis.network_id,
       genesis_hash: gov.genesis_hash,
       protocol_version: PROTOCOL_VERSION,
