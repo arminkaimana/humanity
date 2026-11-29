@@ -214,6 +214,21 @@ importers:
         specifier: 4.13.23
         version: 4.13.23
 
+  tools/load-testing:
+    dependencies:
+      '@humanity/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@humanity/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@humanity/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@humanity/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
+
 packages:
 
   '@anthropic-ai/sdk@1.14.0':

@@ -250,5 +250,35 @@ const notice: SuppressionNotice = {
   epoch: 2,
 };
 write("suppression.json", { notice: { record: notice, signatures: [signRecord(SEP.SUPPRESSION, notice, net.suppressor.secretKey, net.suppressor.publicKey)] }, signer_keys: [net.suppressor.publicKey], threshold: 1 });
+const retraction = {
+  protocol: PROTOCOL,
+  version: 1 as const,
+  type: "suppression_retraction" as const,
+  network_id: net.networkId,
+  notice_id: notice.notice_id,
+  reason_code: "issued_in_error",
+  issued_at: "2026-12-02T00:00:00Z",
+  epoch: 2,
+};
+const compromise = {
+  protocol: PROTOCOL,
+  version: 1 as const,
+  type: "key_compromise_notice" as const,
+  network_id: net.networkId,
+  key_id: net.curator.keyId,
+  role: "curator" as const,
+  compromised_since: "2026-12-01T00:00:00Z",
+  issued_at: "2026-12-03T00:00:00Z",
+  epoch: 2,
+};
+write("records.json", {
+  description: "Suppression retraction (HMP:SUPPRESSION_RETRACTION:1, signer threshold) and key compromise notice (HMP:KEY_COMPROMISE:1, witness quorum).",
+  retraction: { record: retraction, signatures: [signRecord(SEP.SUPPRESSION_RETRACTION, retraction, net.suppressor.secretKey, net.suppressor.publicKey)] },
+  retraction_signer_keys: [net.suppressor.publicKey],
+  retraction_threshold: 1,
+  key_compromise: { record: compromise, signatures: net.witnesses.slice(0, 3).map((w) => signRecord(SEP.KEY_COMPROMISE, compromise, w.secretKey, w.publicKey)) },
+  witness_keys: net.witnesses.map((w) => w.publicKey),
+  witness_quorum: 3,
+});
 write("genesis-hash.txt", computeGenesisHash(net.genesis));
 console.log(`Vectors written to ${root}`);

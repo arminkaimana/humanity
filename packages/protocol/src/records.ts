@@ -63,6 +63,56 @@ export function verifySuppressionNotice(signed: SignedRecord<SuppressionNotice>,
   return validateSuppressionNotice(signed.record).length === 0 && countRecordSignatures(SEP.SUPPRESSION, signed, signerKeys) >= threshold;
 }
 
+/** Withdraws an earlier suppression notice; signed by the same signer set and threshold (Section 36.4). */
+export interface SuppressionRetraction {
+  protocol: "HMP";
+  version: 1;
+  type: "suppression_retraction";
+  network_id: string;
+  notice_id: string;
+  reason_code: string;
+  issued_at: string;
+  epoch: number;
+}
+
+export function verifySuppressionRetraction(signed: SignedRecord<SuppressionRetraction>, signerKeys: readonly string[], threshold: number): boolean {
+  const r = signed.record;
+  const fields = ["protocol", "version", "type", "network_id", "notice_id", "reason_code", "issued_at", "epoch"];
+  if (typeof r !== "object" || r === null || Object.keys(r).length !== fields.length || !fields.every((f) => f in r)) return false;
+  if (r.protocol !== PROTOCOL || r.version !== PROTOCOL_VERSION || r.type !== "suppression_retraction") return false;
+  if (!NETWORK_ID_PATTERN.test(r.network_id ?? "") || !/^[0-9a-f]{32}$/.test(r.notice_id ?? "") || !/^[a-z][a-z0-9_]{1,63}$/.test(r.reason_code ?? "")) return false;
+  if (!isRfc3339Utc(r.issued_at) || !Number.isSafeInteger(r.epoch) || r.epoch < 1) return false;
+  return countRecordSignatures(SEP.SUPPRESSION_RETRACTION, signed, signerKeys) >= threshold;
+}
+
+/**
+ * Reports that a key was compromised from a given time. Signed by the Witness quorum of the current epoch.
+ * It changes no history: verifiers use it to flag objects signed with that key after `compromised_since`.
+ */
+export interface KeyCompromiseNotice {
+  protocol: "HMP";
+  version: 1;
+  type: "key_compromise_notice";
+  network_id: string;
+  key_id: string;
+  role: "publisher" | "witness" | "moderation_operator" | "suppression_signer" | "curator" | "context_editor" | "partner_approver" | "partner" | "author" | "guardian";
+  compromised_since: string;
+  issued_at: string;
+  epoch: number;
+}
+
+const COMPROMISE_ROLES = ["publisher", "witness", "moderation_operator", "suppression_signer", "curator", "context_editor", "partner_approver", "partner", "author", "guardian"];
+
+export function verifyKeyCompromiseNotice(signed: SignedRecord<KeyCompromiseNotice>, witnessKeys: readonly string[], quorum: number): boolean {
+  const r = signed.record;
+  const fields = ["protocol", "version", "type", "network_id", "key_id", "role", "compromised_since", "issued_at", "epoch"];
+  if (typeof r !== "object" || r === null || Object.keys(r).length !== fields.length || !fields.every((f) => f in r)) return false;
+  if (r.protocol !== PROTOCOL || r.version !== PROTOCOL_VERSION || r.type !== "key_compromise_notice") return false;
+  if (!NETWORK_ID_PATTERN.test(r.network_id ?? "") || !isSha256Hex(r.key_id) || !COMPROMISE_ROLES.includes(r.role)) return false;
+  if (!isRfc3339Utc(r.compromised_since) || !isRfc3339Utc(r.issued_at) || r.compromised_since > r.issued_at || !Number.isSafeInteger(r.epoch) || r.epoch < 1) return false;
+  return countRecordSignatures(SEP.KEY_COMPROMISE, signed, witnessKeys) >= quorum;
+}
+
 export interface CollectionManifest {
   protocol: "HMP";
   version: 1;

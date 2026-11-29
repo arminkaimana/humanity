@@ -88,6 +88,8 @@ SEP = {
     "SNAPSHOT": "HMP:SNAPSHOT:1",
     "AVAILABILITY": "HMP:AVAILABILITY:1",
     "PARTNER": "HMP:PARTNER:1",
+    "SUPPRESSION_RETRACTION": "HMP:SUPPRESSION_RETRACTION:1",
+    "KEY_COMPROMISE": "HMP:KEY_COMPROMISE:1",
 }
 
 # Largest integer allowed in protocol JSON: 2^53 - 1 (exactly representable
@@ -1710,6 +1712,46 @@ def verify_suppression_notice(signed, signer_keys, threshold):
     return count >= threshold
 
 
+RETRACTION_FIELDS = ("protocol", "version", "type", "network_id", "notice_id", "reason_code", "issued_at", "epoch")
+COMPROMISE_FIELDS = ("protocol", "version", "type", "network_id", "key_id", "role", "compromised_since", "issued_at", "epoch")
+COMPROMISE_ROLES = ("publisher", "witness", "moderation_operator", "suppression_signer", "curator",
+                    "context_editor", "partner_approver", "partner", "author", "guardian")
+
+
+def verify_suppression_retraction(signed, signer_keys, threshold):
+    """A retraction withdraws an earlier suppression notice (same signer set and threshold)."""
+    if not is_object(signed) or set(signed.keys()) != {"record", "signatures"}:
+        return False
+    r = signed["record"]
+    if not is_object(r) or set(r.keys()) != set(RETRACTION_FIELDS):
+        return False
+    if r.get("protocol") != PROTOCOL or not int_equals(r.get("version"), PROTOCOL_VERSION) or r.get("type") != "suppression_retraction":
+        return False
+    if (not isinstance(r.get("network_id"), str) or RE_NETWORK_ID.fullmatch(r["network_id"]) is None
+            or not isinstance(r.get("notice_id"), str) or RE_NONCE.fullmatch(r["notice_id"]) is None
+            or not isinstance(r.get("reason_code"), str) or RE_REASON_CODE.fullmatch(r["reason_code"]) is None
+            or not is_rfc3339_utc(r.get("issued_at")) or not is_safe_int(r.get("epoch")) or r["epoch"] < 1):
+        return False
+    return count_valid_signatures(signed["signatures"], signer_keys, SEP["SUPPRESSION_RETRACTION"], canonical_bytes(r)) >= threshold
+
+
+def verify_key_compromise_notice(signed, witness_keys, quorum):
+    """A key compromise notice is valid with the Witness quorum. It changes no history."""
+    if not is_object(signed) or set(signed.keys()) != {"record", "signatures"}:
+        return False
+    r = signed["record"]
+    if not is_object(r) or set(r.keys()) != set(COMPROMISE_FIELDS):
+        return False
+    if r.get("protocol") != PROTOCOL or not int_equals(r.get("version"), PROTOCOL_VERSION) or r.get("type") != "key_compromise_notice":
+        return False
+    if (not isinstance(r.get("network_id"), str) or RE_NETWORK_ID.fullmatch(r["network_id"]) is None
+            or not is_sha256_hex(r.get("key_id")) or r.get("role") not in COMPROMISE_ROLES
+            or not is_rfc3339_utc(r.get("compromised_since")) or not is_rfc3339_utc(r.get("issued_at"))
+            or r["compromised_since"] > r["issued_at"] or not is_safe_int(r.get("epoch")) or r["epoch"] < 1):
+        return False
+    return count_valid_signatures(signed["signatures"], witness_keys, SEP["KEY_COMPROMISE"], canonical_bytes(r)) >= quorum
+
+
 # =============================================================================
 # 13. Lineage tags and BIP-39 family keys (PROTOCOL.md Section 6)
 # =============================================================================
@@ -2089,6 +2131,15 @@ class VectorRunner:
         self.check("suppression notice with altered record rejected",
                    not verify_suppression_notice(tampered, v["signer_keys"], v["threshold"]))
 
+    def run_records(self):
+        v = self.load("records.json")
+        self.check("suppression retraction verifies",
+                   verify_suppression_retraction(v["retraction"], v["retraction_signer_keys"], v["retraction_threshold"]))
+        self.check("key compromise notice verifies with quorum",
+                   verify_key_compromise_notice(v["key_compromise"], v["witness_keys"], v["witness_quorum"]))
+        self.check("key compromise notice below quorum rejected",
+                   not verify_key_compromise_notice(v["key_compromise"], v["witness_keys"], v["witness_quorum"] + 1))
+
     def run_all(self):
         for name, func in (
             ("jcs.json", self.run_jcs),
@@ -2099,6 +2150,7 @@ class VectorRunner:
             ("archive/", self.run_archive),
             ("certificate.json", self.run_certificate),
             ("suppression.json", self.run_suppression),
+            ("records.json", self.run_records),
         ):
             if self.out is not None:
                 self.out.write("== %s\n" % name)

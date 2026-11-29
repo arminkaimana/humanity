@@ -15,6 +15,8 @@ import {
   verifyInclusion,
   verifyMessageCertificate,
   verifySuppressionNotice,
+  verifySuppressionRetraction,
+  verifyKeyCompromiseNotice,
   type ArchiveBlock,
 } from "../src/index.js";
 
@@ -73,6 +75,12 @@ describe("published protocol vectors", () => {
       expect(r.ok, t.name).toBe(false);
       expect(r.issues.some((i) => i.code === t.expect_issue_code && i.height === t.expect_at_height), t.name).toBe(true);
     }
+  });
+  it("suppression retractions and key compromise notices", () => {
+    const r = load("records.json");
+    expect(verifySuppressionRetraction(r.retraction, r.retraction_signer_keys, r.retraction_threshold)).toBe(true);
+    expect(verifyKeyCompromiseNotice(r.key_compromise, r.witness_keys, r.witness_quorum)).toBe(true);
+    expect(verifyKeyCompromiseNotice(r.key_compromise, r.witness_keys, r.witness_quorum + 1)).toBe(false);
   });
   it("message certificate and suppression notice", () => {
     const c = load("certificate.json");

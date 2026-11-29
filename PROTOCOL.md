@@ -58,6 +58,8 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:SNAPSHOT:1` | Archive snapshot manifest |
 | `HMP:AVAILABILITY:1` | Guardian availability receipt |
 | `HMP:PARTNER:1` | Partner authorization |
+| `HMP:SUPPRESSION_RETRACTION:1` | Retraction of a suppression notice |
+| `HMP:KEY_COMPROMISE:1` | Key compromise notice (Witness quorum) |
 
 A separator MUST NOT be reused for a different purpose. A new purpose or a changed format requires a new separator (for example `HMP:MESSAGE:2`).
 
@@ -326,6 +328,10 @@ Before signing a transition, a witness persists an epoch seal `{network_id, epoc
 ## 8. Signed records
 
 Suppression notices, collection manifests, context releases and partner authorizations are `{ "record": {...}, "signatures": [ { "key_id", "signature" } ] }` with `signature = sign(SEP, JCS(record))`, using the separators in Section 1.2. Validity requires signatures from keys authorized for that purpose in the current epoch, at the configured threshold (suppression) or at least one (others).
+
+A **suppression retraction** `{protocol, version, type: "suppression_retraction", network_id, notice_id, reason_code, issued_at, epoch}` withdraws a notice; it needs the same signer threshold, using `HMP:SUPPRESSION_RETRACTION:1`.
+
+A **key compromise notice** `{protocol, version, type: "key_compromise_notice", network_id, key_id, role, compromised_since, issued_at, epoch}` is signed by the Witness quorum of the current epoch with `HMP:KEY_COMPROMISE:1`. It changes no history; verifiers and interfaces use it to flag objects signed with that key after `compromised_since`, and governance replaces the key.
 
 Suppression notices never change history. They tell holders which content the issuing authority asks them not to distribute; each holder decides under its own policy. See `tests/protocol-vectors/suppression.json`.
 
