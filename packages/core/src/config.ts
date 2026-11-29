@@ -71,7 +71,9 @@ export function defaultSettings(policy: PolicyReference, abuseSecret: string): O
 export function validateConfig(c: NodeConfig): string[] {
   const e: string[] = [];
   const p = c.publication;
-  if (p.withdrawalWindowHours < 24 || p.withdrawalWindowHours > 336) e.push("withdrawalWindowHours must be between 24 and 336");
+  const strict = c.environment === "production" || c.environment === "staging";
+  // Development and automated test networks may shorten the window to exercise the pipeline; real networks may not.
+  if (p.withdrawalWindowHours > 336 || p.withdrawalWindowHours < (strict ? 24 : 0)) e.push("withdrawalWindowHours must be between 24 and 336");
   if (p.maxMessagesPerBlock < 1 || p.maxMessagesPerBlock > c.genesis.limits.max_messages_per_block) e.push("maxMessagesPerBlock out of range");
   if (p.maxBlockMessageBytes > c.genesis.limits.max_block_message_bytes) e.push("maxBlockMessageBytes exceeds the genesis limit");
   if (c.environment === "production") {

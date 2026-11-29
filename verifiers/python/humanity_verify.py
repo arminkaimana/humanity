@@ -1768,7 +1768,7 @@ def derive_lineage_tag(secret, network_id, iterations=LINEAGE_ITERATIONS):
 #   (a) the test vector layout:  genesis.json, governance.json, blocks/<height>.json
 #       where each block file is {"header", "body", "certificate"};
 #   (b) the archive layout of PROTOCOL.md Section 12:
-#       genesis/genesis.json, governance/transitions.json,
+#       genesis/genesis.json, governance/<epoch>/transition.json (epochs 2, 3, ...),
 #       blocks/<height:012>/<block_hash>/{header,body,certificate}.json
 
 class InputError(Exception):
@@ -1796,8 +1796,16 @@ def load_archive_metadata(directory):
         layout = "flat"
     elif os.path.isfile(nested):
         genesis = _read_json_input(nested, "genesis manifest")
-        gov_path = os.path.join(directory, "governance", "transitions.json")
-        layout = "nested"
+        # One immutable file per transition, read in epoch order until the first gap.
+        transitions = []
+        epoch = 2
+        while True:
+            path = os.path.join(directory, "governance", str(epoch), "transition.json")
+            if not os.path.isfile(path):
+                break
+            transitions.append(_read_json_input(path, "governance transition"))
+            epoch += 1
+        return genesis, transitions, "nested"
     else:
         raise InputError("No genesis.json or genesis/genesis.json in %s" % directory)
     transitions = _read_json_input(gov_path, "governance transitions") if os.path.isfile(gov_path) else []

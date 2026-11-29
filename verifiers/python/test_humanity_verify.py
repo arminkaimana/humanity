@@ -276,7 +276,11 @@ class TestArchive(unittest.TestCase):
             os.makedirs(os.path.join(tmp, "genesis"))
             os.makedirs(os.path.join(tmp, "governance"))
             shutil.copy(os.path.join(ARCHIVE, "genesis.json"), os.path.join(tmp, "genesis", "genesis.json"))
-            shutil.copy(os.path.join(ARCHIVE, "governance.json"), os.path.join(tmp, "governance", "transitions.json"))
+            for cert in load("archive/governance.json"):
+                d = os.path.join(tmp, "governance", str(cert["transition"]["to_epoch"]))
+                os.makedirs(d)
+                with open(os.path.join(d, "transition.json"), "w", encoding="utf-8") as f:
+                    json.dump(cert, f, ensure_ascii=False)
             for b in archive_blocks():
                 d = os.path.join(tmp, "blocks", "%012d" % b["header"]["height"], hv.compute_block_hash(b["header"]))
                 os.makedirs(d)

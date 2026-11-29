@@ -1,0 +1,27 @@
+{
+  "name": "@humanity/cli",
+  "version": "0.1.0",
+  "description": "Humanity command-line tool: keys, genesis, publisher/Witness/Guardian nodes, verification, export, import, governance, Genesis Test.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "humanity": "./dist/humanity.mjs"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "humanity": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@humanity/core": "workspace:*",
+    "@humanity/database": "workspace:*",
+    "@humanity/moderation": "workspace:*",
+    "@humanity/protocol": "workspace:*",
+    "@humanity/sdk": "workspace:*",
+    "@humanity/server": "workspace:*",
+    "@humanity/storage": "workspace:*",
+    "better-sqlite3": "11.10.0",
+    "hono": "4.13.23"
+  }
+}

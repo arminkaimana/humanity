@@ -74,7 +74,7 @@ The `archive` and `read` commands understand two folder layouts:
    `blocks/<height>.json`, where each block file holds `header`, `body` and
    `certificate`.
 2. The layout of PROTOCOL.md Section 12: `genesis/genesis.json`,
-   `governance/transitions.json` and
+   `governance/<epoch>/transition.json` (one file per governance change) and
    `blocks/<height>/<block hash>/header.json`, `body.json`, `certificate.json`.
 
 Blocks are read one at a time, so archives of any size can be checked.

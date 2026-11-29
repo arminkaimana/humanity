@@ -143,10 +143,15 @@ export class PublicationCoordinator {
     const { epoch } = await this.currentEpoch();
     if (epoch.config.publisher_key !== this.d.publisher.publicKey) return { action: "halted", detail: "This node's key is not the publisher of the current epoch" };
 
+    // Head = latest block known locally, either produced here or recovered into the index from the archive.
     const last = await this.d.db.first<BlockRow>("SELECT * FROM publication_blocks ORDER BY height DESC LIMIT 1");
+    const indexed = await this.d.db.first<{ height: number; block_hash: string; last_message_sequence: number }>("SELECT height, block_hash, last_message_sequence FROM block_index ORDER BY height DESC LIMIT 1");
     const lastHeader = last ? parseJsonColumn<BlockHeader>(last.header_json) : null;
-    const height = (lastHeader?.height ?? 0) + 1;
-    const previousHash = last?.block_hash ?? epoch.start_previous_hash;
+    const useIndex = indexed !== null && indexed.height > (lastHeader?.height ?? 0);
+    const headHeight = useIndex ? indexed.height : (lastHeader?.height ?? 0);
+    const headSequence = useIndex ? indexed.last_message_sequence : (lastHeader?.last_message_sequence ?? 0);
+    const height = headHeight + 1;
+    const previousHash = useIndex ? indexed.block_hash : (last?.block_hash ?? epoch.start_previous_hash);
     if (height < epoch.start_height) return { action: "halted", detail: "Local history is behind the governance epoch start" };
     if (height === epoch.start_height && previousHash !== epoch.start_previous_hash) return { action: "halted", detail: "Local head does not match the sealed history of the current epoch" };
 
@@ -187,7 +192,7 @@ export class PublicationCoordinator {
       height,
       previousBlockHash: previousHash,
       createdAt: iso(now),
-      firstMessageSequence: (lastHeader?.last_message_sequence ?? 0) + 1,
+      firstMessageSequence: headSequence + 1,
       publisherPublicKey: this.d.publisher.publicKey,
       entries,
     });

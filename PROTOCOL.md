@@ -384,7 +384,7 @@ Issue codes used by the reference implementations include `height_gap`, `chain_b
 
 ```
 /genesis/genesis.json
-/governance/transitions.json
+/governance/{epoch}/transition.json      (epochs 2, 3, ... — one immutable file per transition)
 /governance/policies/{version}.txt
 /blocks/{height:012}/{block_hash}/header.json
 /blocks/{height:012}/{block_hash}/body.json

@@ -351,3 +351,41 @@ export function createApp(d: ServerDeps): Hono {
 
   return app;
 }
+
+export interface MirrorDeps {
+  config: NodeConfig;
+  read: ReadService;
+  transitions: () => Promise<GovernanceTransitionCertificate[]>;
+  label: string;
+}
+
+/**
+ * Read-only mirror API served by Guardians (Section 12.1: "Serve archive data over HTTPS").
+ * Exposes the same public read paths as the official API, so mirrors can stand in for it.
+ */
+export function createMirrorApp(d: MirrorDeps): Hono {
+  const app = new Hono();
+  app.onError((err, c) => {
+    if (err instanceof AppError) return c.json({ error: { code: err.code, message: err.message } }, err.status as 400);
+    return c.json({ error: { code: "internal_error", message: "Internal error" } }, 500);
+  });
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("access-control-allow-origin", "*");
+    c.header("x-humanity-mirror", d.label);
+  });
+  app.get("/v1/network/genesis", (c) => c.json(d.config.genesis));
+  app.get("/v1/governance/epochs", async (c) => c.json(await d.transitions()));
+  app.get("/v1/network/head", async (c) => c.json(await d.read.head()));
+  app.get("/v1/network/status", async (c) => c.json(await d.read.networkStatus({ mirror: d.label })));
+  app.get("/v1/blocks", async (c) => c.json(await d.read.blocks(intParam(c.req.query("cursor")), intParam(c.req.query("limit")))));
+  app.get("/v1/blocks/:height", async (c) => c.json(await d.read.block(intParam(c.req.param("height"))!)));
+  app.get("/v1/blocks/by-hash/:hash/body", async (c) => c.json((await d.read.blockByHash(c.req.param("hash"))).body));
+  app.get("/v1/blocks/by-hash/:hash/certificate", async (c) => c.json((await d.read.blockByHash(c.req.param("hash"))).certificate));
+  app.get("/v1/messages", async (c) => c.json(await d.read.listMessages({ q: c.req.query("q"), language: c.req.query("language"), cursor: c.req.query("cursor"), limit: intParam(c.req.query("limit")) })));
+  app.get("/v1/messages/:id", async (c) => c.json(await d.read.message(c.req.param("id"))));
+  app.get("/v1/messages/:id/certificate", async (c) => c.json(await d.read.certificate(c.req.param("id"))));
+  app.get("/v1/lineage/:tag", async (c) => c.json(await d.read.listMessages({ lineage_tag: c.req.param("tag"), order: "asc", limit: 100 })));
+  app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found on this mirror" } }, 404));
+  return app;
+}
