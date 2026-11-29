@@ -131,6 +131,7 @@ Curation and deposits
   collection verify --file FILE --authorized-keys KEYS.json
   deposit record --registry FILE --institution NAME --snapshot-hash HEX --identifier ID
   deposit verify --dir RETRIEVED_COPY --snapshot-hash HEX
+  partner authorize --key APPROVER.key.json --partner-key FILE --network ID --name NAME --valid-until TS --out FILE
 
 Genesis Test
   genesis-test run --dir DIR [--base-port 18800]  Full local simulation (stages A–H) with a report
@@ -491,6 +492,29 @@ async function main(argv: string[]): Promise<number> {
         const r = verifyDepositCopy(resolve(str(flags, "dir")), str(flags, "snapshot-hash"));
         out(r);
         return r.ok ? 0 : 1;
+      }
+      break;
+    }
+
+    case "partner": {
+      if (sub === "authorize") {
+        const approver = readKeyFile(str(flags, "key"));
+        const partnerKey = readKeyFile(str(flags, "partner-key"));
+        const record = {
+          protocol: "HMP" as const,
+          version: 1 as const,
+          type: "partner_authorization" as const,
+          network_id: str(flags, "network"),
+          partner_name: str(flags, "name"),
+          partner_key: partnerKey.publicKey,
+          valid_from: str(flags, "valid-from", new Date().toISOString().replace(/\.\d{3}Z$/, "Z")),
+          valid_until: str(flags, "valid-until"),
+          daily_limit: num(flags, "daily-limit", 50),
+        };
+        const { SEP, signRecord } = await import("@humanity/protocol");
+        writeJsonFile(str(flags, "out"), { record, signatures: [signRecord(SEP.PARTNER, record, approver.secretKey, approver.publicKey)] });
+        out({ partner_key_id: partnerKey.keyId, out: str(flags, "out"), next: "An operator administrator registers it with POST /v1/admin/partners." });
+        return 0;
       }
       break;
     }

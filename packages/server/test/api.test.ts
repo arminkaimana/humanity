@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AdminAuth, ReadService } from "@humanity/core";
-import { CONSENT_KEYS, prepareSubmission, signAdminRequest, testing, toHex, randomBytes } from "@humanity/sdk";
+import { CONSENT_KEYS, SEP, prepareSubmission, signAdminRequest, signRecord, testing, toHex, randomBytes, type PartnerAuthorization } from "@humanity/sdk";
 import { DisabledBotCheck, createApp, type BotCheck } from "../src/index.js";
 import { createNode, draft } from "../../core/test/helpers.js";
 
@@ -98,5 +98,40 @@ describe("HTTP API", () => {
         clientIdentifier: () => "x",
       }),
     ).toThrow(/Bot protection/);
+  });
+
+  it("accepts transcribed messages only from authorized partners, within their daily limit", async () => {
+    const { node, adminAuth, call } = await setup();
+    const admin = testing.testKey("partner-admin");
+    await adminAuth.addUser(admin.publicKey, "admin", "operator_admin");
+    const partner = testing.testKey("library-partner");
+    const record: PartnerAuthorization = {
+      protocol: "HMP",
+      version: 1,
+      type: "partner_authorization",
+      network_id: node.net.networkId,
+      partner_name: "Example Public Library",
+      partner_key: partner.publicKey,
+      valid_from: "2026-01-01T00:00:00Z",
+      valid_until: "2030-01-01T00:00:00Z",
+      daily_limit: 1,
+    };
+    const ts = () => Math.floor(node.clock.now().getTime() / 1000);
+    const forged = { record, signatures: [signRecord(SEP.PARTNER, record, admin.secretKey, admin.publicKey)] };
+    const badBody = JSON.stringify(forged);
+    expect((await call("/v1/admin/partners", { method: "POST", body: badBody, headers: { authorization: signAdminRequest(admin.secretKey, admin.publicKey, "POST", "/v1/admin/partners", badBody, ts(), toHex(randomBytes(16))) } })).status).toBe(422);
+    const signed = JSON.stringify({ record, signatures: [signRecord(SEP.PARTNER, record, node.net.partnerApprover.secretKey, node.net.partnerApprover.publicKey)] });
+    expect((await call("/v1/admin/partners", { method: "POST", body: signed, headers: { authorization: signAdminRequest(admin.secretKey, admin.publicKey, "POST", "/v1/admin/partners", signed, ts(), toHex(randomBytes(16))) } })).status).toBe(200);
+
+    const transcribed = async () => {
+      const p = await prepareSubmission(draft(node, { authorship: "transcribed" }));
+      return JSON.stringify({ payload: p.payload, author_signature: null, consents });
+    };
+    const b1 = await transcribed();
+    // The public endpoint refuses transcribed messages.
+    expect((await call("/v1/submissions", { method: "POST", body: b1 })).status).toBe(400);
+    const partnerCall = (body: string) => call("/v1/partner/submissions", { method: "POST", body, headers: { authorization: signAdminRequest(partner.secretKey, partner.publicKey, "POST", "/v1/partner/submissions", body, ts(), toHex(randomBytes(16))) } });
+    expect((await partnerCall(b1)).status).toBe(201);
+    expect((await partnerCall(await transcribed())).status).toBe(429);
   });
 });

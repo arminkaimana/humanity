@@ -49,6 +49,7 @@ export interface SubmissionContext {
   clientIdentifier: string;
   /** Set when submitted by an authorized partner (Section 42.3). */
   partnerKeyId?: string | null;
+  partnerDailyLimit?: number;
 }
 
 export type PublicState =
@@ -156,6 +157,9 @@ export class SubmissionService {
     }
 
     const partnerLimitBucket = ctx.partnerKeyId ? `partner:${ctx.partnerKeyId}:${day(now)}` : null;
+    if (partnerLimitBucket && !(await this.bump(partnerLimitBucket, ctx.partnerDailyLimit ?? 0, now))) {
+      throw new AppError(429, "partner_limit", "This partner's daily submission limit has been reached");
+    }
     if (!partnerLimitBucket && !(await this.bump(this.abuseBucket(ctx.clientIdentifier, now), this.config.abuse.perClientDailySubmissions, now))) {
       throw new AppError(429, "rate_limited", "Too many submissions today from this connection. Please try again tomorrow.");
     }
@@ -238,7 +242,6 @@ export class SubmissionService {
         params: [receiptId, decision.outcome, decision.reasons.join(",") || null, decision.classifier?.error ? `classifier error: ${decision.classifier.error}` : null, nowIso],
       },
     ]);
-    if (partnerLimitBucket) await this.bump(partnerLimitBucket, Number.MAX_SAFE_INTEGER, now);
     return { receipt_id: receiptId, receipt_secret: secret, status: await this.statusUnchecked(receiptId) };
   }
 

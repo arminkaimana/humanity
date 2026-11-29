@@ -48,19 +48,49 @@ export class AdminAuth {
 
   /** Verifies a signed administrative request. Rejects stale timestamps and replayed nonces. */
   async authenticate(header: string | null | undefined, method: string, path: string, body: string, required: AdminRole): Promise<string> {
+    return this.verifySigned(header, method, path, body, async (keyId) => {
+      const user = await this.db.first<{ public_key: string; role: AdminRole; active: number }>("SELECT public_key, role, active FROM administrative_users WHERE key_id = ?", [keyId]);
+      if (!user || user.active !== 1) throw new AppError(403, "forbidden", "Unknown or inactive administrator");
+      if (required === "operator_admin" && user.role !== "operator_admin") throw new AppError(403, "forbidden", "Operator administrator role required");
+      return user.public_key;
+    });
+  }
+
+  /** Verifies a request signed by an authorized, currently valid partner key (Section 42.3). */
+  async authenticatePartner(header: string | null | undefined, method: string, path: string, body: string): Promise<{ keyId: string; dailyLimit: number }> {
+    let dailyLimit = 0;
+    const keyId = await this.verifySigned(header, method, path, body, async (id) => {
+      const p = await this.db.first<{ public_key: string; active: number; valid_from: string; valid_until: string; daily_limit: number }>("SELECT * FROM partners WHERE key_id = ?", [id]);
+      const now = iso(this.clock.now());
+      if (!p || p.active !== 1 || now < p.valid_from || now > p.valid_until) throw new AppError(403, "forbidden", "Unknown, inactive or expired partner");
+      dailyLimit = p.daily_limit;
+      return p.public_key;
+    });
+    return { keyId, dailyLimit };
+  }
+
+  private async verifySigned(header: string | null | undefined, method: string, path: string, body: string, lookup: (keyId: string) => Promise<string>): Promise<string> {
     const h = parseAdminHeader(header);
-    if (!h) throw new AppError(401, "unauthenticated", "Signed administrative request required");
+    if (!h) throw new AppError(401, "unauthenticated", "Signed request required");
     const now = this.clock.now().getTime();
     if (Math.abs(now - h.timestamp * 1000) > 120_000) throw new AppError(401, "stale_request", "Request timestamp outside the allowed window");
     if (!/^[0-9a-f]{32}$/.test(h.nonce)) throw new AppError(401, "bad_nonce", "Invalid nonce");
-    const user = await this.db.first<{ public_key: string; role: AdminRole; active: number }>("SELECT public_key, role, active FROM administrative_users WHERE key_id = ?", [h.keyId]);
-    if (!user || user.active !== 1) throw new AppError(403, "forbidden", "Unknown or inactive administrator");
-    const data = adminSigningBytes(method, path, h.timestamp, h.nonce, body);
-    if (!verifyRaw(user.public_key, h.signature, data)) throw new AppError(401, "bad_signature", "Invalid request signature");
-    if (required === "operator_admin" && user.role !== "operator_admin") throw new AppError(403, "forbidden", "Operator administrator role required");
+    const publicKey = await lookup(h.keyId);
+    if (!verifyRaw(publicKey, h.signature, adminSigningBytes(method, path, h.timestamp, h.nonce, body))) throw new AppError(401, "bad_signature", "Invalid request signature");
     const inserted = await this.db.run("INSERT OR IGNORE INTO request_nonces (nonce, expires_at) VALUES (?, ?)", [h.nonce, iso(new Date(now + 300_000))]);
     if (inserted.changes === 0) throw new AppError(401, "replayed", "Nonce already used");
     return h.keyId;
+  }
+
+  /** Registers a partner from a signed partner_authorization record (verified by the caller against governance). */
+  async addPartner(record: { partner_key: string; partner_name: string; valid_from: string; valid_until: string; daily_limit: number }, signedJson: string): Promise<string> {
+    const keyId = keyIdOf(record.partner_key);
+    await this.db.run(
+      `INSERT INTO partners (key_id, public_key, partner_name, authorization_json, valid_from, valid_until, daily_limit, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+       ON CONFLICT(key_id) DO UPDATE SET authorization_json = excluded.authorization_json, valid_from = excluded.valid_from, valid_until = excluded.valid_until, daily_limit = excluded.daily_limit, active = 1`,
+      [keyId, record.partner_key, record.partner_name, signedJson, record.valid_from, record.valid_until, record.daily_limit, iso(this.clock.now())],
+    );
+    return keyId;
   }
 
   async audit(keyId: string, action: string, target: string | null): Promise<void> {

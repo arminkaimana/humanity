@@ -19,9 +19,11 @@ import {
   isSha256Hex,
   parseStrictJson,
   verifyCollectionManifest,
+  verifyPartnerAuthorization,
   verifySuppressionNotice,
   replayGovernance,
   type CollectionManifest,
+  type PartnerAuthorization,
   type GovernanceTransitionCertificate,
   type SignedRecord,
   type SuppressionNotice,
@@ -337,6 +339,32 @@ export function createApp(d: ServerDeps): Hono {
     await d.adminAuth.audit(keyId, "suppression:apply", signed.record.notice_id);
     return c.json({ ok: true });
   });
+  // ---- Partner-assisted submission (Section 42.3) ------------------------------------------------------------
+  app.post("/v1/partner/submissions", async (c) => {
+    const body = await c.req.text();
+    if (body.length > MAX_BODY) throw new AppError(413, "too_large", "Request body too large");
+    const partner = await d.adminAuth.authenticatePartner(c.req.header("authorization"), "POST", "/v1/partner/submissions", body);
+    const req = parseStrictJson(body) as { payload?: unknown; author_signature?: unknown; consents?: unknown };
+    const result = await d.submissions.submit(
+      { payload: req.payload as never, author_signature: (req.author_signature as string | null) ?? null, consents: req.consents as never },
+      { clientIdentifier: `partner:${partner.keyId}`, partnerKeyId: partner.keyId, partnerDailyLimit: partner.dailyLimit },
+    );
+    c.header("cache-control", "no-store");
+    return c.json(result, 201);
+  });
+  app.post("/v1/admin/partners", async (c) => {
+    const { keyId, body } = await admin(c, "operator_admin");
+    const signed = parseStrictJson(body) as unknown as SignedRecord<PartnerAuthorization>;
+    const gov = replayGovernance(d.config.genesis, await d.transitions());
+    const current = gov.epochs[gov.epochs.length - 1]!;
+    if (signed.record?.network_id !== d.config.genesis.network_id || !verifyPartnerAuthorization(signed, current.config.partner_approver_keys, new Date())) {
+      throw new AppError(422, "invalid_partner_authorization", "Partner authorization is not valid now or not signed by an authorized approver");
+    }
+    const partnerKeyId = await d.adminAuth.addPartner(signed.record, JSON.stringify(signed));
+    await d.adminAuth.audit(keyId, "partner:authorize", partnerKeyId);
+    return c.json({ ok: true, partner_key_id: partnerKeyId });
+  });
+
   app.post("/v1/admin/collections", async (c) => {
     const { keyId, body } = await admin(c, "operator_admin");
     const signed = parseStrictJson(body) as unknown as SignedRecord<CollectionManifest>;

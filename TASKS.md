@@ -25,11 +25,12 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 
 ## Engineering — can proceed now
 
-- [ ] Partner-assisted submission: authenticate partners with signed `partner_authorization` records (Section 42.3) and record partner provenance for `transcribed` messages.
+- ~~Partner-assisted submission with signed `partner_authorization` records and per-partner daily limits~~ — done (`/v1/partner/submissions`, `humanity partner authorize`).
+- [ ] Record partner provenance for `transcribed` messages in the archive (needs a protocol field, new vectors and both verifiers).
 - [ ] Suppression notice retraction records and a key-compromise marker record (protocol additions; need new separators and vectors).
-- [ ] Era Context Archive release tooling: `humanity context release` that hashes files and collects editor signatures.
-- [ ] Collection curation tooling: `humanity collection create|sign`.
-- [ ] Institutional deposit registry tooling: `humanity deposit prepare|verify`.
+- ~~Era Context Archive release tooling~~ — done (`humanity context release|sign|verify`).
+- ~~Collection curation tooling~~ — done (`humanity collection create|verify`).
+- ~~Institutional deposit registry tooling~~ — done (`humanity deposit record|verify`).
 - [ ] Guardian peer discovery from exported peer manifests and IPFS.
 - [ ] Performance benchmarks (Section 25.5): 100,000 messages, search p95, streaming verification; document hardware.
 - [ ] Optional separate `apps/admin` if reviewer workflows outgrow the web app route.
