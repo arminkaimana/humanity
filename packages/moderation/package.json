@@ -1,0 +1,19 @@
+{
+  "name": "@humanity/moderation",
+  "version": "0.1.0",
+  "description": "Pre-publication moderation pipeline: rule-based checks, duplicate detection, provider-agnostic AI classification. Fails closed.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./anthropic": "./src/anthropic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@humanity/protocol": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

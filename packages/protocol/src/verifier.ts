@@ -78,6 +78,15 @@ export class ChainVerifier {
     };
   }
 
+  /** Continues verification after an already verified prefix of the chain (used by Witnesses and Guardians). */
+  resumeFrom(height: number, blockHash: string, lastSequence: number): void {
+    this.expectedHeight = height + 1;
+    this.previousHash = blockHash;
+    this.lastSequence = lastSequence;
+    this.report.head_height = height;
+    this.report.head_hash = blockHash;
+  }
+
   get nextHeight(): number {
     return this.expectedHeight;
   }

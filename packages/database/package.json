@@ -1,0 +1,21 @@
+{
+  "name": "@humanity/database",
+  "version": "0.1.0",
+  "description": "Portable SQL access (SQLite and Cloudflare D1) and migrations for Humanity operational data.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sqlite": "./src/sqlite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "migrations": "node scripts/embed-migrations.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13"
+  }
+}

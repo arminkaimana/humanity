@@ -89,7 +89,9 @@ export function isRfc3339Utc(value: unknown): value is string {
   const m = TIMESTAMP_PATTERN.exec(value);
   if (!m) return false;
   const [, y, mo, d, h, mi, s] = m.map(Number) as [number, number, number, number, number, number, number];
-  const date = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+  const date = new Date(Date.UTC(2000, mo - 1, d, h, mi, s));
+  date.setUTCFullYear(y); // Date.UTC maps years 0-99 to 1900-1999; set the year explicitly.
+  if (y === 0) return false;
   return (
     date.getUTCFullYear() === y &&
     date.getUTCMonth() === mo - 1 &&
