@@ -95,6 +95,7 @@ Nodes (Cloudflare-independent reference deployment)
   witness status --config witness.json            Show a Witness's head and seals
   guardian start --config guardian.json           Run a Guardian (sync, verify, serve a mirror)
   sync --config guardian.json                     Sync a Guardian once
+  peers export --network ID --urls URL,URL --out FILE   Write a peer manifest (discovery hints)
   admin add-user --config publisher.json --key FILE --role reviewer|operator_admin
 
 Verification (no network access needed)
@@ -226,6 +227,16 @@ async function main(argv: string[]): Promise<number> {
         return new Promise(() => undefined);
       }
       break;
+
+    case "peers": {
+      if (sub === "export") {
+        const urls = (typeof flags.urls === "string" ? flags.urls.split(",") : []).map((u) => ({ url: u.trim(), label: null }));
+        writeJsonFile(str(flags, "out"), { type: "peer_manifest", network_id: str(flags, "network"), created_at: new Date().toISOString(), note: "Discovery hints only. Every object must still be verified against an independently pinned genesis hash.", peers: urls });
+        out({ peers: urls.length, out: str(flags, "out") });
+        return 0;
+      }
+      break;
+    }
 
     case "sync": {
       const r = await runGuardian(resolve(str(flags, "config")), { once: true, quiet: true });

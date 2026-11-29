@@ -110,6 +110,10 @@ export interface GuardianNodeConfig {
   data_dir: string;
   pinned_genesis_hash: string;
   peers: string[];
+  /** Exported peer manifests (discovery hints only, never trust authorities; Section 12.5). */
+  peer_manifest_files?: string[];
+  /** Local archive copies to import from (offline packages, mounted disks). */
+  local_sources?: string[];
   listen: { host: string; port: number } | null;
   guardian_key_file: string | null;
   sync_minutes: number;

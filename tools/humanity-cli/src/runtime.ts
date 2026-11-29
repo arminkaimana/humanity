@@ -14,6 +14,8 @@ import {
   EsploraHeaderSource,
   GuardianNode,
   HttpPeerSource,
+  StorePeerSource,
+  type PeerSource,
   HttpWitnessClient,
   PublicationCoordinator,
   ReadService,
@@ -231,7 +233,16 @@ export async function runGuardian(configPath: string, opts: { once?: boolean; qu
   const store = new FilesystemStore(join(dataDir, "archive"), "guardian");
   const key = c.guardian_key_file ? readKeyFile(resolveFrom(configPath, c.guardian_key_file)) : null;
   const guardian = new GuardianNode(store, c.pinned_genesis_hash, key);
-  const peers = c.peers.map((u, i) => new HttpPeerSource(`peer-${i + 1}`, u.replace(/\/$/, "")));
+  const urls = new Set(c.peers.map((u) => u.replace(/\/$/, "")));
+  for (const f of c.peer_manifest_files ?? []) {
+    const m = readJsonFile<{ type: string; peers: { url: string }[] }>(resolveFrom(configPath, f));
+    if (m.type !== "peer_manifest") throw new CliError(`${f} is not a peer manifest`);
+    for (const p of m.peers) if (/^https?:\/\//.test(p.url)) urls.add(p.url.replace(/\/$/, ""));
+  }
+  const peers: PeerSource[] = [
+    ...(c.local_sources ?? []).map((p, i) => new StorePeerSource(`local-${i + 1}`, new FilesystemStore(resolveFrom(configPath, p)))),
+    ...[...urls].map((u, i) => new HttpPeerSource(`peer-${i + 1}`, u)),
+  ];
   const db = await openDb(dataDir);
   const syncOnce = async () => {
     const report = await guardian.sync(peers);

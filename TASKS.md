@@ -33,7 +33,8 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 - ~~Era Context Archive release tooling~~ — done (`humanity context release|sign|verify`).
 - ~~Collection curation tooling~~ — done (`humanity collection create|verify`).
 - ~~Institutional deposit registry tooling~~ — done (`humanity deposit record|verify`).
-- [ ] Guardian peer discovery from exported peer manifests and IPFS.
+- ~~Guardian peer discovery from exported peer manifests and local copies~~ — done (`peer_manifest_files`, `local_sources`, `humanity peers export`).
+- [ ] Guardian peer discovery through IPFS.
 - [ ] Performance benchmarks (Section 25.5): 100,000 messages, search p95, streaming verification; document hardware.
 - [ ] Optional separate `apps/admin` if reviewer workflows outgrow the web app route.
 - [ ] Specification and PROTOCOL.md reconciliation items below.
