@@ -2,28 +2,28 @@
   "protocol": "HMP",
   "version": 1,
   "type": "genesis_manifest",
-  "network_id": "humanity-devnet-cloudflare",
+  "network_id": "humanity-preview-1",
   "mission": "Preserve the voice of humanity for future generations, regardless of time, geographical boundaries, political systems, technological transformations, or the fate of the project's original creators. No individual, including the founder, should possess the unilateral ability to erase the collective memory of humanity. Built by us. Belonging to humanity. Designed to outlive us.",
   "encoding_rules": "HMP v1: UTF-8 Unicode scalar values, NFC text; RFC 8785 JCS restricted to safe integers; SHA-256; Ed25519 (RFC 8032) over domain-separated inputs UTF8(separator)||0x00||data; RFC 9162 Merkle trees; base64url without padding; lowercase hex; RFC 3339 UTC timestamps. See PROTOCOL.md.",
-  "created_at": "2026-11-29T20:01:04Z",
-  "protocol_specification_digest": "9b26ea90a34b2aa989b0b546b4eeca9efecd6b4f63c5687cdd83a20dd34aeb1d",
-  "source_release_digest": "caef7b8fbb37059d1441731271b5310cec875c7b7364b3e3acdb890e70a4225d",
+  "created_at": "2026-11-29T20:49:12Z",
+  "protocol_specification_digest": "219350ff536d2807208832ad70e0c328325329fcab305b985042b94b08e7f15e",
+  "source_release_digest": "1c7865591c56266e56fa0081845e21f7d5d5ad0311fb6b1564aaf26fb1d590d9",
   "limits": {
     "max_messages_per_block": 1000,
     "max_block_message_bytes": 8388608
   },
   "initial_epoch": {
     "epoch": 1,
-    "publisher_key": "DTh48HEgRDr9ihv86K8O9KV2TvqnqNqbMnkIkELxVoY",
+    "publisher_key": "FS6tZ0Oqa8TwRzNWSXvHnfjgsFrXy_VigZPypW33G28",
     "witness_keys": [
-      "Ed9fIom4U_adBOa-A1rM6XIO9LEfOl0s3jNXFTroskY",
-      "uInoRaYqBE7PjfCK-XWbIyNMqdYF8ZTooAjzULf9C8I",
-      "YdwVo6Ei2ucodpXXOScd_urriW5tE-wkPGpVWMYLRpE",
-      "A6DTXV41zYNlMvge7L74kNglNYYv8vpkkS4fS3YWE_g"
+      "Wmwu5Mkh3lPw26FmVs0YvqG7aGEl4ijzXgU1NVfHiN8",
+      "S0lzg4WXp5VKJnSG9XorUsXjRwgYSNXOopCCOqtL9I8",
+      "LtBAQWEHE4BdSodxosH7Z9iMMP_dAHvOAMgas7N6QNc",
+      "kztUbRj277KybpKEFjdq8CIlx69fwdMCvnppX5sdG9w"
     ],
     "witness_quorum": 3,
     "moderation_operator_keys": [
-      "ISuTnxT01_hBf7ratWd4IiQEcFLvsI2skj57JvoZsWw"
+      "oDrukPxbZ_XICxPdzbjEXZbmUI06oxzO5pN6ufemZqA"
     ],
     "moderation_policies": [
       {
@@ -32,17 +32,17 @@
       }
     ],
     "suppression_signer_keys": [
-      "JF-genvlva2S0T66-jezslakXj1tF4VPr1OKlG8aqh4"
+      "CGbUv2Vs-8uj5ZXfM7fAT9Hp8RKG_r0y1BEfyxOGz88"
     ],
     "suppression_threshold": 1,
     "curator_keys": [
-      "1yirnLcziImDIfw1APlt_8dIxkaSufoUmj1o6UUIq9s"
+      "enHHhNvYzF9y7qo7syqwiSd-oJpgsIQ9Ov-mzIEWMZE"
     ],
     "context_editor_keys": [
-      "E6t_cI4qWpBy-X8fKAo5O1m9d2Tl2J54k6wiWxceUM0"
+      "3UJSG1fpoMAsSd-BgSsUlK95DBUrE6jU6A9we58vqw8"
     ],
     "partner_approver_keys": [
-      "qL_nie55PWYZ69qCIezrIc2h89aVWqbQHAhsOUKjUNo"
+      "EzvtlWuzRhC_EP-FlKDE2FolyqGiefvXKpq9Or6OTUE"
     ]
   },
   "governance_rules": "A governance transition from epoch e to e+1 is valid when signed by at least the witness quorum of epoch e and accepted by every newly authorized witness key and any new publisher key. Witnesses seal epoch e before signing. No founder override exists."
