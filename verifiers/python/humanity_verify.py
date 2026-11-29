@@ -141,7 +141,7 @@ CATEGORIES = (
 PAYLOAD_FIELDS = (
     "protocol", "version", "type", "network_id", "nonce", "created_at", "language",
     "author", "origin", "recipient", "category", "content", "context_note",
-    "lineage", "author_key", "consent_version", "moderation_policy_version",
+    "lineage", "author_key", "assisted_by", "consent_version", "moderation_policy_version",
 )
 
 HEADER_FIELDS = (
@@ -886,6 +886,19 @@ def validate_message_payload(value):
                 issues.add("$.author_key.algorithm", "value", "Expected ed25519")
             if not is_public_key(author_key.get("public_key")):
                 issues.add("$.author_key.public_key", "format", "Invalid Ed25519 public key")
+
+    # assisted_by: the partner that helped record the message (PROTOCOL.md Section 3.1).
+    assisted_by = value.get("assisted_by")
+    if assisted_by is not None:
+        if not is_object(assisted_by):
+            issues.add("$.assisted_by", "type", "Expected object or null")
+        else:
+            issues.exact_keys("$.assisted_by", assisted_by, ("partner_key_id",))
+            if not is_sha256_hex(assisted_by.get("partner_key_id")):
+                issues.add("$.assisted_by.partner_key_id", "format", "Expected 64 lowercase hex characters")
+    author = value.get("author")
+    if is_object(author) and author.get("authorship") == "transcribed" and assisted_by is None:
+        issues.add("$.assisted_by", "value", "Transcribed messages must name the assisting partner")
 
     for field in ("consent_version", "moderation_policy_version"):
         v = value.get(field)

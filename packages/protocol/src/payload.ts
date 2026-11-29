@@ -46,6 +46,8 @@ export interface MessagePayload {
   context_note: string | null;
   lineage: LineageField | null;
   author_key: AuthorKeyField | null;
+  /** Partner that helped record the message (Section 42.3); required for transcribed messages. */
+  assisted_by: { partner_key_id: string } | null;
   consent_version: string;
   moderation_policy_version: string;
 }
@@ -170,6 +172,7 @@ export function validateMessagePayload(value: unknown): ValidationResult {
     "context_note",
     "lineage",
     "author_key",
+    "assisted_by",
     "consent_version",
     "moderation_policy_version",
   ]);
@@ -262,6 +265,18 @@ export function validateMessagePayload(value: unknown): ValidationResult {
     }
   }
 
+  const assisted = value.assisted_by;
+  if (assisted !== null) {
+    if (!isPlainObject(assisted)) issues.add("$.assisted_by", "type", "Expected object or null");
+    else {
+      issues.exactKeys("$.assisted_by", assisted, ["partner_key_id"]);
+      if (!isSha256Hex(assisted.partner_key_id)) issues.add("$.assisted_by.partner_key_id", "format", "Expected 64 lowercase hex characters");
+    }
+  }
+  if (isPlainObject(author) && author.authorship === "transcribed" && assisted === null) {
+    issues.add("$.assisted_by", "value", "Transcribed messages must name the assisting partner");
+  }
+
   for (const field of ["consent_version", "moderation_policy_version"] as const) {
     if (typeof value[field] !== "string" || !VERSION_PATTERN.test(value[field] as string)) {
       issues.add(`$.${field}`, "format", "Expected version string such as 1.0");
@@ -302,6 +317,8 @@ export interface MessageDraft {
   contextNote?: string | null;
   lineage?: LineageField | null;
   authorPublicKey?: string | null;
+  /** Key id of the assisting partner (partner-assisted submissions only). */
+  assistedByPartnerKeyId?: string | null;
   consentVersion: string;
   moderationPolicyVersion: string;
   nonce?: string;
@@ -338,6 +355,7 @@ export function buildMessagePayload(draft: MessageDraft): MessagePayload {
     context_note: text(draft.contextNote),
     lineage: draft.lineage ? { ...draft.lineage, public_label: line(draft.lineage.public_label) } : null,
     author_key: draft.authorPublicKey ? { algorithm: "ed25519", public_key: draft.authorPublicKey } : null,
+    assisted_by: draft.assistedByPartnerKeyId ? { partner_key_id: draft.assistedByPartnerKeyId } : null,
     consent_version: draft.consentVersion,
     moderation_policy_version: draft.moderationPolicyVersion,
   };

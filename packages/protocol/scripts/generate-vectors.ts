@@ -136,6 +136,7 @@ const entries: BlockEntry[] = contents.map(([language, content], i) =>
       ...(i === 1 ? { identityType: "pseudonym" as const, displayName: "Хранитель", country: "RU", region: "Siberia" } : {}),
       ...(i === 2 ? { authorPublicKey: author.publicKey } : {}),
       ...(i === 3 ? { lineage, recipient: { type: "next_generation" as const } } : {}),
+      ...(i === 5 ? { authorship: "transcribed" as const, assistedByPartnerKeyId: testKey("vectors:partner").keyId } : {}),
       ...(i === 4 ? { contextNote: "Written during the early years of widespread artificial intelligence.", recipient: { type: "all_future_generations" as const } } : {}),
     }),
     i === 2 ? author.secretKey : undefined,
@@ -149,6 +150,8 @@ write("messages.json", {
     { payload: { ...entries[0]!.payload, content: "é is not NFC, so this payload must be rejected" }, reason: "not NFC" },
     { payload: { ...entries[0]!.payload, unexpected: true }, reason: "unknown field" },
     { payload: { ...entries[0]!.payload, recipient: { type: "future_year", year: 2000 } }, reason: "recipient year in the past" },
+    { payload: { ...entries[0]!.payload, author: { ...entries[0]!.payload.author, authorship: "transcribed" } }, reason: "transcribed without assisted_by" },
+    { payload: { ...entries[0]!.payload, assisted_by: { partner_key_id: "XYZ" } }, reason: "malformed assisted_by" },
   ],
 });
 

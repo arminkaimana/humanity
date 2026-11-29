@@ -6,13 +6,13 @@
     "type": "message_block",
     "height": 2,
     "epoch": 1,
-    "previous_block_hash": "68bcc07a6e23eceb8a6317f8fc6ae5b8b4637bea600e929f6ce5549f80310955",
+    "previous_block_hash": "b57fb2e1fd743e895ebfa2d621cdc9e1f9970146e06c2c77ff82bf2739e56502",
     "created_at": "2026-11-29T20:00:00Z",
     "message_count": 4,
     "first_message_sequence": 5,
     "last_message_sequence": 8,
-    "merkle_root": "5cb15b6ceaa5cef6a46973578fc368e073a096497c8359715c13a556d8869f69",
-    "body_hash": "d2d3ee2e4332898248d4a8e4b4371c7e7690b95972cf00916e28e2d85b83d6e4",
+    "merkle_root": "9bd2f73155a4003a3a2b6dafa3a3c068aa573c389c7df3d48210d8a42e5818f4",
+    "body_hash": "7cb9a017274753d1b1dfedea63c4c04e1cc6af003a533faa55f333930400d9af",
     "publisher_key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
     "hash_algorithm": "sha256",
     "signature_algorithm": "ed25519"
@@ -23,7 +23,7 @@
     "type": "message_block_body",
     "entries": [
       {
-        "message_id": "185c90c65893aef556f605afcb05fd7393a6edfcb303263f4d80d6f2fee0175a",
+        "message_id": "cbc87e952f7ef8856b635ce073afdd7f6a137b6520084117f381ba7077055125",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -50,6 +50,7 @@
           "context_note": "Written during the early years of widespread artificial intelligence.",
           "lineage": null,
           "author_key": null,
+          "assisted_by": null,
           "consent_version": "1.0",
           "moderation_policy_version": "1.0"
         },
@@ -60,11 +61,11 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "3Hcc6uHYZLDNztiiksTFSDxP3a749qUu0YLr7m9eBDN_ZlUDpgcPQ1QBFosLvnATfLQcLHaawHqSu1Zxq5spBQ"
+          "signature": "wx1hghBc7FL8nUPaDldbwMf1XXvAeTKn1pHa8dyWYtYPG04FwwPeTjXAeMNCoKjbVB-v4aDdq92sXDOsib9dAw"
         }
       },
       {
-        "message_id": "cee5828010a6ba529134f3b9e12ad36f4b4a6bbaa5b53ac98ac7bf60ce587874",
+        "message_id": "c729f2b6e4c9449c935cdbc67748f14a057e54acf64f30f8a0e6fe407130e201",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -76,7 +77,7 @@
           "author": {
             "display_name": null,
             "identity_type": "anonymous",
-            "authorship": "human"
+            "authorship": "transcribed"
           },
           "origin": {
             "country": null,
@@ -91,6 +92,9 @@
           "context_note": null,
           "lineage": null,
           "author_key": null,
+          "assisted_by": {
+            "partner_key_id": "117302cb246d73e1fc2b353db17eaccef668d4d46a741a0fc5c0884cb6a05713"
+          },
           "consent_version": "1.0",
           "moderation_policy_version": "1.0"
         },
@@ -101,11 +105,11 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "Cbn14bh9CkcDTMKZUqdYDPPNjR1Z8a3pzwuEpBEnZdJFOlQp-bvDY7V6EvrmFLSTR5kRxTNP5rvZS7lQpoxaAA"
+          "signature": "SNP4cA0qTqusdCg_HALAcsGnSVd3LpSofo46xOdwP3wx9TDoQ7z1HjIopa_UGZm6ajqeX1iybTFCVjWAumeHCA"
         }
       },
       {
-        "message_id": "3e39100a326dce33da1599c8fe8966a1e61d7b8e4a855d7793407b2e2f8a8dc8",
+        "message_id": "38a3ff4150f5d4cd22ae315acdd060b2ce73c7535b8ae1b4088299da7810be2d",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -132,6 +136,7 @@
           "context_note": null,
           "lineage": null,
           "author_key": null,
+          "assisted_by": null,
           "consent_version": "1.0",
           "moderation_policy_version": "1.0"
         },
@@ -142,11 +147,11 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "vyLnlxQH6D7JQoW80pdCxBoe0bXQfn4lJGW3wPArx5tWvMNallYoTx0Gl1clGZKsezj6hnurdgITqut6Mi2NAw"
+          "signature": "sk6LEgOHoEPYelXwKXuUDwqfoAHakKTWc7ExYYDEqsBbf5Z_Bdw618uxGArCRMc1dRYyBROSKelsMwQHrNtpAA"
         }
       },
       {
-        "message_id": "4b35a8b6746e62c56b3b2f7039c7504761689294393edf9ddc998b29aeccccc5",
+        "message_id": "a9b1c98e51e08825f8df127738807806c121806bdad41e13e74d68e23593a3df",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -173,6 +178,7 @@
           "context_note": null,
           "lineage": null,
           "author_key": null,
+          "assisted_by": null,
           "consent_version": "1.0",
           "moderation_policy_version": "1.0"
         },
@@ -183,7 +189,7 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "Xb-mbfDDnyKOXJNODZObtgk__x9kFsjtZBIsEd-qyWECHRlhCQnR0U9zxOP9khBZ6spI6kY5nliJtZ_u9g2zBA"
+          "signature": "nwV0PhHtmATaqAwUKhnNlU5D-qi3ruIOpmvI4UyFvBg-UhlQ3HvK8bwLTT3hTj32er3RK3HPcAbWcsaIJBMVDA"
         }
       }
     ]
@@ -195,27 +201,27 @@
     "network_id": "humanity-test",
     "epoch": 1,
     "height": 2,
-    "block_hash": "75ee2e28b3422049ec91a1f34f1ffee99b144e989c71d0dccd8c2d85d90f7e9c",
+    "block_hash": "4853d92a9ed049220ba3babcd01292472d4b8b7f9d7123529ca5c251ecb2578d",
     "publisher_signature": {
       "key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
-      "signature": "Nes08cNLqtfL21rorS-lZA09yy4WB39626woOazh8_Q8zD6P18igv9bM1RuMxUiAXgnqD3KVVNV59VJiwKtECw"
+      "signature": "qe0NT4CdyrMl5oswSC7rtchVLuDh8Mhs8bKJhaygtQZl1kitv5Iq_3l5e22ubT3xWUcavLF3avgkzJXhb9E-AQ"
     },
     "witness_signatures": [
       {
         "key_id": "903e03cbe552b22cb48b4aebd52628cb3933c40a41fbfd0da65ed3f5a9a57912",
-        "signature": "sud-YnE-j_oUWfdLWiESrPSV3n2oUP3P0SVyYUkaQY838EJO7yA_X2cyut-Oskq1wrZNefRtGFbcTAFqpHoiDg"
+        "signature": "P_UkQgfzqMzPUYV8klvd1636IVYOY9Lgkf-jIMWBZFthK-yWto0Vsk2jHoK-ZcRzb0GX7PmFuncKMw7_Phb2AA"
       },
       {
         "key_id": "e28d2d30ea4113d53d6539e29d0930bb3c6b18feead6d85310c548858f466de9",
-        "signature": "s5GeIMRvNX_Raji4TP8beO0DrKF9dCXEtX0vji_HqWlRFXYyQAPtlB1v_VqtVYahFi_y-zBkFeXj41NS5ZZFCw"
+        "signature": "aRBcdov16TL7n0TIyJ9NcJZ2mEnfcsSSCRQsmNGFUrbeCD2SS3w3iqtJ-gEuxD7O-zl3inVgY8GjSi6uv_KwCw"
       },
       {
         "key_id": "a1b36c19cc66fc9dbc1462ac7b980d332d324be0258107cf770ad56c6562e57e",
-        "signature": "Ji_ri4UUtSUD22OlV-gk8CdbHg27KWcVJO4akhFd2bnXXB2V4-M0bbP0sEOThkgIYg_U-T5OFxRYJH7MWFgjBw"
+        "signature": "T7oNLsAq96JRq89g9VWX5eFtayFBqRSMB5lrIJG-3sR9CcLfZYfjogK26Hb5ChnKYWQbbi_TJqAhvK7mhVb6DA"
       },
       {
         "key_id": "590f71aa63bbd45549e44c889f005e3922ae0bdbb2887c911791e3e55ad413fa",
-        "signature": "kbxpZa7eqhxL5Lo7Xs3umFJypUkX0MSIhK4iAUWfjYRLCVdsrrvupR3_6nDqf4Ha0khjtxg2sXWX63oHvIt1BA"
+        "signature": "P36Y5zH0QYV019E7204IzSN9uzs3SMzRDZV053rRZ-Ih9bfj7qOVnjV-veRE_thiY5WOYWHj_zl4js3CjhAJBA"
       }
     ]
   }

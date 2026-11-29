@@ -124,7 +124,7 @@ describe("HTTP API", () => {
     expect((await call("/v1/admin/partners", { method: "POST", body: signed, headers: { authorization: signAdminRequest(admin.secretKey, admin.publicKey, "POST", "/v1/admin/partners", signed, ts(), toHex(randomBytes(16))) } })).status).toBe(200);
 
     const transcribed = async () => {
-      const p = await prepareSubmission(draft(node, { authorship: "transcribed" }));
+      const p = await prepareSubmission(draft(node, { authorship: "transcribed", assistedByPartnerKeyId: partner.keyId }));
       return JSON.stringify({ payload: p.payload, author_signature: null, consents });
     };
     const b1 = await transcribed();

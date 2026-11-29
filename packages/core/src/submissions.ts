@@ -145,6 +145,9 @@ export class SubmissionService {
       throw new AppError(400, "policy_version", `Current moderation policy version is ${this.config.moderation.policy.version}`);
     }
     if (payload.author.authorship === "transcribed" && !ctx.partnerKeyId) throw new AppError(400, "transcribed_requires_partner", "Transcribed messages are accepted only from authorized partners");
+    if ((payload.assisted_by?.partner_key_id ?? null) !== (ctx.partnerKeyId ?? null)) {
+      throw new AppError(400, "assisted_by_mismatch", "assisted_by must name the submitting partner, and only partner submissions may set it");
+    }
     const skew = Math.abs(Date.parse(payload.created_at) - now.getTime()) / 1000;
     if (skew > this.config.abuse.maxClockSkewSeconds) throw new AppError(400, "clock_skew", "created_at must be the current time");
     const messageId = computeMessageId(payload);

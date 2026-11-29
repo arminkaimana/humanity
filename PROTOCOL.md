@@ -113,6 +113,7 @@ All fields are REQUIRED; optional information is expressed with `null`. Unknown 
 | `context_note` | string or null | Multiline text, 1–500 code points |
 | `lineage` | object or null | Section 6 |
 | `author_key` | object or null | `{"algorithm": "ed25519", "public_key": <base64url>}` |
+| `assisted_by` | object or null | `{"partner_key_id": <key_id>}` of the partner that helped record the message; REQUIRED when `authorship` is `transcribed` |
 | `consent_version` | string | `^[0-9]+\.[0-9]+(\.[0-9]+)?$` |
 | `moderation_policy_version` | string | Same pattern; the policy the message was approved under |
 

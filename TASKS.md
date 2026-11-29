@@ -26,7 +26,7 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 ## Engineering — can proceed now
 
 - ~~Partner-assisted submission with signed `partner_authorization` records and per-partner daily limits~~ — done (`/v1/partner/submissions`, `humanity partner authorize`).
-- [ ] Record partner provenance for `transcribed` messages in the archive (needs a protocol field, new vectors and both verifiers).
+- ~~Record partner provenance in the archive~~ — done: payload field `assisted_by`, required for `transcribed` messages, in both verifiers and the vectors.
 - [ ] Suppression notice retraction records and a key-compromise marker record (protocol additions; need new separators and vectors).
 - ~~Era Context Archive release tooling~~ — done (`humanity context release|sign|verify`).
 - ~~Collection curation tooling~~ — done (`humanity collection create|verify`).
