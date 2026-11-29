@@ -1,0 +1,59 @@
+# Humanity on Cloudflare Workers.
+# Cloudflare is the initial deployment environment, not a permanent dependency (Specification Section 18).
+# Before staging or production: replace genesis.json through a key ceremony (docs/human-tracks/KEY_CEREMONY.md),
+# set PINNED_GENESIS_HASH, create separate D1 databases, R2 buckets and secrets per environment.
+
+name = "humanity-api"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+# Development genesis only (network "humanity-devnet-cloudflare"). Never publish real messages to it.
+PINNED_GENESIS_HASH = "52bd0af12958c9a9fbf4b87ec34798bd9404223bb64de300debcd5a328759fab"
+WITNESS_URLS = ""
+ALLOWED_ORIGINS = ""
+ANCHORING_ENABLED = "false"
+SETTINGS_JSON = '{"publication":{"withdrawalWindowHours":72}}'
+
+[[d1_databases]]
+binding = "DB"
+database_name = "humanity"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "../../packages/database/migrations"
+
+[[r2_buckets]]
+binding = "ARCHIVE"
+bucket_name = "humanity-archive-dev"
+
+[durable_objects]
+bindings = [{ name = "COORDINATOR", class_name = "PublicationCoordinatorDO" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PublicationCoordinatorDO"]
+
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/v1/*"]
+
+[triggers]
+# Publication tick every 10 minutes; anchoring and retention run in the same handler.
+crons = ["*/10 * * * *"]
+
+[observability]
+enabled = true
+
+# Secrets (set with `wrangler secret put NAME`; never commit them):
+#   PUBLISHER_SECRET_KEY   MODERATOR_SECRET_KEY   ABUSE_SECRET   TURNSTILE_SECRET   ANTHROPIC_API_KEY (optional)
+# Optional vars: ESPLORA_URL, CLASSIFIER_MODEL (e.g. "claude-opus-5-5").
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+PINNED_GENESIS_HASH = "REPLACE_WITH_STAGING_GENESIS_HASH"
+WITNESS_URLS = ""
+ALLOWED_ORIGINS = ""
+ANCHORING_ENABLED = "false"

@@ -1,0 +1,26 @@
+{
+  "name": "@humanity/api",
+  "private": true,
+  "description": "Humanity on Cloudflare Workers: API, D1, R2, Durable Object publication coordinator, cron triggers, Turnstile, static assets.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "migrate:local": "wrangler d1 migrations apply humanity --local"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@humanity/core": "workspace:*",
+    "@humanity/database": "workspace:*",
+    "@humanity/moderation": "workspace:*",
+    "@humanity/protocol": "workspace:*",
+    "@humanity/server": "workspace:*",
+    "@humanity/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "wrangler": "^4.169.1"
+  }
+}

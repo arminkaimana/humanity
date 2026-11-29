@@ -48,7 +48,7 @@ export function lineageSalt(networkId: string): Uint8Array {
 export async function deriveLineageTag(secret: Uint8Array, networkId: string, iterations: number = LINEAGE_ITERATIONS): Promise<string> {
   if (secret.length !== FAMILY_SECRET_BYTES) throw new ProtocolError("invalid_length", "Family secret must be 16 bytes");
   const salt = lineageSalt(networkId);
-  const subtle = globalThis.crypto?.subtle;
+  const subtle = typeof crypto !== "undefined" ? crypto.subtle : undefined;
   if (subtle) {
     const key = await subtle.importKey("raw", secret as BufferSource, "PBKDF2", false, ["deriveBits"]);
     const bits = await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations }, key, 256);

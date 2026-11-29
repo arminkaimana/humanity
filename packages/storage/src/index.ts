@@ -126,6 +126,11 @@ export class R2Store implements ObjectStore {
   async putImmutable(key: string, bytes: Uint8Array): Promise<PutResult> {
     assertSafeKey(key);
     const hash = digestHex(bytes);
+    // Check first, then write conditionally; the publication coordinator is serialized, so the window is small.
+    if ((await this.bucket.head(key)) !== null) {
+      if (!(await this.verify(key, hash))) throw new ImmutableConflictError(key);
+      return { created: false, location: `r2:${key}` };
+    }
     const result = await this.bucket.put(key, bytes, { onlyIf: { etagDoesNotMatch: "*" }, sha256: hash });
     if (result === null) {
       if (!(await this.verify(key, hash))) throw new ImmutableConflictError(key);
@@ -224,7 +229,7 @@ export class IpfsKuboStore implements ObjectStore {
   async putImmutable(key: string, bytes: Uint8Array): Promise<PutResult> {
     assertSafeKey(key);
     const form = new FormData();
-    form.append("file", new Blob([bytes as BlobPart]), key.split("/").pop());
+    form.append("file", new Blob([bytes as unknown as ArrayBuffer]), key.split("/").pop());
     const url = `${this.apiUrl}/api/v0/add?cid-version=1&raw-leaves=true&chunker=size-1048576&pin=true&quieter=true`;
     const res = await this.fetchFn(url, { method: "POST", body: form });
     if (!res.ok) throw new Error(`IPFS add failed: HTTP ${res.status}`);
