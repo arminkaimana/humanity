@@ -12,6 +12,8 @@ It is a network built not for money, but for memory. There is no cryptocurrency,
 
 **MVP software implemented; not yet launched.** No real message has been published and no production network exists.
 
+Preview: **[humanmemoryprotocol.org](https://humanmemoryprotocol.org)** runs the preview network `humanity-preview-1`. Submissions are reviewed but not published until independent Witnesses exist.
+
 - The Humanity Memory Protocol, two independent verifiers (TypeScript and Python), the publication pipeline, Witness and Guardian nodes, the HTTP API, the CLI, the Cloudflare and Cloudflare-independent deployments, and a local Genesis Test are implemented and tested.
 - Launch depends on people: independent Witness operators, legal review, moderation operators and archival institutions. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [docs/human-tracks/STATUS.md](docs/human-tracks/STATUS.md).
 
