@@ -25,6 +25,7 @@ ENVIRONMENT = "staging"
 PINNED_GENESIS_HASH = "452dd41ee562b7e77b9f1fae6d3505a02adc4ac317c6e62b1f7b683d4c601e2a"
 WITNESS_URLS = ""
 ALLOWED_ORIGINS = ""
+CANONICAL_HOST = "humanmemoryprotocol.org"
 ANCHORING_ENABLED = "false"
 SETTINGS_JSON = '{"publication":{"withdrawalWindowHours":72}}'
 
@@ -49,7 +50,7 @@ new_sqlite_classes = ["PublicationCoordinatorDO"]
 directory = "../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/v1/*"]
+run_worker_first = true
 
 [triggers]
 # Publication tick every 10 minutes; anchoring and retention run in the same handler.

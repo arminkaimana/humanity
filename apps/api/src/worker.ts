@@ -39,6 +39,8 @@ export interface Env {
   PINNED_GENESIS_HASH: string;
   WITNESS_URLS: string;
   ALLOWED_ORIGINS: string;
+  /** Canonical hostname; requests to "www." + this host are permanently redirected to it. */
+  CANONICAL_HOST?: string;
   SETTINGS_JSON?: string;
   ANCHORING_ENABLED?: string;
   ESPLORA_URL?: string;
@@ -132,6 +134,11 @@ export class PublicationCoordinatorDO {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (env.CANONICAL_HOST && url.hostname === `www.${env.CANONICAL_HOST}`) {
+      url.hostname = env.CANONICAL_HOST;
+      url.protocol = "https:";
+      return new Response(null, { status: 301, headers: { location: url.toString(), "cache-control": "public, max-age=86400" } });
+    }
     if (!url.pathname.startsWith("/v1/")) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return new Response("Not found", { status: 404 });
