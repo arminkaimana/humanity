@@ -1,6 +1,8 @@
 # Genesis Test Runbook
 
-**Status:** Draft, Milestone 0. Operational form of specification Section 22. The commands below are **planned** (specification Section 24) and are not implemented yet; option names are indicative and the authoritative syntax will be `humanity <command> --help` once the CLI exists.
+**Status:** Draft. Operational form of specification Section 22.
+
+> **Implementation note (2026-11-29).** The CLI exists. `humanity genesis-test run --dir DIR` performs the complete local simulation (stages A–H) and writes `report/genesis-test-report.md`; it passed all eleven acceptance criteria on the development machine. For a real, independent test, run the individual steps below with the existing commands: `humanity sync` or `humanity import` (stages A–C), `humanity verify-archive` (stage D), `humanity rebuild-index` and `humanity serve` (stage E), `humanity governance propose-transition | sign-transition | accept-transition | assemble | verify-transition | import` (stage F), and `humanity genesis-test report` (stage H). The step-specific `genesis-test prepare|recover` options shown below are still indicative; today `prepare` and `recover` run the full local simulation.
 
 The Genesis Test is the project's mandatory proof of architectural independence and a **release acceptance requirement**. It shows that the original infrastructure and founding operator can disappear without destroying the archive or permanently preventing authorized new publication.
 
