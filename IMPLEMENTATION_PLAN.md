@@ -46,7 +46,7 @@ Delivered: governance transitions, acceptance by new keys, epoch sealing, CLI to
 
 ## Milestone 7 — Release readiness: in progress
 
-Done: deployment configuration for both environments, CI, architecture documentation, known limitations below.
+Done: deployment configuration for both environments, CI, architecture documentation, [deployment guide](docs/operations/DEPLOYMENT.md), [runbooks](docs/operations/RUNBOOKS.md), [measured benchmarks](docs/operations/BENCHMARKS.md) (100,000 messages: streaming verification 86 s at 136 MiB, search p95 24 ms), known limitations below.
 
 Remaining before any public launch (all require people):
 
