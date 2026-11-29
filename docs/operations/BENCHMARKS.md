@@ -16,6 +16,7 @@ Hardware: Apple M4 Pro, 12 cores, 24 GiB RAM, local SSD. Node.js 20.19.2, macOS.
 | Streaming verification of the full archive (TypeScript) | 86.4 s (≈1,160 messages/s) | streaming, not loading the archive into memory |
 | Peak memory during verification | 136 MiB RSS | — |
 | Index rebuild from the archive (includes full re-verification) | 88.8 s | rebuildable |
+| Streaming verification with the independent Python verifier (standard library only) | 300 s, 0 issues | independent verification |
 | Search, 100 queries, 20 results each | p50 0.2 ms, p95 24.1 ms | p95 < 500 ms |
 | Message lookup (index + archive read) | p95 4.4 ms | p95 < 500 ms |
 
