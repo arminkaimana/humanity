@@ -243,6 +243,9 @@ export class ReadService {
       guardians: { full_self_reported: guardians?.full ?? 0, partial_self_reported: guardians?.partial ?? 0, with_verified_receipts: guardians?.verified ?? 0 },
       latest_verified_deposit: deposit,
       withdrawal_window_hours: this.config.publication.withdrawalWindowHours,
+      consent_version: this.config.consentVersion,
+      moderation_policy_version: this.config.moderation.policy.version,
+      genesis_test: null,
       ...extra,
     };
   }

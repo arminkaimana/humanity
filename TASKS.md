@@ -53,6 +53,16 @@ Raised by the independent verifier and documentation reviews; resolved items are
 - ~~Production quorum rule: document `n ≥ 3f + 1`, quorum `≥ 2f + 1` as the production requirement (GOVERNANCE.md) while the protocol keeps "strict majority" as its minimum.~~ — done in specification 1.1.1.
 - ~~Specification 5.4 should say "code points" instead of "Unicode characters".~~ — done in specification 1.1.1.
 
+## Web app follow-ups (from the web app review)
+
+- [ ] Use the new `consent_version` and `moderation_policy_version` fields of `/v1/network/status` in the web app instead of build settings.
+- [ ] Use the cursor parameters of `client.lineage` and `client.authorMessages` for more than 100 results.
+- [ ] Typed status and moderation-queue responses exported from the SDK.
+- [ ] Publish moderation reason codes in a machine-readable file and generate the UI list from it.
+- [ ] Show the collections a message belongs to.
+- [ ] Accessible alternative path when the bot check cannot run (Specification 42.2).
+- [ ] Test the offline reader opened directly from `file://` in major browsers.
+
 ## Known limitations
 
 - The MVP is a witnessed single-publisher ledger, not Byzantine fault-tolerant consensus (ADR 0003).

@@ -114,7 +114,12 @@ export class HumanityClient {
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await this.fetchFn(`${this.baseUrl}${path}`, { ...init, headers: { accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers ?? {}) } });
     const text = await res.text();
-    const json = text ? JSON.parse(text) : null;
+    let json: unknown = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      throw new ApiError(res.status, "invalid_response", `Unexpected non-JSON response (HTTP ${res.status})`);
+    }
     if (!res.ok) {
       const e = (json as ApiErrorBody | null)?.error;
       throw new ApiError(res.status, e?.code ?? "http_error", e?.message ?? `HTTP ${res.status}`, e?.details);
@@ -151,11 +156,20 @@ export class HumanityClient {
   certificate(id: string) {
     return this.request<MessageCertificate>(`/v1/messages/${id}/certificate`);
   }
-  lineage(tag: string) {
-    return this.request<Page<MessageSummary>>(`/v1/lineage/${tag}`);
+  lineage(tag: string, cursor?: string) {
+    return this.request<Page<MessageSummary>>(`/v1/lineage/${tag}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
   }
-  authorMessages(keyId: string) {
-    return this.request<Page<MessageSummary>>(`/v1/authors/${keyId}/messages`);
+  authorMessages(keyId: string, cursor?: string) {
+    return this.request<Page<MessageSummary>>(`/v1/authors/${keyId}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+  }
+  governanceEpochs() {
+    return this.request<unknown[]>("/v1/governance/epochs");
+  }
+  moderationPolicies() {
+    return this.request<{ epoch: number; policies: { version: string; digest: string }[] }[]>("/v1/governance/moderation-policies");
+  }
+  keyCompromises() {
+    return this.request<unknown[]>("/v1/governance/key-compromises");
   }
   blocks(cursor?: string) {
     return this.request<Page<Record<string, unknown>>>(`/v1/blocks${cursor ? `?cursor=${cursor}` : ""}`);
