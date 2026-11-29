@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XrH4vGppl9p7ZQiypGyrpsTLF06FSztBAWkZo9P/ehA=' 'sha256-w4pgWbUfGt3sVxoKADNJvE+AmFZcNLMGcMF6axcPdao='; style-src 'sha256-jJoh9LV7K/bOS5kFXi43GiFmBZR5uteQvvT0wLr/xls='; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Offline Humanity Reader</title>
+<style>
+:root{--bg:#f4f0e8;--surface:#fbf8f2;--text:#0f1823;--muted:#4f5b69;--accent:#7a6230;--rule:#d8cfbd;--ok:#2c6b45;--bad:#9b2c2c;--warn:#7a5a00;--gold:#c4a76d;--focus:#0b5fff;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#080c12;--surface:#0f1722;--text:#f4f0e8;--muted:#a3aebb;--accent:#c4a76d;--rule:#26354a;--ok:#8fcfa4;--bad:#f0a39a;--warn:#e0c070;--focus:#8fb8ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.55}
+header,main,footer{max-width:68rem;margin:0 auto;padding:1rem 1.25rem}
+header{border-bottom:1px solid var(--gold)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.25}
+h1{margin:.25rem 0}
+h2{margin:1.5rem 0 .5rem}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.mono{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1rem;margin:1rem 0}
+.drop{border:2px dashed var(--rule);text-align:center;padding:1.5rem}
+.drop.over{border-color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end}
+.row.center{justify-content:center}
+label{display:block;font-weight:600;font-size:.9rem}
+input[type=text],input[type=search],select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid #8290a0;border-radius:4px;padding:.4rem .55rem;max-width:100%}
+button{font:inherit;padding:.45rem .9rem;border-radius:4px;border:1px solid var(--accent);background:transparent;color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg)}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.list{list-style:none;padding:0;margin:0}
+.msg{border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:.8rem 1rem;margin:.75rem 0}
+.meta{font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.25rem .75rem}
+.content{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--serif);font-size:1.05rem;unicode-bidi:plaintext;margin:.5rem 0}
+.unavailable{font-style:italic;color:var(--muted)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.status li{margin:.2rem 0}
+pre.doc{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);font-size:.9rem;background:var(--surface);border:1px solid var(--rule);padding:1rem;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid var(--rule);padding:.3rem .4rem;text-align:start;vertical-align:top}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Offline Humanity Reader</h1>
+<p class="muted">Read and check an exported Humanity archive with nothing but this file and a web browser. Nothing is sent anywhere: this page makes no network requests.</p>
+</header>
+<main id="main">
+<noscript><p>This reader needs JavaScript. Without it, read the plain-text files in the archive (for example messages/2026.txt) with any text viewer.</p></noscript>
+
+<section class="panel" aria-labelledby="load-h">
+<h2 id="load-h">1. Load archive files</h2>
+<p class="small muted">Choose the archive folder, or individual files: genesis/genesis.json, governance/…, blocks/…/header.json, body.json, certificate.json, messages/*.jsonl shards, collections/*.json, and context/ documents. You can also drag and drop files or folders here.</p>
+<div class="drop" id="drop">
+<div class="row center">
+<div><label for="pick-dir">Archive folder</label><input id="pick-dir" type="file" webkitdirectory directory multiple></div>
+<div><label for="pick-files">Individual files</label><input id="pick-files" type="file" multiple accept=".json,.jsonl,.md,.txt"></div>
+</div>
+</div>
+<div id="load-status" role="status" aria-live="polite" class="small"></div>
+</section>
+
+<section class="panel" aria-labelledby="verify-h">
+<h2 id="verify-h">2. Verify</h2>
+<p class="small muted">Recomputes message identifiers and block hashes with SHA-256, checks body hashes, Merkle roots and the chain of blocks back to the genesis manifest, and checks Ed25519 signatures where this browser supports Ed25519. Anything this reader cannot check is listed as such.</p>
+<div class="row">
+<div><label for="trusted-genesis">Trusted genesis hash (optional, from an independent source)</label><input id="trusted-genesis" type="text" size="66" spellcheck="false" class="mono"></div>
+<button id="verify-btn" class="primary" type="button" disabled>Verify loaded data</button>
+</div>
+<div id="verify-status" role="status" aria-live="polite"></div>
+</section>
+
+<section class="panel" aria-labelledby="browse-h">
+<h2 id="browse-h">3. Browse and search</h2>
+<form id="filters" class="row" role="search">
+<div><label for="f-q">Search text</label><input id="f-q" type="search" dir="auto"></div>
+<div><label for="f-year">Year written</label><select id="f-year"><option value="">Any</option></select></div>
+<div><label for="f-lang">Language</label><select id="f-lang"><option value="">Any</option></select></div>
+<div><label for="f-ryear">Recipient</label><select id="f-ryear"><option value="">Any</option></select></div>
+<div><label for="f-cat">Category</label><select id="f-cat"><option value="">Any</option></select></div>
+<div><label for="f-col">Collection</label><select id="f-col"><option value="">Any</option></select></div>
+<div><label for="f-order">Order</label><select id="f-order"><option value="asc">Oldest first</option><option value="desc">Newest first</option></select></div>
+<button type="submit">Show</button>
+</form>
+<p id="result-count" role="status" aria-live="polite" class="small muted"></p>
+<ul id="results" class="list"></ul>
+<button id="more" type="button" hidden>Show more</button>
+</section>
+
+<section class="panel" aria-labelledby="lineage-h">
+<h2 id="lineage-h">4. Find family messages</h2>
+<p class="small muted">Enter a family key from a Family Key Sheet: 12 words or 32 hexadecimal characters. The family tag is computed on this device (PBKDF2-HMAC-SHA256, 600,000 iterations, PROTOCOL.md Section 6).</p>
+<form id="lineage-form" class="row">
+<div><label for="l-key">Family key</label><input id="l-key" type="text" size="60" spellcheck="false" autocomplete="off"></div>
+<div><label for="l-net">Network identifier</label><input id="l-net" type="text" size="20" spellcheck="false"></div>
+<button type="submit">Find</button>
+</form>
+<div id="lineage-status" role="status" aria-live="polite" class="small"></div>
+<ul id="lineage-results" class="list"></ul>
+</section>
+
+<section class="panel" aria-labelledby="context-h">
+<h2 id="context-h">5. Era Context Archive</h2>
+<p class="small muted">Documents from the context/ folder that explain the world in which these messages were written. Shown as plain text.</p>
+<ul id="context-list"></ul>
+<div id="context-view"></div>
+</section>
+</main>
+<footer class="small muted">
+<p>Humanity Memory Protocol version 1. Reference documents: PROTOCOL.md; independent verifier: verifiers/python/humanity_verify.py. Message content is shown exactly as archived, as text, never as HTML. Translations are never applied.</p>
+</footer>
+
+<script type="text/plain" id="bip39-english">
+abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid
+acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance
+advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album
+alcohol alert alien all alley allow almost alone alpha already also alter always amateur amazing among
+amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique
+anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor
+army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume
+asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado
+avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball
+bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become
+beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle
+bid bike bind biology bird birth bitter black blade blame blanket blast bleak bless blind blood
+blossom blouse blue blur blush board boat body boil bomb bone bonus book boost border boring
+borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief
+bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb
+bulk bullet bundle bunker burden burger burst bus business busy butter buyer buzz cabbage cabin cable
+cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable
+capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog
+catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk
+champion change chaos chapter charge chase chat cheap check cheese chef cherry chest chicken chief child
+chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify
+claw clay clean clerk clever click client cliff climb clinic clip clock clog close cloth cloud
+clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine
+come comfort comic common company concert conduct confirm congress connect consider control convince cook cool copper
+copy coral core corn correct cost cotton couch country couple course cousin cover coyote crack cradle
+craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop
+cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal cube culture cup cupboard curious
+current curtain curve cushion custom cute cycle dad damage damp dance danger daring dash daughter dawn
+day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay
+deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk
+despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital
+dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide
+divorce dizzy doctor document dog doll dolphin domain donate donkey donor door dose double dove draft
+dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb
+dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy echo
+ecology economy edge edit educate effort egg eight either elbow elder electric elegant element elephant elevator
+elite else embark embody embrace emerge emotion employ empower empty enable enact end endless endorse enemy
+energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode
+equal equip era erase erode erosion error erupt escape essay essence estate eternal ethics evidence evil
+evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit
+exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint
+faith fall false fame family famous fan fancy fantasy farm fashion fat fatal father fatigue fault
+favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field
+figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness
+fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly
+foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil
+foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel
+fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment
+gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle
+ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue
+goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass
+gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun
+gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard
+head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip
+hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hospital
+host hotel hour hover hub huge human humble humor hundred hungry hunt hurdle hurry hurt husband
+hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose
+improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial
+inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest
+invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel
+job join joke journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup
+key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know
+lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law
+lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend
+length lens leopard lesson letter level liar liberty library license life lift light like limb limit
+link lion liquid list little live lizard load loan lobster local lock logic lonely long loop
+lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyrics machine mad magic magnet
+maid mail main major make mammal man manage mandate mango mansion manual maple marble march margin
+marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure
+meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message
+metal method middle midnight milk million mimic mind minimum minor minute miracle mirror misery miss mistake
+mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning
+mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music
+must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative
+neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee
+noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey
+object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay
+old olive olympic omit once one onion online only open opera opinion oppose option orange orbit
+orchard order ordinary organ orient original orphan ostrich other outdoor outer output outside oval oven over
+own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper
+parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut
+pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical
+piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet
+plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony
+pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare
+present pretty prevent price pride primary print priority prison private prize problem process produce profit program
+project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil
+puppy purchase purity purpose purse push put puzzle pyramid quality quantum quarter question quick quit quiz
+quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid
+rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle
+reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove
+render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire
+retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid
+ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room
+rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness
+safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say
+scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea
+search season seat second secret section security seed seek segment select sell seminar senior sense sentence
+series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine
+ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side
+siege sight sign silent silk silly silver similar simple since sing siren sister situate six size
+skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan
+slot slow slush small smart smile smoke smooth snack snake snap sniff snow soap soccer social
+sock soda soft solar soldier solid solution solve someone song soon sorry sort soul sound soup
+source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin
+spirit split spoil sponsor spoon sport spot spray spread spring spy square squeeze squirrel stable stadium
+staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting
+stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject
+submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme
+sure surface surge surprise surround survey suspect sustain swallow swamp swap swarm swear sweet swift swim
+swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target
+task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that
+theme then theory there they thing this thought three thrive throw thumb thunder ticket tide tiger
+tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token
+tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist
+toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree
+trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try
+tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical
+ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown
+unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful
+useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle
+velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view
+village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote
+voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave
+way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat
+wheel when where whip whisper wide width wife wild will win window wine wing wink winner
+winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth
+wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo
+</script>
+
+<script id="hmp-core">
+/* HMP core: canonical JSON (HMP integer profile), SHA-256, hashes, Merkle roots, BIP-39, PBKDF2, Ed25519 via WebCrypto.
+   Conservative ES2017. Pure functions; usable outside the browser for testing. */
+var HMP = (function () {
+  "use strict";
+  var cryptoObj = (typeof globalThis !== "undefined" && globalThis.crypto) || (typeof window !== "undefined" && window.crypto) || null;
+  var subtle = cryptoObj && cryptoObj.subtle ? cryptoObj.subtle : null;
+
+  function utf8(str) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+    var out = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.codePointAt(i);
+      if (c > 0xffff) i++;
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return new Uint8Array(out);
+  }
+  function concat(parts) {
+    var n = 0, i, o = 0, out;
+    for (i = 0; i < parts.length; i++) n += parts[i].length;
+    out = new Uint8Array(n);
+    for (i = 0; i < parts.length; i++) { out.set(parts[i], o); o += parts[i].length; }
+    return out;
+  }
+  function toHex(b) {
+    var s = "", i;
+    for (i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+    return s;
+  }
+  function fromHex(h) {
+    if (typeof h !== "string" || h.length % 2 || /[^0-9a-f]/.test(h)) throw new Error("invalid hex");
+    var out = new Uint8Array(h.length / 2), i;
+    for (i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  function isHex64(v) { return typeof v === "string" && /^[0-9a-f]{64}$/.test(v); }
+  function fromBase64url(s) {
+    if (typeof s !== "string" || !/^[A-Za-z0-9_-]*$/.test(s)) throw new Error("invalid base64url");
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var bits = 0, value = 0, out = [], i;
+    for (i = 0; i < s.length; i++) {
+      value = (value << 6) | alphabet.indexOf(s.charAt(i));
+      bits += 6;
+      if (bits >= 8) { bits -= 8; out.push((value >> bits) & 255); }
+    }
+    return new Uint8Array(out);
+  }
+  function hasLoneSurrogate(s) {
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff) {
+        var d = s.charCodeAt(i + 1);
+        if (!(d >= 0xdc00 && d <= 0xdfff)) return true;
+        i++;
+      } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+    }
+    return false;
+  }
+
+  /* JCS restricted to the HMP integer profile (PROTOCOL.md Section 2). */
+  function jcsString(s) {
+    if (hasLoneSurrogate(s)) throw new Error("string contains unpaired surrogates");
+    var out = "\"", i, c, ch;
+    for (i = 0; i < s.length; i++) {
+      ch = s.charAt(i);
+      c = s.charCodeAt(i);
+      if (ch === "\"") out += "\\\"";
+      else if (ch === "\\") out += "\\\\";
+      else if (c === 8) out += "\\b";
+      else if (c === 9) out += "\\t";
+      else if (c === 10) out += "\\n";
+      else if (c === 12) out += "\\f";
+      else if (c === 13) out += "\\r";
+      else if (c < 0x20) out += "\\u00" + (c < 16 ? "0" : "") + c.toString(16);
+      else out += ch;
+    }
+    return out + "\"";
+  }
+  function canonicalize(v, depth) {
+    depth = depth || 0;
+    if (depth > 64) throw new Error("nesting too deep");
+    if (v === null) return "null";
+    if (v === true) return "true";
+    if (v === false) return "false";
+    if (typeof v === "number") {
+      if (!Number.isSafeInteger(v) || Object.is(v, -0)) throw new Error("number outside the HMP integer profile");
+      return String(v);
+    }
+    if (typeof v === "string") return jcsString(v);
+    if (Array.isArray(v)) return "[" + v.map(function (x) { return canonicalize(x, depth + 1); }).join(",") + "]";
+    if (typeof v === "object") {
+      var keys = Object.keys(v).sort(); /* default sort compares UTF-16 code units */
+      return "{" + keys.map(function (k) { return jcsString(k) + ":" + canonicalize(v[k], depth + 1); }).join(",") + "}";
+    }
+    throw new Error("unsupported JSON value");
+  }
+
+  /* SHA-256 (FIPS 180-4) in plain JavaScript: used synchronously for BIP-39 checksums and as a fallback when WebCrypto is unavailable. */
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sha256Sync(data) {
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var len = data.length, total = ((len + 9 + 63) >> 6) << 6, m = new Uint8Array(total), W = new Array(64), i, j, t;
+    m.set(data);
+    m[len] = 0x80;
+    var bitsHi = Math.floor(len / 0x20000000), bitsLo = (len << 3) >>> 0;
+    m[total - 8] = (bitsHi >>> 24) & 255; m[total - 7] = (bitsHi >>> 16) & 255; m[total - 6] = (bitsHi >>> 8) & 255; m[total - 5] = bitsHi & 255;
+    m[total - 4] = (bitsLo >>> 24) & 255; m[total - 3] = (bitsLo >>> 16) & 255; m[total - 2] = (bitsLo >>> 8) & 255; m[total - 1] = bitsLo & 255;
+    for (i = 0; i < total; i += 64) {
+      for (j = 0; j < 16; j++) W[j] = (m[i + 4 * j] << 24) | (m[i + 4 * j + 1] << 16) | (m[i + 4 * j + 2] << 8) | m[i + 4 * j + 3];
+      for (j = 16; j < 64; j++) {
+        var x = W[j - 15], y = W[j - 2];
+        var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        W[j] = (W[j - 16] + s0 + W[j - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[j] + W[j]) | 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        t = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = new Uint8Array(32);
+    for (i = 0; i < 8; i++) { out[4 * i] = (H[i] >>> 24) & 255; out[4 * i + 1] = (H[i] >>> 16) & 255; out[4 * i + 2] = (H[i] >>> 8) & 255; out[4 * i + 3] = H[i] & 255; }
+    return out;
+  }
+  function sha256(data) {
+    if (subtle) return subtle.digest("SHA-256", data).then(function (b) { return new Uint8Array(b); });
+    return Promise.resolve(sha256Sync(data));
+  }
+  function domainInput(sep, data) { return concat([utf8(sep), new Uint8Array([0]), data]); }
+  function objectHash(sep, value) {
+    return sha256(domainInput(sep, utf8(canonicalize(value)))).then(toHex);
+  }
+  function messageId(payload) { return objectHash("HMP:MESSAGE:1", payload); }
+  function blockHash(header) { return objectHash("HMP:BLOCK:1", header); }
+  function genesisHash(manifest) { return objectHash("HMP:GENESIS:1", manifest); }
+  function entryDigest(entry) { return objectHash("HMP:ENTRY:1", entry); }
+  function bodyHash(digests) { return objectHash("HMP:BODY:1", digests); }
+  function keyId(publicKey) { return sha256(domainInput("HMP:KEY_ID:1", fromBase64url(publicKey))).then(toHex); }
+  function isTombstone(e) { return e && e.type === "redaction_tombstone"; }
+
+  /* RFC 9162 Merkle tree hash over message identifiers (PROTOCOL.md Section 5.5). */
+  function merkleRoot(ids) {
+    function mth(list) {
+      if (list.length === 0) return sha256(new Uint8Array(0));
+      if (list.length === 1) return sha256(concat([new Uint8Array([0]), fromHex(list[0])]));
+      var k = 1;
+      while (k * 2 < list.length) k *= 2;
+      return Promise.all([mth(list.slice(0, k)), mth(list.slice(k))]).then(function (lr) {
+        return sha256(concat([new Uint8Array([1]), lr[0], lr[1]]));
+      });
+    }
+    return mth(ids).then(toHex);
+  }
+
+  /* BIP-39 English (12 words = 128-bit family secret + 4-bit checksum). */
+  var wordIndex = null;
+  function setWordlist(words) {
+    if (words.length !== 2048) throw new Error("wordlist must have 2048 words");
+    wordIndex = {};
+    for (var i = 0; i < words.length; i++) wordIndex[words[i]] = i;
+  }
+  function parseFamilyKey(input) {
+    var compact = String(input).trim().toLowerCase();
+    var hex = compact.replace(/[\s-]/g, "");
+    if (/^[0-9a-f]{32}$/.test(hex)) return fromHex(hex);
+    if (!wordIndex) throw new Error("wordlist unavailable");
+    var words = compact.split(/\s+/);
+    if (words.length !== 12) throw new Error("a family key has 12 words");
+    var bits = "", i;
+    for (i = 0; i < words.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(wordIndex, words[i])) throw new Error("unknown word: " + words[i]);
+      var b = wordIndex[words[i]].toString(2);
+      while (b.length < 11) b = "0" + b;
+      bits += b;
+    }
+    var entropy = new Uint8Array(16);
+    for (i = 0; i < 16; i++) entropy[i] = parseInt(bits.substr(i * 8, 8), 2);
+    var check = sha256Sync(entropy)[0] >> 4;
+    if (check !== parseInt(bits.substr(128, 4), 2)) throw new Error("checksum mismatch");
+    return entropy;
+  }
+
+  function hmacSha256Sync(key, msg) {
+    if (key.length > 64) key = sha256Sync(key);
+    var k = new Uint8Array(64), i, ipad = new Uint8Array(64), opad = new Uint8Array(64);
+    k.set(key);
+    for (i = 0; i < 64; i++) { ipad[i] = k[i] ^ 0x36; opad[i] = k[i] ^ 0x5c; }
+    return sha256Sync(concat([opad, sha256Sync(concat([ipad, msg]))]));
+  }
+  function lineageTag(secret, networkId, iterations) {
+    iterations = iterations || 600000;
+    var salt = domainInput("HMP:LINEAGE:1", utf8(networkId));
+    if (subtle) {
+      return subtle.importKey("raw", secret, "PBKDF2", false, ["deriveBits"]).then(function (key) {
+        return subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations }, key, 256);
+      }).then(function (bits) { return toHex(new Uint8Array(bits)); });
+    }
+    return new Promise(function (resolve) {
+      var u = hmacSha256Sync(secret, concat([salt, new Uint8Array([0, 0, 0, 1])])), t = u.slice(), i, j;
+      for (i = 1; i < iterations; i++) { u = hmacSha256Sync(secret, u); for (j = 0; j < 32; j++) t[j] ^= u[j]; }
+      resolve(toHex(t));
+    });
+  }
+
+  /* Ed25519 through WebCrypto where supported. Returns null when this environment cannot verify. */
+  var ed25519Support = null;
+  function ed25519Supported() {
+    if (ed25519Support) return ed25519Support;
+    if (!subtle) return (ed25519Support = Promise.resolve(false));
+    var pub = fromHex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    var sig = fromHex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");
+    ed25519Support = subtle.importKey("raw", pub, { name: "Ed25519" }, false, ["verify"]).then(function (k) {
+      return subtle.verify({ name: "Ed25519" }, k, sig, new Uint8Array(0));
+    }).then(function (ok) { return ok === true; }, function () { return false; });
+    return ed25519Support;
+  }
+  function verifyDomain(publicKey, signature, sep, data) {
+    return ed25519Supported().then(function (yes) {
+      if (!yes) return null;
+      var pub, sig;
+      try { pub = fromBase64url(publicKey); sig = fromBase64url(signature); } catch (e) { return false; }
+      if (pub.length !== 32 || sig.length !== 64) return false;
+      return subtle.importKey("raw", pub, { name: "Ed25519" }, false, ["verify"]).then(function (k) {
+        return subtle.verify({ name: "Ed25519" }, k, sig, domainInput(sep, data));
+      }).then(function (ok) { return ok === true; }, function () { return false; });
+    });
+  }
+
+  return {
+    utf8: utf8, toHex: toHex, fromHex: fromHex, fromBase64url: fromBase64url, isHex64: isHex64,
+    canonicalize: canonicalize, sha256: sha256, sha256Sync: sha256Sync, objectHash: objectHash,
+    messageId: messageId, blockHash: blockHash, genesisHash: genesisHash, entryDigest: entryDigest, bodyHash: bodyHash,
+    keyId: keyId, merkleRoot: merkleRoot, isTombstone: isTombstone,
+    setWordlist: setWordlist, parseFamilyKey: parseFamilyKey, lineageTag: lineageTag,
+    ed25519Supported: ed25519Supported, verifyDomain: verifyDomain, hasWebCrypto: function () { return !!subtle; }
+  };
+})();
+</script>
+
+<script id="hmp-ui">
+/* Reader interface. Archive data is hostile input: it is only ever placed in the page with textContent. */
+(function () {
+  "use strict";
+  var MAX_FILE_BYTES = 256 * 1024 * 1024;
+  var MAX_MESSAGES = 2000000;
+  var MAX_CONTEXT_BYTES = 4 * 1024 * 1024;
+  var PAGE = 50;
+  var CATEGORY_LABELS = {
+    personal_memories: "Personal memories", life_lessons: "Life lessons", love_and_family: "Love and family",
+    hopes_for_the_future: "Hopes for the future", warnings: "Warnings", philosophy: "Philosophy",
+    culture_and_traditions: "Culture and traditions", scientific_knowledge: "Scientific knowledge", everyday_life: "Everyday life",
+    historical_observations: "Historical observations", questions_for_future_generations: "Questions for future generations", other: "Other"
+  };
+
+  try {
+    var wl = document.getElementById("bip39-english").textContent.split(/\s+/).filter(function (w) { return w && w.charAt(0) !== "#"; });
+    HMP.setWordlist(wl);
+  } catch (e) { /* hexadecimal family keys still work */ }
+
+  var state = {
+    genesis: null, transitions: {}, transitionList: null,
+    blockDirs: {}, fullBlocks: [], loose: [],
+    messages: {}, order: [], collections: [], context: [],
+    errors: [], files: 0, shown: 0, filtered: []
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, opts, children) {
+    var n = document.createElement(tag), k;
+    opts = opts || {};
+    for (k in opts) {
+      if (!Object.prototype.hasOwnProperty.call(opts, k)) continue;
+      if (k === "text") n.textContent = opts[k];
+      else if (k === "className") n.className = opts[k];
+      else n.setAttribute(k, opts[k]);
+    }
+    (children || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function str(v) { return typeof v === "string" ? v : ""; }
+  function pathOf(f) { return (f.relPath || f.webkitRelativePath || f.name || "").replace(/\\/g, "/"); }
+  function err(path, msg) { if (state.errors.length < 500) state.errors.push(path + ": " + msg); }
+  function readText(f) {
+    if (f.text) return f.text();
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result)); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsText(f);
+    });
+  }
+  function parseJson(text, path) {
+    try { return JSON.parse(text); } catch (e) { err(path, "malformed JSON (" + e.message + ")"); return undefined; }
+  }
+
+  /* ---- Loading ---------------------------------------------------------------------------------------------- */
+  function addEntry(entry, ctx) {
+    if (!isObj(entry) || !HMP.isHex64(entry.message_id)) { err(ctx.path, "line is not a block entry or tombstone"); return; }
+    if (state.order.length >= MAX_MESSAGES) return;
+    var id = entry.message_id;
+    var tomb = HMP.isTombstone(entry);
+    var existing = state.messages[id];
+    if (existing && !(existing.tombstone && !tomb)) return;
+    var p = !tomb && isObj(entry.payload) ? entry.payload : null;
+    var rec = {
+      id: id, entry: entry, payload: p, tombstone: tomb || !p,
+      blockHeight: ctx.height || null, blockHash: ctx.blockHash || null, sequence: ctx.sequence || null,
+      source: ctx.path, idCheck: null, authorCheck: null
+    };
+    if (!existing) state.order.push(id);
+    state.messages[id] = rec;
+  }
+  function addBlock(header, body, certificate, path, dirHash) {
+    if (!isObj(header) || !isObj(body) || !Array.isArray(body.entries)) { err(path, "incomplete block"); return; }
+    state.fullBlocks.push({ header: header, body: body, certificate: isObj(certificate) ? certificate : null, path: path, dirHash: dirHash || null });
+    var first = typeof header.first_message_sequence === "number" ? header.first_message_sequence : null;
+    body.entries.forEach(function (e, i) { addEntry(e, { path: path, height: header.height, sequence: first !== null ? first + i : null }); });
+  }
+  function classify(path, text) {
+    var lower = path.toLowerCase(), m;
+    if (/(^|\/)context\//.test(lower) && /\.(md|txt)$/.test(lower)) {
+      state.context.push({ path: path, text: text.length > MAX_CONTEXT_BYTES ? text.slice(0, MAX_CONTEXT_BYTES) + "\n[truncated by the reader]" : text });
+      return;
+    }
+    if (/\.jsonl$/.test(lower)) {
+      var lines = text.split(/\r?\n/), i;
+      for (i = 0; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        var v = parseJson(lines[i], path + " line " + (i + 1));
+        if (v === undefined) continue;
+        if (isObj(v) && isObj(v.header) && isObj(v.body)) addBlock(v.header, v.body, v.certificate, path + " line " + (i + 1));
+        else addEntry(v, { path: path + " line " + (i + 1), height: isObj(v) ? v.block_height : null });
+      }
+      return;
+    }
+    if (!/\.json$/.test(lower)) return;
+    var j = parseJson(text, path);
+    if (j === undefined) return;
+    if ((m = /(?:^|\/)blocks\/(\d{1,12})\/([0-9a-f]{64})\/(header|body|certificate)\.json$/.exec(path))) {
+      var key = m[1] + "/" + m[2];
+      var d = state.blockDirs[key] || (state.blockDirs[key] = { height: Number(m[1]), hash: m[2], path: path.replace(/\/[^/]+$/, "") });
+      d[m[3]] = j;
+      return;
+    }
+    if (isObj(j) && j.type === "genesis_manifest") { state.genesis = j; return; }
+    if (/(?:^|\/)governance\/transitions\.json$/.test(path) && Array.isArray(j)) { state.transitionList = j; return; }
+    if (isObj(j) && isObj(j.transition) && j.transition.type === "governance_transition") { state.transitions[j.transition.to_epoch] = j; return; }
+    if (Array.isArray(j) && j.length && isObj(j[0]) && isObj(j[0].transition)) { state.transitionList = j; return; }
+    if (isObj(j) && isObj(j.header) && isObj(j.body)) { addBlock(j.header, j.body, j.certificate, path); return; }
+    if (isObj(j) && isObj(j.record) && j.record.type === "collection_manifest") { state.collections.push(j); return; }
+    if (isObj(j) && j.type === "message_certificate" && isObj(j.entry)) {
+      if (!state.genesis && isObj(j.genesis)) state.genesis = j.genesis;
+      addEntry(j.entry, { path: path, height: isObj(j.block_header) ? j.block_header.height : null });
+      return;
+    }
+  }
+  function finishBlockDirs() {
+    Object.keys(state.blockDirs).forEach(function (k) {
+      var d = state.blockDirs[k];
+      if (d.done) return;
+      if (d.header && d.body) {
+        d.done = true;
+        addBlock(d.header, d.body, d.certificate, d.path, d.hash);
+      }
+    });
+  }
+  function loadFiles(files) {
+    var list = Array.prototype.slice.call(files);
+    var status = $("load-status");
+    status.textContent = "Reading " + list.length + " file(s)…";
+    var i = 0;
+    function next() {
+      if (i >= list.length) {
+        finishBlockDirs();
+        afterLoad();
+        return;
+      }
+      var f = list[i++];
+      var p = pathOf(f);
+      if (f.size > MAX_FILE_BYTES) { err(p, "file too large for this reader; skipped"); return next(); }
+      if (!/\.(json|jsonl|md|txt)$/i.test(p)) return next();
+      readText(f).then(function (text) {
+        state.files++;
+        try { classify(p, text); } catch (e) { err(p, "could not be read (" + e.message + ")"); }
+        if (i % 25 === 0) status.textContent = "Read " + i + " of " + list.length + " file(s)…";
+        setTimeout(next, 0);
+      }, function (e) { err(p, "could not be read"); setTimeout(next, 0); });
+    }
+    next();
+  }
+  function walkEntry(entry, prefix, out) {
+    return new Promise(function (resolve) {
+      if (entry.isFile) {
+        entry.file(function (f) { f.relPath = prefix + f.name; out.push(f); resolve(); }, function () { resolve(); });
+      } else if (entry.isDirectory) {
+        var reader = entry.createReader(), all = [];
+        (function readBatch() {
+          reader.readEntries(function (batch) {
+            if (!batch.length) {
+              Promise.all(all.map(function (e) { return walkEntry(e, prefix + entry.name + "/", out); })).then(function () { resolve(); });
+            } else { all = all.concat(Array.prototype.slice.call(batch)); readBatch(); }
+          }, function () { resolve(); });
+        })();
+      } else resolve();
+    });
+  }
+
+  function afterLoad() {
+    var msgs = state.order.length, tombs = 0;
+    state.order.forEach(function (id) { if (state.messages[id].tombstone) tombs++; });
+    var s = $("load-status");
+    clear(s);
+    var ul = el("ul", { className: "status" }, [
+      el("li", { text: "Files read: " + state.files }),
+      el("li", { text: "Genesis manifest: " + (state.genesis ? "loaded (network " + str(state.genesis.network_id) + ")" : "not loaded") }),
+      el("li", { text: "Blocks: " + state.fullBlocks.length }),
+      el("li", { text: "Messages: " + msgs + (tombs ? " (" + tombs + " with content unavailable at this source)" : "") }),
+      el("li", { text: "Collections: " + state.collections.length + "; Era Context documents: " + state.context.length })
+    ]);
+    s.appendChild(ul);
+    if (state.errors.length) {
+      var det = el("details", {}, [el("summary", { className: "bad", text: state.errors.length + " problem(s) while reading" })]);
+      var el2 = el("ul", { className: "small" });
+      state.errors.slice(0, 200).forEach(function (e) { el2.appendChild(el("li", { text: e })); });
+      det.appendChild(el2);
+      s.appendChild(det);
+    }
+    if (state.genesis && !$("l-net").value) $("l-net").value = str(state.genesis.network_id);
+    if (!$("l-net").value) {
+      for (var i = 0; i < state.order.length; i++) {
+        var p = state.messages[state.order[i]].payload;
+        if (p && typeof p.network_id === "string") { $("l-net").value = p.network_id; break; }
+      }
+    }
+    $("verify-btn").disabled = msgs === 0 && state.fullBlocks.length === 0;
+    buildFilters();
+    renderContextList();
+    applyFilters();
+  }
+
+  /* ---- Browsing --------------------------------------------------------------------------------------------- */
+  function recipientText(p) {
+    var r = isObj(p.recipient) ? p.recipient : {};
+    if (r.type === "future_year") return "Humanity in " + r.year;
+    if (r.type === "next_generation") return "The next generation";
+    if (r.type === "all_future_generations") return "All future generations";
+    return str(r.type);
+  }
+  function setOptions(select, values, label) {
+    var keep = select.value;
+    while (select.options.length > 1) select.remove(1);
+    values.forEach(function (v) { select.appendChild(el("option", { value: v, text: label ? label(v) : v })); });
+    select.value = keep;
+  }
+  function buildFilters() {
+    var years = {}, langs = {}, ryears = {}, cats = {};
+    state.order.forEach(function (id) {
+      var p = state.messages[id].payload;
+      if (!p) return;
+      var y = str(p.created_at).slice(0, 4);
+      if (/^\d{4}$/.test(y)) years[y] = 1;
+      if (str(p.language)) langs[p.language] = 1;
+      if (isObj(p.recipient)) ryears[p.recipient.type === "future_year" ? String(p.recipient.year) : str(p.recipient.type)] = 1;
+      if (str(p.category)) cats[p.category] = 1;
+    });
+    setOptions($("f-year"), Object.keys(years).sort());
+    setOptions($("f-lang"), Object.keys(langs).sort());
+    setOptions($("f-ryear"), Object.keys(ryears).sort(function (a, b) { return (Number(a) || 1e9) - (Number(b) || 1e9); }), function (v) {
+      return v === "next_generation" ? "The next generation" : v === "all_future_generations" ? "All future generations" : "Humanity in " + v;
+    });
+    setOptions($("f-cat"), Object.keys(cats).sort(), function (v) { return CATEGORY_LABELS[v] || v; });
+    setOptions($("f-col"), state.collections.map(function (c, i) { return String(i); }), function (i) {
+      return str(state.collections[Number(i)].record.title) || "Collection " + (Number(i) + 1);
+    });
+  }
+  function applyFilters() {
+    var q = $("f-q").value.trim().toLowerCase(), y = $("f-year").value, lang = $("f-lang").value, ry = $("f-ryear").value, cat = $("f-cat").value, col = $("f-col").value;
+    var colSet = null;
+    if (col !== "") {
+      colSet = {};
+      var c = state.collections[Number(col)];
+      (Array.isArray(c.record.message_ids) ? c.record.message_ids : []).forEach(function (id) { colSet[id] = 1; });
+    }
+    var out = state.order.filter(function (id) {
+      var r = state.messages[id], p = r.payload;
+      if (colSet && !colSet[id]) return false;
+      if (!p) return !(q || y || lang || ry || cat);
+      if (y && str(p.created_at).slice(0, 4) !== y) return false;
+      if (lang && p.language !== lang) return false;
+      if (cat && p.category !== cat) return false;
+      if (ry) {
+        var rr = isObj(p.recipient) ? (p.recipient.type === "future_year" ? String(p.recipient.year) : str(p.recipient.type)) : "";
+        if (rr !== ry) return false;
+      }
+      if (q) {
+        var a = isObj(p.author) ? p.author : {}, o = isObj(p.origin) ? p.origin : {};
+        var hay = (str(p.content) + " " + str(p.context_note) + " " + str(a.display_name) + " " + str(o.region)).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    out.sort(function (a, b) {
+      var ra = state.messages[a], rb = state.messages[b];
+      /* Archive order (global sequence) when known; otherwise creation time; unknown positions last. */
+      var ka = ra.sequence !== null ? ra.sequence : (ra.payload ? Date.parse(ra.payload.created_at) || Infinity : Infinity);
+      var kb = rb.sequence !== null ? rb.sequence : (rb.payload ? Date.parse(rb.payload.created_at) || Infinity : Infinity);
+      return ka === kb ? 0 : ka < kb ? -1 : 1;
+    });
+    if ($("f-order").value === "desc") out.reverse();
+    state.filtered = out;
+    state.shown = 0;
+    clear($("results"));
+    $("result-count").textContent = out.length + " message(s)";
+    showMore();
+  }
+  function checkLabel(v, okText, badText, unknownText) {
+    if (v === true) return el("span", { className: "ok", text: okText });
+    if (v === false) return el("span", { className: "bad", text: badText });
+    return el("span", { className: "muted", text: unknownText });
+  }
+  function messageItem(r) {
+    var li = el("li", { className: "msg" });
+    var p = r.payload;
+    if (!p) {
+      li.appendChild(el("p", { className: "unavailable", text: "Content unavailable at this source." }));
+    } else {
+      var a = isObj(p.author) ? p.author : {}, o = isObj(p.origin) ? p.origin : {};
+      li.appendChild(el("div", { className: "meta" }, [
+        el("span", { text: recipientText(p) }),
+        el("span", { text: CATEGORY_LABELS[p.category] || str(p.category) }),
+        el("span", { text: "Language: " + str(p.language) }),
+        el("span", { text: "Written: " + str(p.created_at) })
+      ]));
+      var content = el("p", { className: "content", dir: "auto", text: str(p.content) });
+      if (/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(str(p.language))) content.setAttribute("lang", p.language);
+      li.appendChild(content);
+      if (str(p.context_note)) li.appendChild(el("p", { className: "content small", dir: "auto", text: "Note for future readers: " + p.context_note }));
+      var author = a.identity_type === "anonymous" || !str(a.display_name) ? "Anonymous" : a.display_name;
+      li.appendChild(el("div", { className: "meta" }, [
+        el("span", { dir: "auto", text: "Author (self-declared, not verified): " + author }),
+        o.country || o.region ? el("span", { dir: "auto", text: "Origin (self-declared): " + [str(o.country), str(o.region)].filter(Boolean).join(", ") }) : null,
+        el("span", { text: "Authorship (self-declared): " + str(a.authorship) }),
+        isObj(p.lineage) && str(p.lineage.public_label) ? el("span", { dir: "auto", text: "Family label: " + p.lineage.public_label }) : null
+      ]));
+    }
+    li.appendChild(el("div", { className: "meta" }, [
+      el("span", { className: "mono", text: "Message ID " + r.id }),
+      r.blockHeight !== null ? el("span", { text: "Block " + r.blockHeight }) : null,
+      el("span", {}, ["Identifier: ", checkLabel(r.idCheck, "verified", "MISMATCH", r.tombstone ? "not checkable (no content)" : "not yet verified")]),
+      p && isObj(p.author_key) ? el("span", {}, ["Author signature: ", checkLabel(r.authorCheck, "valid", "INVALID", "not verified in this reader; use verifiers/python")]) : null
+    ]));
+    return li;
+  }
+  function showMore() {
+    var ul = $("results"), end = Math.min(state.filtered.length, state.shown + PAGE);
+    for (var i = state.shown; i < end; i++) ul.appendChild(messageItem(state.messages[state.filtered[i]]));
+    state.shown = end;
+    $("more").hidden = state.shown >= state.filtered.length;
+  }
+
+  /* ---- Verification ----------------------------------------------------------------------------------------- */
+  function epochConfigs() {
+    var configs = {};
+    if (state.genesis && isObj(state.genesis.initial_epoch)) configs[1] = state.genesis.initial_epoch;
+    var list = state.transitionList ? state.transitionList.slice() : [];
+    Object.keys(state.transitions).forEach(function (k) { list.push(state.transitions[k]); });
+    list.forEach(function (t) { if (isObj(t) && isObj(t.transition) && isObj(t.transition.new_config)) configs[t.transition.to_epoch] = t.transition.new_config; });
+    return configs;
+  }
+  function keyMap(keys) {
+    return Promise.all((keys || []).map(function (k) { return HMP.keyId(k).then(function (id) { return [id, k]; }, function () { return null; }); })).then(function (pairs) {
+      var m = {};
+      pairs.forEach(function (p) { if (p) m[p[0]] = p[1]; });
+      return m;
+    });
+  }
+  function verifyAll() {
+    var out = $("verify-status");
+    clear(out);
+    var lines = [];
+    var report = el("ul", { className: "status" });
+    out.appendChild(el("p", { text: "Verifying…" }));
+    function line(kind, text) { lines.push(el("li", { className: kind, text: text })); }
+    var ed = null, genesisHashHex = null;
+    var counts = { ids: 0, idBad: 0, tomb: 0, blocks: 0, blockBad: 0, sigOk: 0, sigBad: 0, sigUnknown: 0, authOk: 0, authBad: 0, authUnknown: 0 };
+    return HMP.ed25519Supported().then(function (yes) {
+      ed = yes;
+      return state.genesis ? HMP.genesisHash(state.genesis).then(function (h) { genesisHashHex = h; }, function (e) { line("bad", "Genesis manifest could not be hashed: " + e.message); }) : null;
+    }).then(function () {
+      if (genesisHashHex) {
+        line("", "Genesis hash computed from the loaded manifest: " + genesisHashHex);
+        var trusted = $("trusted-genesis").value.trim().toLowerCase();
+        if (trusted) line(trusted === genesisHashHex ? "ok" : "bad", trusted === genesisHashHex ? "Genesis matches the trusted reference you entered." : "Genesis does NOT match the trusted reference you entered.");
+        else line("warn", "No trusted genesis hash entered: the genesis manifest is not anchored to an independent reference.");
+      } else line("warn", "No genesis manifest loaded: the chain cannot be anchored to the genesis.");
+      /* Message identifiers. */
+      var ids = state.order.slice();
+      var idx = 0;
+      function nextBatch() {
+        var batch = ids.slice(idx, idx + 200);
+        idx += batch.length;
+        if (!batch.length) return Promise.resolve();
+        return Promise.all(batch.map(function (id) {
+          var r = state.messages[id];
+          if (!r.payload) { counts.tomb++; return null; }
+          return HMP.messageId(r.payload).then(function (h) {
+            r.idCheck = h === id;
+            counts.ids++;
+            if (!r.idCheck) counts.idBad++;
+            if (r.idCheck && isObj(r.payload.author_key) && typeof r.entry.author_signature === "string") {
+              return HMP.verifyDomain(r.payload.author_key.public_key, r.entry.author_signature, "HMP:AUTHOR:1", HMP.fromHex(id)).then(function (ok) {
+                r.authorCheck = ok;
+                if (ok === true) counts.authOk++; else if (ok === false) counts.authBad++; else counts.authUnknown++;
+              });
+            }
+          }, function () { r.idCheck = false; counts.ids++; counts.idBad++; });
+        })).then(function () {
+          out.firstChild.textContent = "Verifying… " + idx + " of " + ids.length + " messages";
+          return new Promise(function (res) { setTimeout(res, 0); }).then(nextBatch);
+        });
+      }
+      return nextBatch();
+    }).then(function () {
+      line(counts.idBad ? "bad" : "ok", "Message identifiers: " + (counts.ids - counts.idBad) + " of " + counts.ids + " match SHA-256 of the canonical payload" + (counts.idBad ? "; " + counts.idBad + " MISMATCH" : "") + ".");
+      if (counts.tomb) line("warn", counts.tomb + " message(s): content unavailable at this source (redaction tombstone or missing payload); identifier not checkable here.");
+      /* Blocks. */
+      var configs = epochConfigs();
+      var blocks = state.fullBlocks.slice().sort(function (a, b) { return (a.header.height || 0) - (b.header.height || 0); });
+      var prev = null;
+      return blocks.reduce(function (pr, b) {
+        return pr.then(function () {
+          var h = b.header, problems = [];
+          counts.blocks++;
+          return HMP.blockHash(h).then(function (hash) {
+            if (b.dirHash && b.dirHash !== hash) problems.push("block hash differs from its directory name");
+            if (b.certificate && b.certificate.block_hash !== hash) problems.push("certificate is for another block hash");
+            if (h.height === 1 && genesisHashHex && h.previous_block_hash !== genesisHashHex) problems.push("first block does not reference the genesis hash");
+            if (prev && prev.height + 1 === h.height && h.previous_block_hash !== prev.hash) problems.push("previous_block_hash does not match block " + prev.height);
+            if (prev && prev.height + 1 !== h.height) problems.push("gap or duplicate before this block (previous loaded height " + prev.height + ")");
+            prev = { height: h.height, hash: hash };
+            return Promise.all(b.body.entries.map(function (e) { return HMP.isTombstone(e) ? Promise.resolve(e.entry_digest) : HMP.entryDigest(e); })).then(function (digests) {
+              return HMP.bodyHash(digests);
+            }).then(function (bh) {
+              if (bh !== h.body_hash) problems.push("body hash mismatch");
+              if (b.body.entries.length !== h.message_count) problems.push("message count mismatch");
+              return HMP.merkleRoot(b.body.entries.map(function (e) { return e.message_id; }));
+            }).then(function (root) {
+              if (root !== h.merkle_root) problems.push("Merkle root mismatch");
+              var cfg = configs[h.epoch];
+              if (!b.certificate) { counts.sigUnknown++; problems.push("no block certificate loaded"); return; }
+              if (!cfg) { counts.sigUnknown++; line("warn", "Block " + h.height + ": no governance configuration loaded for epoch " + h.epoch + "; signatures not checked."); return; }
+              if (!ed) { counts.sigUnknown++; return; }
+              var hashBytes = HMP.fromHex(hash);
+              return Promise.all([keyMap([cfg.publisher_key]), keyMap(cfg.witness_keys)]).then(function (maps) {
+                var pubSig = b.certificate.publisher_signature || {};
+                var pubKey = maps[0][pubSig.key_id];
+                var checks = [pubKey ? HMP.verifyDomain(pubKey, pubSig.signature, "HMP:PUBLISHER_SIG:1", hashBytes) : Promise.resolve(false)];
+                var seen = {};
+                (b.certificate.witness_signatures || []).forEach(function (s) {
+                  if (!isObj(s) || seen[s.key_id] || !maps[1][s.key_id]) return;
+                  seen[s.key_id] = 1;
+                  checks.push(HMP.verifyDomain(maps[1][s.key_id], s.signature, "HMP:WITNESS_SIG:1", hashBytes));
+                });
+                return Promise.all(checks).then(function (res) {
+                  var witnessOk = res.slice(1).filter(function (x) { return x === true; }).length;
+                  if (res[0] !== true) problems.push("publisher signature invalid or unauthorized");
+                  if (witnessOk < cfg.witness_quorum) problems.push("witness quorum not met (" + witnessOk + " of " + cfg.witness_quorum + ")");
+                  if (res[0] === true && witnessOk >= cfg.witness_quorum) counts.sigOk++; else counts.sigBad++;
+                });
+              });
+            }).then(function () {
+              if (problems.length) { counts.blockBad++; line("bad", "Block " + h.height + " (" + b.path + "): " + problems.join("; ")); }
+            });
+          }, function (e) { counts.blockBad++; line("bad", "Block in " + b.path + " could not be hashed: " + e.message); });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      if (counts.blocks) line(counts.blockBad ? "bad" : "ok", "Blocks: " + (counts.blocks - counts.blockBad) + " of " + counts.blocks + " passed hash, body hash, Merkle root and chain checks" + (ed ? " and signature checks" : "") + ".");
+      if (ed) {
+        if (counts.blocks) line(counts.sigBad ? "bad" : "ok", "Block signatures (publisher and Witness quorum, Ed25519 via this browser's WebCrypto): " + counts.sigOk + " certified, " + counts.sigBad + " failed, " + counts.sigUnknown + " not checkable.");
+        if (counts.authOk + counts.authBad) line(counts.authBad ? "bad" : "ok", "Author signatures: " + counts.authOk + " valid, " + counts.authBad + " invalid.");
+        line("warn", "Browser Ed25519 may differ from the protocol's strict RFC 8032 rules in rare edge cases (non-canonical encodings, small-order keys). For a normative check use verifiers/python.");
+      } else {
+        line("warn", "Ed25519 signatures (publisher, Witnesses, authors): not verified in this reader because this browser does not support Ed25519 in WebCrypto; use verifiers/python.");
+      }
+      line("warn", "Not verified in this reader: moderation attestations, governance transition signatures, suppression notices, collection signatures and Bitcoin (OpenTimestamps) proofs. Use verifiers/python and OpenTimestamps tools.");
+      if (!HMP.hasWebCrypto()) line("warn", "WebCrypto is unavailable here; SHA-256 was computed with the reader's built-in JavaScript implementation.");
+      clear(out);
+      lines.forEach(function (l) { report.appendChild(l); });
+      out.appendChild(report);
+      applyFilters();
+    }, function (e) {
+      clear(out);
+      out.appendChild(el("p", { className: "bad", text: "Verification stopped: " + (e && e.message ? e.message : String(e)) }));
+    });
+  }
+
+  /* ---- Lineage ---------------------------------------------------------------------------------------------- */
+  function findLineage(ev) {
+    ev.preventDefault();
+    var status = $("lineage-status"), ul = $("lineage-results");
+    clear(ul);
+    var secret;
+    try { secret = HMP.parseFamilyKey($("l-key").value); } catch (e) { status.textContent = "Not a valid family key: " + e.message; return; }
+    var net = $("l-net").value.trim();
+    if (!/^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$/.test(net)) { status.textContent = "Enter the network identifier (it is in genesis/genesis.json, field network_id)."; return; }
+    status.textContent = "Computing the family tag on this device (600,000 iterations). This may take several seconds…";
+    setTimeout(function () {
+      HMP.lineageTag(secret, net, 600000).then(function (tag) {
+        var found = state.order.filter(function (id) {
+          var p = state.messages[id].payload;
+          return p && isObj(p.lineage) && p.lineage.tag === tag;
+        });
+        status.textContent = "Family tag " + tag + ": " + found.length + " message(s) found in the loaded files.";
+        found.forEach(function (id) { ul.appendChild(messageItem(state.messages[id])); });
+      }, function (e) { status.textContent = "Could not compute the tag: " + e.message; });
+    }, 20);
+  }
+
+  /* ---- Era Context ------------------------------------------------------------------------------------------ */
+  function renderContextList() {
+    var ul = $("context-list");
+    clear(ul);
+    if (!state.context.length) { ul.appendChild(el("li", { className: "muted", text: "No context/ documents loaded." })); return; }
+    state.context.sort(function (a, b) { return a.path < b.path ? -1 : 1; }).forEach(function (d, i) {
+      var b = el("button", { type: "button", text: d.path });
+      b.addEventListener("click", function () {
+        var v = $("context-view");
+        clear(v);
+        v.appendChild(el("h3", { text: d.path }));
+        v.appendChild(el("pre", { className: "doc", dir: "auto", text: d.text }));
+      });
+      ul.appendChild(el("li", {}, [b]));
+    });
+  }
+
+  /* ---- Wiring ----------------------------------------------------------------------------------------------- */
+  $("pick-dir").addEventListener("change", function (e) { loadFiles(e.target.files); });
+  $("pick-files").addEventListener("change", function (e) { loadFiles(e.target.files); });
+  var drop = $("drop");
+  drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.className = "drop over"; });
+  drop.addEventListener("dragleave", function () { drop.className = "drop"; });
+  drop.addEventListener("drop", function (e) {
+    e.preventDefault();
+    drop.className = "drop";
+    var items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      var out = [], entries = [];
+      for (var i = 0; i < items.length; i++) { var en = items[i].webkitGetAsEntry(); if (en) entries.push(en); }
+      Promise.all(entries.map(function (en) { return walkEntry(en, "", out); })).then(function () { loadFiles(out); });
+    } else loadFiles(e.dataTransfer.files);
+  });
+  $("verify-btn").addEventListener("click", verifyAll);
+  $("filters").addEventListener("submit", function (e) { e.preventDefault(); applyFilters(); });
+  $("more").addEventListener("click", showMore);
+  $("lineage-form").addEventListener("submit", findLineage);
+  HMP.ed25519Supported().then(function (yes) {
+    $("verify-h").appendChild(el("span", { className: "small " + (yes ? "ok" : "warn"), text: yes ? "  (Ed25519 available)" : "  (Ed25519 not available in this browser)" }));
+  });
+})();
+</script>
+</body>
+</html>

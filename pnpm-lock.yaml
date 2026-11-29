@@ -55,6 +55,8 @@ importers:
         specifier: ^4.169.1
         version: 4.169.1(@cloudflare/workers-types@5.20261129.1)(@types/node@20.19.43)(vitest@3.2.7(@types/node@20.19.43)(lightningcss@1.33.0)(tsx@4.23.15))
 
+  apps/reader: {}
+
   apps/web:
     dependencies:
       '@humanity/sdk':

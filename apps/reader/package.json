@@ -1,0 +1,12 @@
+{
+  "name": "@humanity/reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline Humanity Reader: a single self-contained HTML file for reading and checking exported archives.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "fix-csp": "node scripts/check.mjs --fix"
+  }
+}
