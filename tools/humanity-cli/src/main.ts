@@ -167,7 +167,10 @@ async function main(argv: string[]): Promise<number> {
 
     case "genesis": {
       if (sub === "create") {
-        const g = createGenesis(readJsonFile<GenesisInput>(str(flags, "input")));
+        const inputPath = resolve(str(flags, "input"));
+        const input = readJsonFile<GenesisInput>(inputPath);
+        if (input.protocol_specification_file) input.protocol_specification_file = resolveFrom(inputPath, input.protocol_specification_file);
+        const g = createGenesis(input);
         writeJsonFile(str(flags, "out"), g);
         out({ genesis_hash: computeGenesisHash(g), file: str(flags, "out"), next: "Publish this hash through several independent channels before use." });
         return 0;
