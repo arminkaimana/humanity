@@ -168,6 +168,8 @@ made with the author's key. If `author_key` is null, `author_signature` MUST be 
 
 It is valid only if the operator key and the `(policy_version, policy_digest)` pair are authorized in the epoch of the block, and `policy_version` equals the payload's `moderation_policy_version`.
 
+`policy_digest` is the plain (not domain-separated) SHA-256, in lowercase hex, of the exact bytes of the archived policy file `/governance/policies/{policy_version}.txt`.
+
 ---
 
 ## 5. Blocks
@@ -311,6 +313,8 @@ A transition certificate `{ transition, witness_signatures, acceptance_signature
 3. The epoch numbers are consecutive, the chain of `previous_transition_hash` values is unbroken, and the new configuration is valid.
 
 Epoch e covers heights from its start height up to `last_finalized_height`. Epoch e + 1 starts at `last_finalized_height + 1`, and its first block MUST reference `last_finalized_block_hash`. The original publisher key is not needed for any of this.
+
+Production guidance: with `n` Witnesses tolerating `f` faulty ones, use `n ≥ 3f + 1` and `witness_quorum ≥ 2f + 1` (for example 3 of 4). The protocol enforces only a strict majority so that small development networks remain valid.
 
 ### 7.4 Epoch seals
 

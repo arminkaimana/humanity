@@ -1,5 +1,15 @@
 # Specification changelog
 
+## 1.1.1 — 2026-11-29
+
+Clarifications found while implementing the protocol twice. No requirement was removed or weakened.
+
+- Section 5.4: minimum length counted in code points.
+- Section 8.11: PROTOCOL.md is the authoritative separator registry; `HMP:GOVERNANCE:1` is the transition hash.
+- Section 9.1: production rule `n ≥ 3f + 1`, quorum `≥ 2f + 1`.
+- Section 37.3: moderation signature input defined as a JCS object (PROTOCOL.md 4.2).
+- Section 37.4: `policy_digest` is the SHA-256 of `/governance/policies/{version}.txt`.
+
 ## 1.1 — 2026-11-29
 
 Strengthens version 1.0. No baseline requirement was removed, postponed, or weakened.

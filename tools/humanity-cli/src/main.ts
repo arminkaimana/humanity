@@ -34,6 +34,7 @@ import { getJson } from "@humanity/storage";
 import { exportArchive, writeTar } from "./export.js";
 import { CliError, readJsonFile, readKeyFile, resolveFrom, writeJsonFile, writeKeyFile, type PublisherNodeConfig, type WitnessNodeConfig } from "./files.js";
 import { runLocalGenesisTest, saveReport } from "./genesis-test.js";
+import { addSignature, buildCollection, buildContextRelease, recordDeposit, verifyDepositCopy, verifyRecordFile } from "./records.js";
 import { createDevnet, createGenesis, type GenesisInput } from "./network.js";
 import { importTransitions, runGuardian, startPublisherNode, startWitnessNode } from "./runtime.js";
 
@@ -121,6 +122,15 @@ Families and authors
   lineage tag --network ID --key "words or hex"   Derive the lineage tag offline
   author new-key --out FILE                       Create an author key file
   author verify --public-key KEY --message-id HEX --signature SIG
+
+Curation and deposits
+  context release --dir DIR --network ID --release 2027.1 --out FILE   Hash an Era Context release
+  context sign --file FILE --key FILE             Add an authorized editor's signature
+  context verify --file FILE --authorized-keys KEYS.json [--dir DIR]
+  collection create --network ID --id ID --title T --ids FILE --key CURATOR.key.json --out FILE
+  collection verify --file FILE --authorized-keys KEYS.json
+  deposit record --registry FILE --institution NAME --snapshot-hash HEX --identifier ID
+  deposit verify --dir RETRIEVED_COPY --snapshot-hash HEX
 
 Genesis Test
   genesis-test run --dir DIR [--base-port 18800]  Full local simulation (stages A–H) with a report
@@ -420,6 +430,67 @@ async function main(argv: string[]): Promise<number> {
         const ok = verifyAuthorAttestation(str(flags, "public-key"), str(flags, "message-id"), str(flags, "signature"));
         out({ ok });
         return ok ? 0 : 1;
+      }
+      break;
+    }
+
+    case "context": {
+      if (sub === "release") {
+        const m = buildContextRelease(resolve(str(flags, "dir")), str(flags, "network"), str(flags, "release"), str(flags, "ai-disclosure", "Drafted with AI assistance; reviewed by human editors."));
+        writeJsonFile(str(flags, "out"), { record: m, signatures: [] });
+        out({ files: Object.keys(m.files).length, out: str(flags, "out"), next: "Each authorized editor runs `humanity context sign`." });
+        return 0;
+      }
+      if (sub === "sign") {
+        const r = addSignature(str(flags, "file"), readKeyFile(str(flags, "key")));
+        out({ signatures: r.signatures.length });
+        return 0;
+      }
+      if (sub === "verify") {
+        const keys = readJsonFile<string[]>(str(flags, "authorized-keys"));
+        const r = verifyRecordFile(str(flags, "file"), keys, typeof flags.dir === "string" ? resolve(flags.dir) : null);
+        out(r);
+        return r.ok ? 0 : 1;
+      }
+      break;
+    }
+
+    case "collection": {
+      if (sub === "create") {
+        const curator = readKeyFile(str(flags, "key"));
+        const ids = readFileSync(str(flags, "ids"), "utf8").split(/\s+/).filter(Boolean);
+        const m = buildCollection(str(flags, "network"), str(flags, "id"), str(flags, "title"), str(flags, "description", ""), ids, curator);
+        writeJsonFile(str(flags, "out"), { record: m, signatures: [] });
+        addSignature(str(flags, "out"), curator);
+        out({ collection_id: m.collection_id, messages: m.message_ids.length, out: str(flags, "out") });
+        return 0;
+      }
+      if (sub === "verify") {
+        const r = verifyRecordFile(str(flags, "file"), readJsonFile<string[]>(str(flags, "authorized-keys")), null);
+        out(r);
+        return r.ok ? 0 : 1;
+      }
+      break;
+    }
+
+    case "deposit": {
+      if (sub === "record") {
+        recordDeposit(str(flags, "registry"), {
+          institution: str(flags, "institution"),
+          snapshot_hash: str(flags, "snapshot-hash"),
+          identifier: str(flags, "identifier"),
+          deposited_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+          verified_at: null,
+          status: "submitted",
+          note: typeof flags.note === "string" ? flags.note : null,
+        });
+        out({ recorded: true, next: "Retrieve the deposit from the institution and run `humanity deposit verify`." });
+        return 0;
+      }
+      if (sub === "verify") {
+        const r = verifyDepositCopy(resolve(str(flags, "dir")), str(flags, "snapshot-hash"));
+        out(r);
+        return r.ok ? 0 : 1;
       }
       break;
     }

@@ -4,7 +4,7 @@
 
 ### Master Technical Specification & AI Agent Implementation Directive
 
-**Version:** 1.1\
+**Version:** 1.1.1\
 **Status:** Draft — authoritative for implementation\
 **Project type:** Open-source decentralized human memory infrastructure\
 **Initial infrastructure:** Cloudflare\
@@ -340,7 +340,7 @@ A name is a self-declared label, not a verified legal identity.
 
 ### Message
 
-- Minimum length: 20 Unicode characters.
+- Minimum length: 20 Unicode code points.
 - Maximum length: 2,000 Unicode code points.
 - Maximum encoded size: 8,192 UTF-8 bytes.
 - Plain text only.
@@ -926,7 +926,7 @@ Use maintained and independently reviewed implementations.
 
 ## 8.11 Domain separator registry
 
-Maintain a single registry of every domain separator in `PROTOCOL.md`. Version 1 separators:
+Maintain a single registry of every domain separator in `PROTOCOL.md`; that registry is authoritative and includes further separators (publisher and witness signatures, genesis, acceptance, epoch seals, anchors, key identifiers, snapshots, availability receipts, partner authorizations). Version 1 separators include:
 
 - `HMP:MESSAGE:1` — message identifier.
 - `HMP:ENTRY:1` — block entry digest.
@@ -938,7 +938,7 @@ Maintain a single registry of every domain separator in `PROTOCOL.md`. Version 1
 - `HMP:SUPPRESSION:1` — suppression notice signature input.
 - `HMP:COLLECTION:1` — collection manifest signature input.
 - `HMP:CONTEXT:1` — Era Context Archive release signature input.
-- `HMP:GOVERNANCE:1` — governance transition signature input.
+- `HMP:GOVERNANCE:1` — governance transition hash (signatures over it use `HMP:GOVERNANCE_SIG:1` and `HMP:ACCEPTANCE:1`).
 
 Reusing a separator for a different purpose is forbidden. Test vectors must exist for every separator.
 
@@ -967,7 +967,7 @@ Recommended production configuration:
 
 A single operator running four virtual servers does not constitute four independent operators.
 
-The 3-of-4 threshold assumes no more than one malicious or compromised Witness for its quorum-intersection security properties.
+The 3-of-4 threshold assumes no more than one malicious or compromised Witness for its quorum-intersection security properties. In general, production epochs with `n` Witnesses tolerating `f` faulty ones require `n ≥ 3f + 1` and a quorum of at least `2f + 1`; the protocol itself only enforces a strict majority.
 
 This is a witnessed single-publisher ledger, not a complete Byzantine fault-tolerant consensus implementation.
 
@@ -3118,7 +3118,7 @@ Every published entry carries:
 }
 ```
 
-The signature covers `UTF8("HMP:MODERATION:1") || 0x00 || message_id_bytes || policy_digest_bytes || UTF8(review_type) || UTF8(decided_on)`, with exact encoding defined in `PROTOCOL.md`.
+The signature covers `UTF8("HMP:MODERATION:1") || 0x00 || JCS({message_id, operator_key_id, policy_version, policy_digest, review_type, decided_on})`, as defined in `PROTOCOL.md` Section 4.2.
 
 Witnesses must reject blocks whose entries lack a valid attestation from an operator authorized in that epoch.
 
@@ -3126,7 +3126,7 @@ The date has day granularity to limit linkability. No reviewer identity, scores,
 
 ## 37.4 Policy versioning
 
-- Moderation policies are public, versioned, content-addressed documents stored under `/governance/policies/`.
+- Moderation policies are public, versioned documents stored under `/governance/policies/{version}.txt`; `policy_digest` is the plain SHA-256 of exactly those bytes.
 - A policy version becomes valid only after adoption by the Witness quorum.
 - Every message records the policy version it was approved under.
 

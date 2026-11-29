@@ -3,8 +3,8 @@
  * Node.js + SQLite + filesystem object storage + standard HTTP. No Cloudflare account is needed.
  */
 
-import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { serve, type ServerType } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
@@ -37,6 +37,18 @@ import { DisabledBotCheck, TurnstileBotCheck, createApp, createMirrorApp } from 
 import { FilesystemStore } from "@humanity/storage/fs";
 import { getJson } from "@humanity/storage";
 import { CliError, loadPinnedGenesis, readJsonFile, readKeyFile, resolveFrom, type GuardianNodeConfig, type PublisherNodeConfig, type WitnessNodeConfig } from "./files.js";
+
+/** Archives every adopted moderation policy text next to the genesis file, after checking its digest (PROTOCOL.md 4.2). */
+async function archivePolicies(store: FilesystemStore, genesis: GenesisManifest, genesisPath: string): Promise<void> {
+  const { sha256, toHex } = await import("@humanity/protocol");
+  for (const p of genesis.initial_epoch.moderation_policies) {
+    const file = join(dirname(genesisPath), "policies", `${p.version}.txt`);
+    if (!existsSync(file)) continue;
+    const bytes = new Uint8Array(readFileSync(file));
+    if (toHex(sha256(bytes)) !== p.digest) throw new CliError(`Policy file ${file} does not match the digest adopted in genesis`);
+    await store.putImmutable(`governance/policies/${p.version}.txt`, bytes);
+  }
+}
 
 export interface RunningNode {
   server: ServerType;
@@ -97,6 +109,7 @@ export async function startPublisherNode(configPath: string, opts: { classifier?
   const db = await openDb(dataDir);
   const store = new FilesystemStore(join(dataDir, "archive"), "primary");
   await writeGenesis(store, genesis);
+  await archivePolicies(store, genesis, resolveFrom(configPath, c.genesis_file));
   const transitions = async () => loadTransitions(db);
   await writeGovernance(store, await transitions());
   const publisher = c.publisher_key_file ? readKeyFile(resolveFrom(configPath, c.publisher_key_file)) : null;

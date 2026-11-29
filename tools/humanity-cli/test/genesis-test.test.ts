@@ -6,6 +6,7 @@ import { FilesystemStore } from "@humanity/storage/fs";
 import { verifyStoredArchive } from "@humanity/core";
 import { exportArchive, writeTar } from "../src/export.js";
 import { runLocalGenesisTest } from "../src/genesis-test.js";
+import { verifyDepositCopy } from "../src/records.js";
 
 describe("Genesis Test (local simulation)", () => {
   it("recovers the archive without the original publisher and continues publishing", async () => {
@@ -25,6 +26,7 @@ describe("Genesis Test (local simulation)", () => {
     expect(readFileSync(join(out, "START_HERE.txt"), "utf8")).toContain(report.genesis_hash);
     const exported = await verifyStoredArchive(new FilesystemStore(out), JSON.parse(readFileSync(join(out, "genesis/genesis.json"), "utf8")));
     expect(exported.ok).toBe(true);
+    expect(verifyDepositCopy(out, snapshotHash)).toEqual({ ok: true, problems: [] });
     writeTar(out, join(dir, "archive.tar"));
     expect(statSync(join(dir, "archive.tar")).size % 512).toBe(0);
   }, 120_000);

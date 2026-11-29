@@ -1,0 +1,57 @@
+# Tasks
+
+The live task board. Items are grouped by who can do them. Agents must not pick up items marked **human** without operator authorization.
+
+## Human-dependent (see docs/human-tracks/STATUS.md)
+
+- [ ] **human** H1 — Recruit four independent Witness operators in at least three jurisdictions; run the key ceremony.
+- [ ] **human** H2 — Choose a legal form and jurisdiction; have counsel review every file in `docs/legal/` and `PRIVACY.md`.
+- [ ] **human** H3 — Authorize at least two independent moderation operators; recruit and train reviewers for English, Russian and Spanish.
+- [ ] **human** H4 — Agree terms with at least two archival institutions; perform and verify the first deposit.
+- [ ] **human** H5 — Gather the Founding Collection with consent records.
+- [ ] **human** H6 — Recruit an independent Genesis Test recovery team.
+- [ ] **human** H7 — Open the preservation fund; publish the Read-only Preservation Mode cost.
+- [ ] **human** H8 — Translators and Era Context editors; editorial review of `context/drafts/`.
+- [ ] **human** Decide the production network identifier, domain and trademark search.
+- [ ] **human** Publish the security contact in SECURITY.md and the conduct contact in CODE_OF_CONDUCT.md.
+
+## Engineering — needs operator authorization (external or paid services)
+
+- [ ] Live OpenTimestamps test: stamp a throwaway digest on public calendars, upgrade after confirmation, verify with `ots verify` and a Bitcoin node.
+- [ ] Live IPFS test against a local Kubo node; confirm CIDs for objects under 1 MiB match `rawCidV1`.
+- [ ] Arweave: implement an `ArweaveUploader` with the operator's wallet (kept outside the repository) and test on a small budget.
+- [ ] Deploy the Worker to a staging account (requires Node.js 22+ for wrangler), with separate D1, R2 and secrets.
+- [ ] Measure Claude classifier quality and cost on a labeled, consented test set before enabling auto-approval.
+
+## Engineering — can proceed now
+
+- [ ] Partner-assisted submission: authenticate partners with signed `partner_authorization` records (Section 42.3) and record partner provenance for `transcribed` messages.
+- [ ] Suppression notice retraction records and a key-compromise marker record (protocol additions; need new separators and vectors).
+- [ ] Era Context Archive release tooling: `humanity context release` that hashes files and collects editor signatures.
+- [ ] Collection curation tooling: `humanity collection create|sign`.
+- [ ] Institutional deposit registry tooling: `humanity deposit prepare|verify`.
+- [ ] Guardian peer discovery from exported peer manifests and IPFS.
+- [ ] Performance benchmarks (Section 25.5): 100,000 messages, search p95, streaming verification; document hardware.
+- [ ] Optional separate `apps/admin` if reviewer workflows outgrow the web app route.
+- [ ] Specification and PROTOCOL.md reconciliation items below.
+
+## Specification and protocol reconciliation
+
+Raised by the independent verifier and documentation reviews; resolved items are struck through.
+
+- ~~Ed25519 verification equation must be exact~~ — PROTOCOL.md 1.3 now requires the cofactored equation; both verifiers comply.
+- ~~Governance file layout differs between documents~~ — `governance/{epoch}/transition.json` everywhere.
+- ~~No check that messages predate their block or that block times do not go backwards~~ — added to PROTOCOL.md 11 and both verifiers.
+- ~~Specification 8.11 and 37.3 should point to PROTOCOL.md for the exact separator list and moderation signature input (PROTOCOL.md is authoritative).~~ — done in specification 1.1.1.
+- ~~Define `policy_digest` precisely: SHA-256 of the exact bytes of `/governance/policies/{version}.txt`.~~ — done in specification 1.1.1.
+- [ ] PROTOCOL.md should define field schemas for collection manifests, context releases, partner authorizations, snapshot manifests, epoch seals and availability receipts (the TypeScript and Python implementations already agree on them).
+- ~~Production quorum rule: document `n ≥ 3f + 1`, quorum `≥ 2f + 1` as the production requirement (GOVERNANCE.md) while the protocol keeps "strict majority" as its minimum.~~ — done in specification 1.1.1.
+- ~~Specification 5.4 should say "code points" instead of "Unicode characters".~~ — done in specification 1.1.1.
+
+## Known limitations
+
+- The MVP is a witnessed single-publisher ledger, not Byzantine fault-tolerant consensus (ADR 0003).
+- Lineage tags make messages written with the same family key publicly linkable to each other.
+- One compromised curator or context editor key can sign a collection or context release; these records carry no authority over history.
+- Rate limiting relies on daily-rotating HMAC identifiers of client addresses and can be evaded by changing addresses; Turnstile and human review are the main defenses.
+- The pure-Python verifier is slow for very large archives (about 2.6 ms per signature).
