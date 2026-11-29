@@ -1,0 +1,21 @@
+{
+  "name": "@humanity/server",
+  "version": "0.1.0",
+  "description": "Humanity HTTP API (Hono): public read API, submissions, Witness and administrative endpoints. Runs on Cloudflare Workers and Node.js.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@humanity/core": "workspace:*",
+    "@humanity/database": "workspace:*",
+    "@humanity/moderation": "workspace:*",
+    "@humanity/protocol": "workspace:*",
+    "@humanity/storage": "workspace:*",
+    "hono": "4.13.23"
+  }
+}

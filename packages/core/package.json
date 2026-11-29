@@ -16,6 +16,7 @@
     "@humanity/protocol": "workspace:*",
     "@humanity/storage": "workspace:*",
     "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0"
+    "@noble/hashes": "2.4.0",
+    "@humanity/sdk": "workspace:*"
   }
 }

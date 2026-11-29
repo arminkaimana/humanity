@@ -50,6 +50,8 @@ export interface CoordinatorDeps {
   /** Archive stores written by this operator (primary first). */
   archiveStores: ObjectStore[];
   transitions: () => Promise<GovernanceTransitionCertificate[]>;
+  /** Emergency publication pause (Section 18.2). Stops new blocks; never deletes or alters history. */
+  isPaused?: () => Promise<boolean>;
 }
 
 export interface TickResult {
@@ -136,6 +138,7 @@ export class PublicationCoordinator {
 
   private async createBlock(): Promise<TickResult> {
     if (!this.d.publisher) return { action: "none", detail: "This node is not a publisher" };
+    if (await this.d.isPaused?.()) return { action: "none", detail: "Publication is paused by the operator" };
     const now = this.d.clock.now();
     const { epoch } = await this.currentEpoch();
     if (epoch.config.publisher_key !== this.d.publisher.publicKey) return { action: "halted", detail: "This node's key is not the publisher of the current epoch" };

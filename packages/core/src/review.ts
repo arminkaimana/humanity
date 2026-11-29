@@ -2,7 +2,9 @@
 
 import type { SqlDatabase } from "@humanity/database";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { canonicalBytes, fromBase64url, isPublicKey, keyIdOf, sha256, toBase64url, toHex, utf8 } from "@humanity/protocol";
+import { fromBase64url, isPublicKey, keyIdOf } from "@humanity/protocol";
+import { adminSigningBytes } from "@humanity/sdk";
+export { ADMIN_SEPARATOR, adminSigningBytes, signAdminRequest } from "@humanity/sdk";
 import type { NodeConfig } from "./config.js";
 import type { SubmissionService } from "./submissions.js";
 import { AppError, iso, type Clock } from "./util.js";
@@ -13,22 +15,11 @@ export type AdminRole = "reviewer" | "operator_admin";
  * Administrative requests are signed with the administrator's Ed25519 key (an "equivalent strong authentication"
  * to passkeys under Section 19). Operational separator, deliberately outside the archival protocol registry.
  */
-export const ADMIN_SEPARATOR = "HMP-OPS:ADMIN_REQUEST:1";
-
 export interface AdminAuthHeader {
   keyId: string;
   timestamp: number;
   nonce: string;
   signature: string;
-}
-
-export function adminSigningBytes(method: string, path: string, timestamp: number, nonce: string, body: string): Uint8Array {
-  const payload = canonicalBytes({ method: method.toUpperCase(), path, timestamp, nonce, body_sha256: toHex(sha256(utf8(body))) });
-  const sep = utf8(ADMIN_SEPARATOR);
-  const out = new Uint8Array(sep.length + 1 + payload.length);
-  out.set(sep);
-  out.set(payload, sep.length + 1);
-  return out;
 }
 
 export function parseAdminHeader(value: string | null | undefined): AdminAuthHeader | null {
@@ -83,12 +74,6 @@ function verifyRaw(publicKey: string, signature: string, data: Uint8Array): bool
   } catch {
     return false;
   }
-}
-
-/** Client helper for CLI and admin UI: builds the Authorization header for a signed administrative request. */
-export function signAdminRequest(secretKey: string, publicKey: string, method: string, path: string, body: string, timestamp: number, nonce: string): string {
-  const sig = toBase64url(ed25519.sign(adminSigningBytes(method, path, timestamp, nonce, body), fromBase64url(secretKey, 32)));
-  return `HMP-Admin key_id=${keyIdOf(publicKey)}, ts=${timestamp}, nonce=${nonce}, sig=${sig}`;
 }
 
 export interface QueueItem {
