@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.ots binary
+*.car binary
+*.png binary
+*.jpg binary
+*.woff2 binary

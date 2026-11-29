@@ -1,0 +1,39 @@
+# Specification changelog
+
+## 1.1 — 2026-11-29
+
+Strengthens version 1.0. No baseline requirement was removed, postponed, or weakened.
+
+### Added
+
+- Section 34 — Lineage capsules: family keys, PBKDF2-derived lineage tags, offline lookup, printable family key sheet.
+- Section 35 — Optional author keys, author attestations, factual provenance labels, no reputation system.
+- Section 36 — Withdrawal window, three removal layers, signed suppression notices, redaction tombstones, legal framework drafts, Guardian protection.
+- Section 37 — Moderation as a governed protocol role: authorized operators, signed moderation attestations, policy versioning, appeals, measured capacity and cost, reviewer wellbeing, protection against capture.
+- Section 38 — Era Context Archive explaining our era to future readers.
+- Section 39 — Self-contained offline Humanity Reader and plain-text fallback.
+- Section 40 — Scheduled, verified institutional deposits.
+- Section 41 — Consented Founding Collection and signed collection manifests.
+- Section 42 — Performance budgets, progressive enhancement, partner-assisted and transcribed submissions.
+- Section 43 — Read-only Preservation Mode, fund separation, endowment, cost transparency.
+- Section 44 — Human-dependent tracks starting at Milestone 0.
+- Section 45 — Extended preservation metrics.
+- Section 8.11 — Domain separator registry.
+- Document conventions (RFC 2119 key words, English-only repository).
+
+### Changed
+
+- Section 3 — Non-negotiable principles 25–30.
+- Section 4.1 — Version 1.1 MVP functionality.
+- Sections 5.4 and 5.5 — Optional fields, age confirmation, `transcribed` authorship, withdrawal states, closing experience.
+- Section 7 — Repository structure: reader, lineage, Python verifier, context, collections, additional docs.
+- Section 8.3 — Payload fields `context_note`, `lineage`, `author_key`, `moderation_policy_version`.
+- Section 8.7 — Block body is a list of entries; `body_hash` commits to entry digests so that redacted content does not break verification.
+- Section 9.3 — `WITHDRAWAL_WINDOW` and `WITHDRAWN` states.
+- Section 13.2 — Governance epochs also authorize moderation operators, policies, suppression signers, curators, context editors, and partners.
+- Sections 14, 16, 18.2, 22.6, 24, 25, 28, 30–33 — Corresponding extensions; Agents 11–13 added.
+- Former Section 34 (Final Execution Directive) renumbered to Section 46 and extended.
+
+## 1.0
+
+Initial master specification.

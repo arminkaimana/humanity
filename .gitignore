@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+coverage/
+.wrangler/
+
+# Environment and secrets — never commit keys or credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local data
+*.sqlite
+*.sqlite3
+*.db
+data/local/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
