@@ -1,0 +1,18 @@
+{
+  "network_id": "humanity-staging-1",
+  "created_at": "2027-01-01T00:00:00Z",
+  "protocol_specification_file": "../../PROTOCOL.md",
+  "source_release_digest": "REPLACE_WITH_SHA256_OF_THE_RELEASE_SOURCE_ARCHIVE_0000000000",
+  "initial_epoch": {
+    "publisher_key": "REPLACE_WITH_PUBLISHER_PUBLIC_KEY",
+    "witness_keys": ["REPLACE_WITNESS_1", "REPLACE_WITNESS_2", "REPLACE_WITNESS_3", "REPLACE_WITNESS_4"],
+    "witness_quorum": 3,
+    "moderation_operator_keys": ["REPLACE_MODERATION_OPERATOR_1", "REPLACE_MODERATION_OPERATOR_2"],
+    "moderation_policies": [{ "version": "1.0", "digest": "REPLACE_WITH_SHA256_OF_policies/1.0.txt" }],
+    "suppression_signer_keys": ["REPLACE_SIGNER_1", "REPLACE_SIGNER_2", "REPLACE_SIGNER_3"],
+    "suppression_threshold": 2,
+    "curator_keys": [],
+    "context_editor_keys": [],
+    "partner_approver_keys": []
+  }
+}
