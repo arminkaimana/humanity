@@ -1,32 +1,27 @@
-# Human-Dependent Tracks — Status
+# Human Decisions and Tasks — Status
 
-Source: specification Section 44. These tracks start at Milestone 0 and run in parallel with engineering. Agents prepare material; **humans make contact and decisions**. No agent may contact people or organizations, create accounts or make commitments on behalf of the project without explicit operator authorization.
+Work that only people can do. AI agents prepare material; **the project operator makes contact and decisions**. No agent contacts people or organizations, creates accounts or makes commitments on the project's behalf without explicit authorization (AGENTS.md).
 
-Every milestone report includes this table.
+HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operators or institutional agreements (HIP-0001 Section 5). The HMP 1 tracks (H1–H8) are closed; their material is preserved at tag `hmp1-final`.
 
-**Last updated:** Milestone 0 (initial).
+**Last updated:** 2026-11-30.
 
-| Track | Goal | Needed by | Status | Owner | Prepared material | Next actions |
-| ----- | ---- | --------- | ------ | ----- | ----------------- | ------------ |
-| **H1** Founding Witnesses | 4 independent operators across at least 3 jurisdictions and 3 infrastructure providers | Milestone 3 (testnet), Milestone 5 (production) | Not started | Project operator | [WITNESS_ONBOARDING.md](WITNESS_ONBOARDING.md), [KEY_CEREMONY.md](KEY_CEREMONY.md), [../legal/WITNESS_AGREEMENT.md](../legal/WITNESS_AGREEMENT.md), [../participants/](../participants/README.md) (guides, admission procedure, invitation template), enrollment API and `humanity join` | Operator to draw up a candidate list against the independence criteria; decide outreach authorization; send invitations (template prepared, nothing sent) |
-| **H2** Legal entity and counsel | Entity formed; legal framework reviewed | Drafts at Milestone 0; review before Milestone 7 | Not started (drafts prepared) | Project operator | [../legal/LEGAL_FRAMEWORK.md](../legal/LEGAL_FRAMEWORK.md) and drafts in `docs/legal/`, [../../PRIVACY.md](../../PRIVACY.md) | Operator to identify and engage qualified counsel; choose candidate jurisdictions for entity analysis; draft remaining documents (DPIA, moderation operator, partner and institution agreements) |
-| **H3** Moderation operators and reviewers | At least 2 independent operators; reviewers for launch languages (English, Russian, Spanish) | Milestone 2 (testing), Milestone 7 (launch) | Not started | Project operator | [../moderation/MODERATION_GOVERNANCE.md](../moderation/MODERATION_GOVERNANCE.md), [../moderation/POLICY-1.0.md](../moderation/POLICY-1.0.md) | Define operator selection criteria in detail; prepare reviewer training and calibration materials (synthetic examples only); identify candidate organizations |
-| **H4** Institutional partners | At least 1 verified deposit; 2 institutions committed | Milestone 4 | Not started | Project operator | [../institutions/DEPOSITS.md](../institutions/DEPOSITS.md) | Operator to verify current terms of candidate services; decide which accounts to create (requires authorization); prepare a deposit description for institutions |
-| **H5** Founding Collection contributors | Diverse, consented collection | Milestone 7 | Not started | Project operator | [../../collections/founding/README.md](../../collections/founding/README.md) | Finalize consent text with counsel; design outreach plan beyond the founder's personal network; recruit partner organizations for transcribed contributions |
-| **H6** Genesis Test recovery team | Independent team without founder involvement | Milestone 6 | Not started | Project operator | [../../GENESIS_TEST.md](../../GENESIS_TEST.md) | Define independence criteria for the recovery team and coordinator; identify candidate teams (for example university groups, independent engineers) |
-| **H7** Funding and endowment | Preservation fund for Read-only Preservation Mode | Ongoing; reported at each milestone | Not started | Project operator | Specification Section 43 | Estimate minimum annual cost of Read-only Preservation Mode once infrastructure is measured; plan fund separation once an entity exists |
-| **H8** Translators and context editors | Launch languages for interface and Era Context Archive | Milestone 4 | Not started | Project operator | [../../context/README.md](../../context/README.md), English drafts in `context/drafts/en/` | Recruit human editors for English drafts; recruit Russian and Spanish translators and editors; define review workflow and editor key ceremony |
-
-## Status values
-
-- **Not started** — nothing has happened beyond prepared material.
-- **In progress** — at least one human action taken (for example counsel engaged, candidate contacted with authorization).
-- **Blocked** — waiting on a decision or external party; state what.
-- **Done** — the goal in the table is met, with evidence linked.
+| Item | Why | Status | Prepared material |
+| --- | --- | --- | --- |
+| Start the public network `humanity` | Irreversible: published memories can be copied indefinitely | Waiting for decision | [ROADMAP.md](../../ROADMAP.md) step 6, [HMP2_NODE.md](../operations/HMP2_NODE.md) |
+| Official relay policy | Proof of work, rate limit, content check | Defaults in effect on the test network | [POLICY-2.0.md](../moderation/POLICY-2.0.md), `HMP2_POLICY_JSON` |
+| OpenTimestamps submission | Proof of time; contacts public calendars | Off | `ANCHORING_ENABLED`, `ESPLORA_URL` |
+| Independent relays and Guardians | The network must not depend on one deployment | Not started | [HMP2_NODE.md](../operations/HMP2_NODE.md), the website's *Keep a copy* page |
+| Founding memories | An empty archive invites no one; contributions must be real and consented | Not started | [collections/founding/README.md](../../collections/founding/README.md) |
+| Era Context drafts | Human editing before any release | Not started | [context/README.md](../../context/README.md) |
+| Security review | Independent review of protocol, node and website | Not started | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
+| Counsel review (optional) | Website and future store apps | Not started | [PRIVACY.md](../../PRIVACY.md), [docs/legal/README.md](../legal/README.md) |
+| Destroy HMP 1 preview keys | Four Witness keys and one publisher key, now useless | Waiting for operator | Kept outside the repository by the operator |
+| Independence Test | Proof that the network works without its creators | Not started (needs the public network and independent operators) | [INDEPENDENCE_TEST.md](../../INDEPENDENCE_TEST.md) |
 
 ## Log
 
-| Date | Track | Change | By |
-| ---- | ----- | ------ | -- |
-| Milestone 0 | All | Tracker created; all tracks Not started | AI agent (prepared), pending operator confirmation |
-| 2026-11-29 | H1 | Enrollment infrastructure for Witnesses and Guardians implemented (Specification Section 49); participant guides and invitation template prepared. No candidate contacted; track remains Not started | AI agent (prepared) |
+| Date | Change | By |
+| --- | --- | --- |
+| 2026-11-29 | HMP 1 tracks H1–H8 created; none started | AI agent (prepared) |
+| 2026-11-30 | HMP 1 retired (HIP-0001); tracks replaced by this list. Test relay and website on `humanity-preview-3` deployed with operator approval | AI agent (prepared), operator (decided) |

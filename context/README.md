@@ -1,5 +1,7 @@
 # Era Context Archive
 
+> **HMP 2 note (2026-11-30).** HMP 2 does not yet define a format for Era Context releases; a future HIP will. Until then these remain drafts. Sections cited below refer to the HMP 1 specification preserved at tag `hmp1-final`.
+
 Source: specification Section 38. The Era Context Archive explains our era to future readers. A reader centuries from now may not know what a smartphone, a social network, a time zone or a currency of our time meant. Messages without context lose their meaning.
 
 ## Status

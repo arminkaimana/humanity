@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 2
 
-**Status:** Draft 2 (2026-11-30). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 (Relays, clients) are not implemented yet. Not audited.
+**Status:** Draft 2 (2026-11-30). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174.
 

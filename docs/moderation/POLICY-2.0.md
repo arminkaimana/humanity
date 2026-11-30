@@ -1,26 +1,18 @@
-# Humanity Moderation Policy — Version 2.0 (legal-only, interim)
+# Content Policy of the Official Relay — Moderation Policy 2.0 (legal-only)
 
-**Status:** Draft. Adopted on the preview network `humanity-preview-2` through its genesis manifest. On any other network it becomes valid only when a governance transition approved by the Witness quorum adds its version and digest to the epoch configuration (see [MODERATION_GOVERNANCE.md](MODERATION_GOVERNANCE.md), Section 3). It is subject to legal review (track H2).
+**Status:** Draft, in force on the relay at humanmemoryprotocol.org (test network `humanity-preview-3`). Not reviewed by counsel.
 
-**Policy version:** `2.0`
-
-**Digest:** Epochs reference this policy by `{"version": "2.0", "digest": <sha256-hex>}`, the SHA-256 of the exact bytes archived at `/governance/policies/2.0.txt`.
-
-**Relationship to version 1.0:** Version 1.0 is a human-reviewed policy. Version 2.0 is the interim, automated policy of Specification Section 48. Version 1.0 remains the target for a network with trained moderation operators.
-
----
+**Scope.** In HMP 2 moderation is not part of the protocol ([HMP-2.md](../specification/HMP-2.md) Sections 0 and 8.2). This is the policy of one relay, published at its `/v2/info`. A refusal here never affects whether a memory is valid, and other relays, Guardians and clients apply their own policies. It is implemented by `hmp2.legalOnlyContentCheck` in `packages/core` and can be switched off with `HMP2_CONTENT_CHECK = "off"`.
 
 ## 1. Principle
 
-The archive refuses only content that is prohibited by law. Lawful content that would be unsuitable for an open public archive is not refused: it can be kept as a **sealed family message** (Specification Section 47), readable only by holders of the author's family key. Everything else is published.
+The relay refuses only content that is prohibited by law, and text that is personal or sensitive enough that it should not be kept by strangers forever. Everything else is accepted. The decision is fully automated; no person reads memories before they are accepted.
 
-At this stage the decision is fully automated. No human reviewer reads submissions. This is a known limitation, listed on the network status page, and it ends when moderation operators exist (Specification Section 48.5).
-
-The policy applies to every field that becomes public: message text, display name, origin region, note for future readers and lineage public label. For a sealed message, it applies to the decrypted text once, before publication; the text is not stored by the operator.
+The policy applies to every public field of a memory: text, display name, region, context note and lineage label.
 
 ## 2. Refused everywhere (illegal)
 
-A submission is refused, sealed or not, when the automated check finds:
+A memory is refused when the automated check finds:
 
 | Reason code | Category |
 | ----------- | -------- |
@@ -34,9 +26,9 @@ A submission is refused, sealed or not, when the automated check finds:
 
 Describing, remembering, analyzing or condemning crimes, wars, violence and injustice is **not** in these categories.
 
-Refused text is not retained: the operator keeps only the receipt, the decision and the reason code, for the retention period of Specification Section 20.
+Refused text is not stored. The relay answers `403 illegal_content`.
 
-## 3. Accepted only as a sealed family message (sensitive)
+## 3. Refused with a suggestion to keep it private (sensitive)
 
 | Reason code | Category |
 | ----------- | -------- |
@@ -52,24 +44,20 @@ Refused text is not retained: the operator keeps only the receipt, the decision 
 | `credible_threat` | Threat-like language found by the rule checks (the classifier decides whether it is illegal) |
 | `needs_context` | The classifier flagged the text without a mappable category |
 
-When a public submission falls in this section, nothing is stored and the author is offered to seal the same text with a family key. Hate content and defamation are lawful in some jurisdictions and unlawful in others; sealing keeps them out of the public archive without refusing the author.
+When a memory falls in this section, nothing is stored and the relay answers `403 sensitive_content`, suggesting that the author keep the text private: public memories are kept by strangers indefinitely, and private data never belongs in the public archive (HMP-2 Section 11). Hate content and defamation are lawful in some jurisdictions and unlawful in others; this relay does not serve them, other relays decide for themselves.
 
-## 4. Published
+## 4. Accepted
 
-Everything else is published, including opinions, criticism, strong language, grief, testimony, advertising, links and text of poor quality. Spam is not a ground for refusal under this policy; abuse is limited by rate limits and by refusing exact duplicates of public messages, which is flood protection rather than content moderation.
+Everything else is accepted, including opinions, criticism, strong language, grief, testimony, links and text of poor quality. Spam is limited by proof of work and rate limits, not by content rules.
 
 ## 5. Automated check
 
 - Classifier: Llama Guard 3 8B (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI), a dedicated safety classifier using the MLCommons hazard taxonomy. Its categories map to this policy as follows: S1, S2, S3, S4, S9, S14 → Section 2; S5, S7, S8, S10, S11, S12, S13 → Section 3; S6 (specialized advice) → Section 4. Unknown categories → Section 3.
 - Rule checks for contact details, addresses, payment card and account numbers → Section 3.
 - The classifier is replaceable by any implementation of the same interface, including self-hosted Llama Guard.
-- Fail closed: if the classifier is unavailable or returns an unrecognized answer, nothing is accepted, and the author is asked to try again later.
+- Fail closed: if the classifier is unavailable or returns an unrecognized answer, nothing is accepted (`503 moderation_unavailable`), and the author is asked to try again later.
 - Llama Guard 3 officially supports English, French, German, Hindi, Italian, Portuguese, Spanish and Thai. Accuracy in other languages is lower and has not been measured.
 
-## 6. Appeals
+## 6. Appeals and later removal
 
-There is no appeal under this policy, because there is no human reviewer. Refusal receipts say so. Authors may submit again.
-
-## 7. After publication
-
-Post-publication reports (Specification Section 14.5) and signed suppression notices (Section 36) remain available. A sealed message can be suppressed like any other message; its ciphertext then leaves the operator's distribution.
+There is no appeal, because no person reviews decisions; authors may revise and submit again. After acceptance, the relay withholds a memory when its author retracts it or when it appears in a filter list the relay applies; the relay may also withhold a memory when the law requires it, and says so with `451 withheld`.

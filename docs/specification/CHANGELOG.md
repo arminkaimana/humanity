@@ -1,5 +1,18 @@
 # Specification changelog
 
+## 2.0 — 2026-11-30
+
+SPECIFICATION.md rewritten for HMP 2, as decided by the project operator on 2026-11-30 ("nobody will maintain HMP 1, because HMP 2 replaces it completely"; HIP-0001 Sections 2 and 5 list every removed or weakened requirement). Version 1.3 is preserved at the git tag `hmp1-final`.
+
+### Changed
+
+- Sections 1–3: directive, philosophy and principles restated for a permissionless protocol; new principles 5–7, 12–15 (no owner, permissionless participation, no central account, no obligation to store, no private data, counts are not trust, claimed time is not proof); principle 22 weakens the institutional requirement from MUST to SHOULD.
+- Sections 4–14: scope, client requirements (homepage headings kept verbatim from version 1.3 Section 5.3; publishing safeguards), node requirements, the official deployment, planned applications, security, privacy, testing and honesty, independence, change process.
+
+### Removed (approved by the operator, HIP-0001 Section 5)
+
+- All HMP 1 sections: blocks and finality, Witness quorum, governance epochs, publisher succession, central moderation pipeline and moderation governance, sealed family messages in the archive, enrollment, receipts, partners, deposits, the Genesis Test of HMP 1 (replaced by the Independence Test), legal entity and funding tracks.
+
 ## 2.0-draft.3 — 2026-11-30
 
 Clarifications found while implementing the HMP 2 node. No requirement was removed or weakened.

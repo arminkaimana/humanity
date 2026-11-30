@@ -2,7 +2,7 @@
 
 Humanity is built for people who have not been born yet, by people who will never meet them. The way we treat each other while building it should be worth remembering.
 
-This code applies to everyone who takes part in project spaces: the repository, issue tracker, discussions, chat, meetings, events, and any place where someone represents the project. It applies to maintainers, contributors, Witness and Guardian operators, moderators, reviewers, partners and AI agents acting on someone's behalf.
+This code applies to everyone who takes part in project spaces: the repository, issue tracker, discussions, chat, meetings, events, and any place where someone represents the project. It applies to maintainers, contributors, relay and Guardian operators, reviewers and AI agents acting on someone's behalf.
 
 ## What we expect
 
@@ -21,7 +21,7 @@ This code applies to everyone who takes part in project spaces: the repository, 
 - Sexual language or imagery directed at people, and unwelcome sexual attention.
 - Publishing someone's private information (doxxing).
 - Sustained disruption of discussions or deliberate derailing.
-- Pressuring anyone to approve, sign, publish or reject something against their judgment, including Witnesses, reviewers and moderation operators.
+- Pressuring anyone to approve, sign, publish, keep or drop something against their judgment, including relay and Guardian operators and reviewers.
 - Using the project's spaces to promote cryptocurrency, tokens or commercial schemes.
 - Encouraging or covering up any of the above.
 
@@ -40,13 +40,13 @@ The people handling the report will listen to those involved, decide, and explai
 1. A private conversation or written warning.
 2. A temporary restriction from some or all project spaces.
 3. A permanent ban from project spaces.
-4. Removal from roles such as maintainer or reviewer. Removal of a protocol role key (for example a Witness) happens only through the governance process in [GOVERNANCE.md](GOVERNANCE.md).
+4. Removal from roles such as maintainer or reviewer in project spaces. HMP 2 has no protocol roles to remove: anyone may run a relay or a Guardian.
 
 People handling a report who have a conflict of interest step aside. Decisions can be appealed once, to people who were not involved in the first decision.
 
 ## Relation to the moderation policy
 
-This code covers how people behave in project spaces. What may be published in the archive is governed separately by the public moderation policy ([docs/moderation/POLICY-1.0.md](docs/moderation/POLICY-1.0.md)).
+This code covers how people behave in project spaces. What a relay or Guardian keeps is decided by its operator; the official relay publishes its policy in [docs/moderation/POLICY-2.0.md](docs/moderation/POLICY-2.0.md).
 
 ## Changes
 

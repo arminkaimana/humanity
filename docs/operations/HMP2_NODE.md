@@ -98,11 +98,11 @@ Events a node withholds (retracted, filtered, its own policy) are exported as to
 
 ## 7. On Cloudflare
 
-The Worker in `apps/api` serves the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`.
+The Worker in `apps/api` serves the website and the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`.
 
 ## 8. What is not done
 
-- Only a test relay is running (`humanity-preview-3` at `https://humanmemoryprotocol.org/v2`, with the legal-only content check and the default policy); the same deployment still serves HMP 1 at `/v1`. Events on a test network may be discarded when the test ends.
-- The Docker image still starts HMP 1 nodes; HMP 2 runs with `humanity node start`.
+- Only a test relay is running (`humanity-preview-3` at `https://humanmemoryprotocol.org/v2`, with the legal-only content check and the default policy). Events on a test network may be discarded when the test ends. HMP 1 is retired; `/v1` answers `410 Gone`.
+- The Docker image is built from source (`infrastructure/docker/Dockerfile`) and not published to a registry.
 - Proof of storage for partial Guardians is limited to manifests and spot checks by peers; segment rarity is not yet used to choose segments automatically.
 - Not audited.

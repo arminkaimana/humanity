@@ -4,7 +4,7 @@ Rules for every AI agent and human contributor working in this repository. Read 
 
 ## Source of truth
 
-- `docs/specification/SPECIFICATION.md` is the authoritative specification. Since 2026-11-30, `docs/specification/HMP-2.md` (HIP-0001) replaces HMP 1 and the sections of the specification that HIP-0001 lists; new work follows HMP 2. When code and specification disagree, the specification wins until it is changed.
+- `docs/specification/SPECIFICATION.md` (version 2.0) is the authoritative specification and `docs/specification/HMP-2.md` the only protocol definition. HMP 1 is retired (HIP-0001) and preserved at the git tag `hmp1-final`. When code and specification disagree, the specification wins until it is changed.
 - Change the specification only through a reviewed commit that also updates `docs/specification/CHANGELOG.md`.
 - Specification changes may strengthen requirements. Do not remove, weaken, or postpone a requirement without explicit approval from the project operator, recorded in the changelog.
 - There is exactly one protocol definition. Do not duplicate protocol constants, schemas, or domain separators across packages.
@@ -41,7 +41,7 @@ The full list is in Section 3 of the specification. In short:
 
 - Provisioning paid infrastructure or spending money or cryptocurrency.
 - Publishing anything irreversible, including uploads to Arweave, IPFS pinning services, or institutional archives.
-- Production deployment.
+- Production deployment, and starting or publishing on the public network `humanity`.
 - Contacting people or organizations, creating accounts, or making commitments on behalf of the project.
 - Committing secrets, keys, or credentials. Never commit them at all.
 
