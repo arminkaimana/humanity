@@ -4,7 +4,7 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 
 ## Human-dependent (see docs/human-tracks/STATUS.md)
 
-- [ ] **human** H1 — Recruit four independent Witness operators in at least three jurisdictions; run the key ceremony.
+- [ ] **human** H1 — Recruit four independent Witness operators in at least three jurisdictions; run the key ceremony. Tooling and guides are ready: `humanity join witness`, `docs/participants/`, invitation template (nothing sent).
 - [ ] **human** H2 — Choose a legal form and jurisdiction; have counsel review every file in `docs/legal/` and `PRIVACY.md`.
 - [ ] **human** H3 — Authorize at least two independent moderation operators; recruit and train reviewers for English, Russian and Spanish.
 - [ ] **human** H4 — Agree terms with at least two archival institutions; perform and verify the first deposit.
@@ -28,6 +28,9 @@ The live task board. Items are grouped by who can do them. Agents must not pick 
 - ~~Partner-assisted submission with signed `partner_authorization` records and per-partner daily limits~~ — done (`/v1/partner/submissions`, `humanity partner authorize`).
 - ~~Record partner provenance in the archive~~ — done: payload field `assisted_by`, required for `transcribed` messages, in both verifiers and the vectors.
 - ~~Suppression retractions and key compromise notices~~ — done (new separators, vectors, both verifiers).
+- ~~Witness and Guardian enrollment~~ — done: self-signed candidacies, announcements and receipts (`HMP:ENROLLMENT:1`), enrollment API, `humanity join`, admission tooling, `/join` page.
+- [ ] Publish a signed Docker image of the node to a registry (needs operator authorization for the registry account).
+- [ ] Optional active probing of announced mirrors (fetch their head) in addition to self-signed receipts.
 - ~~API endpoints for retractions and key compromise notices~~ — done; reported compromises appear in `/v1/network/status`.
 - [ ] Web interface warning on objects signed with a key after its reported compromise time.
 - ~~Era Context Archive release tooling~~ — done (`humanity context release|sign|verify`).
@@ -73,4 +76,6 @@ Raised by the independent verifier and documentation reviews; resolved items are
 - Moderation runs in the interim automated legal-only mode (Specification Section 48): no human reviews submissions, there are no appeals, and Llama Guard 3 officially supports only English, French, German, Hindi, Italian, Portuguese, Spanish and Thai. Its accuracy in other languages, including Russian, has not been measured.
 - The Workers AI free allocation (10,000 Neurons per day) covers roughly 400 checks per day; beyond it, checks fail and submissions are refused until the next day unless the account is on Workers Paid.
 - Sealed family messages hide text, not existence: date, language, recipient, category, origin and public label stay public. AES-256-GCM and HKDF-SHA256 are not promised to stay secure for centuries.
+- Enrollment signatures prove key possession only. Independence of Witness candidates is judged by people, from public declarations and fingerprint publications; nothing technical proves it.
+- Availability receipts are claims compared with the node's history; they do not prove that the Guardian still stores the data. Spot checks of announced mirrors are manual for now.
 - The Python verifier checks sealed message structure and seal-key derivation but cannot decrypt (AES-GCM is not in the Python standard library); decryption is covered by the TypeScript implementation and the offline reader.

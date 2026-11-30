@@ -112,6 +112,8 @@ Selection and independence criteria, responsibilities and infrastructure require
 
 ### 6.1 Adding a Witness
 
+Candidates apply with a self-signed candidacy (`humanity join witness`, Specification Section 49). The step-by-step procedure for the current Witnesses, including `humanity governance plan-witnesses`, is in [docs/participants/ADMISSION.md](docs/participants/ADMISSION.md).
+
 1. The candidate meets the independence criteria and signs the Witness agreement (once it has been reviewed by counsel).
 2. The candidate generates a key in a key ceremony and publishes its `key_id` through at least two channels independent of the project.
 3. The candidate runs a Witness node on the test network for at least 30 days, verifying blocks without signing production blocks.

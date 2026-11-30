@@ -1,6 +1,6 @@
 # Key Ceremony Guide
 
-**Status:** Draft, Milestone 0. The `humanity` CLI commands referenced here are **planned**, not implemented. Until they exist and have been reviewed, use an audited, maintained tool that implements Ed25519 (RFC 8032), and record which tool and version was used.
+**Status:** Draft. The `humanity key generate` and `humanity key show-public` commands are implemented; the CLI has not been independently audited. Record which tool and version was used, and prefer a hardware device where available.
 
 Applies to every HMP role key: publisher, Witness, moderation operator, suppression signer, curator, context editor, partner approver, and release signing keys. It does **not** apply to author keys and family keys, which users create in their own browser and which the project never handles.
 
@@ -39,14 +39,14 @@ Related: [SECURITY.md](../../SECURITY.md) (key handling rules), [GOVERNANCE.md](
 
 ## 5. Generation
 
-### 5.1 With the planned CLI (offline machine)
+### 5.1 With the CLI (offline machine)
 
 ```
-humanity key generate --role witness --network <network_id> --out witness.key
-humanity key show-public witness.key
+humanity key generate --out witness.key.json --label "Witness key for <network_id>"
+humanity key show-public --key witness.key.json
 ```
 
-(Planned command names; the final names will be in `humanity --help`. Section 24 of the specification lists `humanity author new-key` and `humanity lineage new-key` for users; role-key commands are to be added under the CLI's governance tooling.)
+The key file is written with mode 0600. To use a ceremony key for a Witness, pass it to `humanity join witness --key witness.key.json` (see [../participants/WITNESS_GUIDE.md](../participants/WITNESS_GUIDE.md)); the join command then does not create a new key.
 
 The output shows the public key (base64url) and the `key_id`.
 
@@ -54,11 +54,7 @@ The output shows the public key (base64url) and the `key_id`.
 
 Follow the device's documented procedure to generate an Ed25519 key inside the device. Export the public key. Compute the `key_id` with a verifier on a separate machine:
 
-```
-humanity key id --public-key <base64url>
-```
-
-or with the Python reference verifier in `verifiers/python` once available.
+the Python reference verifier in `verifiers/python` (function `key_id_of`), or any implementation of PROTOCOL.md Section 1.3.
 
 ### 5.3 Checks
 

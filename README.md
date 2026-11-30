@@ -17,6 +17,19 @@ Preview: **[humanmemoryprotocol.org](https://humanmemoryprotocol.org)** runs the
 - The Humanity Memory Protocol, two independent verifiers (TypeScript and Python), the publication pipeline, Witness and Guardian nodes, the HTTP API, the CLI, the Cloudflare and Cloudflare-independent deployments, and a local Genesis Test are implemented and tested.
 - Launch depends on people: independent Witness operators, legal review, moderation operators and archival institutions. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [docs/human-tracks/STATUS.md](docs/human-tracks/STATUS.md).
 
+## Join the network
+
+Anyone can keep a verified copy of the archive as a **Guardian**, without permission. Independent operators can apply to become **Witnesses**, who verify and sign every block; they are admitted only by the existing Witnesses through a signed governance transition. One command prepares either node:
+
+```
+humanity join guardian --network https://humanmemoryprotocol.org --genesis-hash <hash> --dir ./humanity-guardian
+humanity join witness  --network https://humanmemoryprotocol.org --genesis-hash <hash> --dir ./humanity-witness \
+  --endpoint https://witness.example.org --jurisdiction NL --provider "Example Hosting" \
+  --organization-type library_or_archive --conflicts none --docker
+```
+
+Preview network genesis hash: `f6bd0a8fc1dd3a392fb5d7e9a809a6dd04fc5fe99e8ef713ca8dcb221c5f8296`. Guides: [docs/participants/](docs/participants/README.md). Live list of candidacies and Guardians: [humanmemoryprotocol.org/join](https://humanmemoryprotocol.org/join).
+
 ## Why it is different
 
 - **Designed to outlive its creators.** The project counts as successful when its founders are no longer necessary for it to exist.

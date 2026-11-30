@@ -47,8 +47,9 @@ Requirements: a Cloudflare account, Node.js 22+ (wrangler requirement), wrangler
 2. Put the environment's `genesis.json` in `apps/api/genesis.json` and set `PINNED_GENESIS_HASH` in `wrangler.toml`.
 3. Apply migrations: `wrangler d1 migrations apply humanity --remote` (migrations come from `packages/database/migrations`).
 4. Set secrets: `wrangler secret put PUBLISHER_SECRET_KEY` and likewise `MODERATOR_SECRET_KEY`, `ABUSE_SECRET`, `TURNSTILE_SECRET`, optional `ANTHROPIC_API_KEY`.
-5. Set `WITNESS_URLS` and `ALLOWED_ORIGINS`; build the web app (`pnpm --filter @humanity/web build`); deploy with `wrangler deploy`.
+5. Set `WITNESS_URLS` and `ALLOWED_ORIGINS`; build the web app (`pnpm --filter @humanity/web build`); deploy with `wrangler deploy`. `WITNESS_URLS` may stay empty: once a Witness key is authorized by a governance transition, the publisher uses the endpoint from that Witness's candidacy (Specification 49.3). Set `WITNESS_DISCOVERY = "off"` to use only `WITNESS_URLS`.
 6. Publication runs every 10 minutes from the cron trigger inside the Durable Object.
+7. Governance transitions are imported with a signed administrative request: `humanity admin request --network URL --key operator-admin.key.json --method POST --path /v1/admin/governance/transitions --body certificate.json` (see `docs/participants/ADMISSION.md`).
 
 Keep at least one Cloudflare-independent replica (a Guardian) from the first day.
 

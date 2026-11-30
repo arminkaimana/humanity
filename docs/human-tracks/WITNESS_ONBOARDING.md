@@ -86,6 +86,8 @@ The Witness must not run in the same cloud account as the publisher or any other
 
 ## 5. Onboarding steps
 
+The tooling for every step exists: [../participants/WITNESS_GUIDE.md](../participants/WITNESS_GUIDE.md) (candidate side) and [../participants/ADMISSION.md](../participants/ADMISSION.md) (review and transition). Candidacies are self-signed records (PROTOCOL.md Section 8.1) published at `/v1/enrollment/witness-candidacies`.
+
 1. **Candidate review** against Section 2, recorded publicly in summary (organization type, jurisdiction, infrastructure provider, declared conflicts), without personal data unless the candidate agrees.
 2. **Agreement** signed (only after counsel review of the draft).
 3. **Key ceremony** following [KEY_CEREMONY.md](KEY_CEREMONY.md). Test-network and production keys are separate.
