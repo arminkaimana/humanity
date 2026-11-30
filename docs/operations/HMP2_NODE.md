@@ -1,6 +1,6 @@
 # Running an HMP 2 Node
 
-**Status:** Implemented and tested end to end over HTTP (`tools/humanity-cli/test/node2.test.ts`); not audited; no public HMP 2 relay is running yet. Normative rules: [HMP-2.md](../specification/HMP-2.md). Decision: [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md).
+**Status:** Implemented and tested end to end over HTTP (`tools/humanity-cli/test/node2.test.ts`); not audited. A test relay runs at `https://humanmemoryprotocol.org/v2` on the test network `humanity-preview-3` (since 2026-11-30); no relay serves the public network `humanity` yet. Normative rules: [HMP-2.md](../specification/HMP-2.md). Decision: [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md).
 
 One program, two modes, no permission needed:
 
@@ -98,11 +98,11 @@ Events a node withholds (retracted, filtered, its own policy) are exported as to
 
 ## 7. On Cloudflare
 
-The Worker in `apps/api` serves the same relay at `/v2` when `HMP2_NETWORK` is set (empty by default, so nothing changes until an operator decides). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`.
+The Worker in `apps/api` serves the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`.
 
 ## 8. What is not done
 
-- No public HMP 2 relay is running; the Cloudflare deployment still serves HMP 1 at `/v1`.
+- Only a test relay is running (`humanity-preview-3` at `https://humanmemoryprotocol.org/v2`, with the legal-only content check and the default policy); the same deployment still serves HMP 1 at `/v1`. Events on a test network may be discarded when the test ends.
 - The Docker image still starts HMP 1 nodes; HMP 2 runs with `humanity node start`.
 - Proof of storage for partial Guardians is limited to manifests and spot checks by peers; segment rarity is not yet used to choose segments automatically.
 - Not audited.
