@@ -1,0 +1,395 @@
+{
+  "description": "segment(id, bits) = first `bits` bits of SHA256(\"HMP:SEGMENT:2\" || 0x00 || id_bytes) as an unsigned integer; 0 when bits = 0.",
+  "cases": [
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 2,
+      "segment": 1
+    },
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 8,
+      "segment": 123
+    },
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 13,
+      "segment": 3949
+    },
+    {
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "bits": 16,
+      "segment": 31594
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 2,
+      "segment": 0
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 8,
+      "segment": 39
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 13,
+      "segment": 1252
+    },
+    {
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "bits": 16,
+      "segment": 10018
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 2,
+      "segment": 1
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 8,
+      "segment": 121
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 13,
+      "segment": 3895
+    },
+    {
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "bits": 16,
+      "segment": 31167
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 2,
+      "segment": 1
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 8,
+      "segment": 86
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 13,
+      "segment": 2765
+    },
+    {
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "bits": 16,
+      "segment": 22120
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 1,
+      "segment": 1
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 2,
+      "segment": 2
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 8,
+      "segment": 171
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 13,
+      "segment": 5495
+    },
+    {
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "bits": 16,
+      "segment": 43961
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 2,
+      "segment": 1
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 8,
+      "segment": 98
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 13,
+      "segment": 3158
+    },
+    {
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "bits": 16,
+      "segment": 25267
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 2,
+      "segment": 0
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 8,
+      "segment": 61
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 13,
+      "segment": 1954
+    },
+    {
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "bits": 16,
+      "segment": 15635
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 2,
+      "segment": 1
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 8,
+      "segment": 88
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 13,
+      "segment": 2837
+    },
+    {
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "bits": 16,
+      "segment": 22698
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 1,
+      "segment": 1
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 2,
+      "segment": 3
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 8,
+      "segment": 253
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 13,
+      "segment": 8119
+    },
+    {
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "bits": 16,
+      "segment": 64958
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 1,
+      "segment": 1
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 2,
+      "segment": 2
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 8,
+      "segment": 189
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 13,
+      "segment": 6070
+    },
+    {
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "bits": 16,
+      "segment": 48561
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 1,
+      "segment": 1
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 2,
+      "segment": 2
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 8,
+      "segment": 171
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 13,
+      "segment": 5474
+    },
+    {
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "bits": 16,
+      "segment": 43793
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 1,
+      "segment": 0
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 2,
+      "segment": 0
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 8,
+      "segment": 42
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 13,
+      "segment": 1349
+    },
+    {
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "bits": 16,
+      "segment": 10796
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 0,
+      "segment": 0
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 1,
+      "segment": 1
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 2,
+      "segment": 3
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 8,
+      "segment": 236
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 13,
+      "segment": 7578
+    },
+    {
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "bits": 16,
+      "segment": 60631
+    }
+  ]
+}

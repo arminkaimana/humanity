@@ -1,0 +1,1906 @@
+{
+  "description": "HMP 2 signed events (HMP-2.md Sections 3-4). For each valid case, verification succeeds, event_id = object_hash(\"HMP:EVENT:2\", event) equals `id`, and `canonical` is JCS(event). Every invalid case must be rejected; each breaks one rule and is otherwise signed correctly.",
+  "valid": [
+    {
+      "name": "anonymous memory",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "sT3aRH5R1Q6DWlYWpsybSX0ExITHjKdE_V1L_J23HLFiQeG7GIh-uLveQDglLJt-Kt4wEPaAbZ6UgdROsrCIBg"
+      },
+      "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+      "canonical": "{\"author\":\"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\"body\":{\"assisted_by\":null,\"authorship\":\"human\",\"category\":\"hopes_for_the_future\",\"content\":\"I hope you still know how to sit together and listen to each other.\",\"context_note\":null,\"display_name\":null,\"identity_type\":\"anonymous\",\"language\":\"en\",\"lineage\":null,\"origin\":null,\"recipient\":{\"type\":\"next_generation\",\"year\":null}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303000\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "pseudonymous memory to a future year with origin, context note, lineage and difficulty 12",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d303030303056cb",
+          "difficulty": 12,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": "Grandmother Ana",
+            "identity_type": "pseudonym",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": {
+              "country": "PT",
+              "region": "Alentejo"
+            },
+            "recipient": {
+              "type": "future_year",
+              "year": 2100
+            },
+            "category": "love_and_family",
+            "content": "When you read this, the cork oaks I planted will be old.\nTake care of them, and of each other.",
+            "context_note": "Written on my 80th birthday.",
+            "lineage": {
+              "scheme": "pbkdf2-sha256-v2",
+              "iterations": 600000,
+              "tag": "8577e5ebbdd44ab6cc57ab1cd3de5a0a48b9239e5d35577f413fe5b80a855007",
+              "public_label": "The Silva family"
+            }
+          }
+        },
+        "sig": "CetOsd_4TDRzusTA-HeneDxh1Izt_N2u6vqhuDAajWkEUlMrishbwMVuogp7Gk7eGw4I3kw_HbQnJXMpLeWJBA"
+      },
+      "id": "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+      "canonical": "{\"author\":\"XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg\",\"body\":{\"assisted_by\":null,\"authorship\":\"human\",\"category\":\"love_and_family\",\"content\":\"When you read this, the cork oaks I planted will be old.\\nTake care of them, and of each other.\",\"context_note\":\"Written on my 80th birthday.\",\"display_name\":\"Grandmother Ana\",\"identity_type\":\"pseudonym\",\"language\":\"en\",\"lineage\":{\"iterations\":600000,\"public_label\":\"The Silva family\",\"scheme\":\"pbkdf2-sha256-v2\",\"tag\":\"8577e5ebbdd44ab6cc57ab1cd3de5a0a48b9239e5d35577f413fe5b80a855007\"},\"origin\":{\"country\":\"PT\",\"region\":\"Alentejo\"},\"recipient\":{\"type\":\"future_year\",\"year\":2100}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":12,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d303030303056cb\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "transcribed memory in Russian with assisted_by",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303200",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "ru",
+            "display_name": "Иван",
+            "identity_type": "self_declared_name",
+            "authorship": "transcribed",
+            "assisted_by": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+            "origin": {
+              "country": null,
+              "region": "Сибирь"
+            },
+            "recipient": {
+              "type": "all_future_generations",
+              "year": null
+            },
+            "category": "life_lessons",
+            "content": "Берегите тех, кто рядом. Всё остальное можно построить заново.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "1q7263EGHVTRvp6B6Hx-QnnQhXvqAblFplFNue55VMvmSbWbAmLFRHuFgnJaaZ2-6E7QSdDInxMGS6Dxb47JBA"
+      },
+      "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+      "canonical": "{\"author\":\"Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I\",\"body\":{\"assisted_by\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"authorship\":\"transcribed\",\"category\":\"life_lessons\",\"content\":\"Берегите тех, кто рядом. Всё остальное можно построить заново.\",\"context_note\":null,\"display_name\":\"Иван\",\"identity_type\":\"self_declared_name\",\"language\":\"ru\",\"lineage\":null,\"origin\":{\"country\":null,\"region\":\"Сибирь\"},\"recipient\":{\"type\":\"all_future_generations\",\"year\":null}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303200\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "retraction",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "retraction",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303300",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "target": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+            "reason": "author_withdrawal",
+            "note": null
+          }
+        },
+        "sig": "sWZAcYVxwtmtQEaD9eO-IEikbyzgU-yh9wBp1C5yZfG4CilgSl83tZy2dvVsQzxrV2-vq12T62srO1QhqtdlCw"
+      },
+      "id": "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+      "canonical": "{\"author\":\"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\"body\":{\"note\":null,\"reason\":\"author_withdrawal\",\"target\":\"f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"retraction\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303300\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "routine key rotation",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303400",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+            "reason": "rotation",
+            "compromised_since": null,
+            "new_key_sig": "fC22zK1pwDmKSf9V5hR17lmAvFMMi7T82gYLG_R3h1q3ysfO96EJ3J-5sjlkaveGjbMrdJquTFMXLoEpUGLnDg"
+          }
+        },
+        "sig": "sOaNpSriVpETL9qcyJPOuygpwzd1akNQnQej4luz-S2JQc-25XVsD7QukrAZ2r33YRMAzyGrIsK8fhaaSdCUCA"
+      },
+      "id": "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+      "canonical": "{\"author\":\"bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4\",\"body\":{\"compromised_since\":null,\"new_key\":\"Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY\",\"new_key_sig\":\"fC22zK1pwDmKSf9V5hR17lmAvFMMi7T82gYLG_R3h1q3ysfO96EJ3J-5sjlkaveGjbMrdJquTFMXLoEpUGLnDg\",\"reason\":\"rotation\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"key_rotation\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303400\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "compromise key rotation",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303500",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk",
+            "reason": "compromise",
+            "compromised_since": "2026-11-29T00:00:00Z",
+            "new_key_sig": "JFQu2Om19mwXH34z68ycjGwZvX1UXheJdWCAOoPpx9662NyYift9bJST1L2wWKNyNRHniT3lw-Sz6B2JtZkGCg"
+          }
+        },
+        "sig": "Ztn9F8iqFXpsDIiEbyu9ckLBqsrcFZGIv1hdtU_NLiIn5vzSuyDVgIUMFwpcEVrrJAbdrlZ34WCM6-W_aCeeDg"
+      },
+      "id": "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+      "canonical": "{\"author\":\"U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw\",\"body\":{\"compromised_since\":\"2026-11-29T00:00:00Z\",\"new_key\":\"qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk\",\"new_key_sig\":\"JFQu2Om19mwXH34z68ycjGwZvX1UXheJdWCAOoPpx9662NyYift9bJST1L2wWKNyNRHniT3lw-Sz6B2JtZkGCg\",\"reason\":\"compromise\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"key_rotation\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303500\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "manifest of an empty set",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "manifest",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303600",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": null,
+            "scope": {
+              "kinds": [
+                "memory"
+              ],
+              "segment_bits": 0,
+              "segment": 0
+            },
+            "count": 0,
+            "merkle_root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "as_of": "2026-11-30T12:00:00Z"
+          }
+        },
+        "sig": "EldSYSRviAkNt9hFeqjGpYuVDFfVml85Y8X2frv1KX9KdPAW3K9WJ7zaCrJ_BWeMw5k2Korv5oHDpXvmpdEvCg"
+      },
+      "id": "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"as_of\":\"2026-11-30T12:00:00Z\",\"count\":0,\"label\":null,\"merkle_root\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"scope\":{\"kinds\":[\"memory\"],\"segment\":0,\"segment_bits\":0}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"manifest\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303600\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "manifest of a segment",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "manifest",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303700",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": "Relay copy",
+            "scope": {
+              "kinds": [
+                "memory",
+                "retraction"
+              ],
+              "segment_bits": 2,
+              "segment": 1
+            },
+            "count": 3,
+            "merkle_root": "2e25545163ce46f1b1a15a336dc9be8ef7e07f8f2b304affcdb3345a6240e871",
+            "as_of": "2026-11-30T12:00:00Z"
+          }
+        },
+        "sig": "0ezQ7tQs0eB0z47buxft6a5N0SuygHkr3_nwCBQSnZ-DvvxqyYl41sOFilbAlb571MlXAoIufuovMidwKKN3AA"
+      },
+      "id": "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"as_of\":\"2026-11-30T12:00:00Z\",\"count\":3,\"label\":\"Relay copy\",\"merkle_root\":\"2e25545163ce46f1b1a15a336dc9be8ef7e07f8f2b304affcdb3345a6240e871\",\"scope\":{\"kinds\":[\"memory\",\"retraction\"],\"segment\":1,\"segment_bits\":2}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"manifest\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303700\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "attestation",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "attestation",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303800",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "subject": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+            "claim": "verified"
+          }
+        },
+        "sig": "6tAWHBIvw5Kabm2NVNL1vLmePXs0apapB75-SSeHsCuEicou7tlq46tum7ut5WE-d6bAiGufKShPkxm9TtVRDQ"
+      },
+      "id": "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"claim\":\"verified\",\"subject\":\"f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"attestation\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303800\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "filter list",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "filter_list",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303900",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": "Relay policy list",
+            "policy": "Events this relay does not serve.\nOne line per reason code.",
+            "entries": [
+              {
+                "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+                "reason": "spam"
+              },
+              {
+                "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+                "reason": "author_request"
+              }
+            ],
+            "replaces": null
+          }
+        },
+        "sig": "HgejEnl0LtVMzDm9XYUZ85LNBcq-gaHJwOwoGOWIRfaDF-POmMOuNymplLW2bEzwqm99bu36-0c6VYarmDs6Aw"
+      },
+      "id": "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"entries\":[{\"id\":\"f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547\",\"reason\":\"spam\"},{\"id\":\"f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2\",\"reason\":\"author_request\"}],\"label\":\"Relay policy list\",\"policy\":\"Events this relay does not serve.\\nOne line per reason code.\",\"replaces\":null},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"filter_list\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030303900\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "peer hint on a test network with a local endpoint",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "peer_hint",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "guardian",
+              "relay"
+            ],
+            "endpoints": [
+              "http://localhost:8850",
+              "https://relay.example.org/hmp"
+            ],
+            "segments": {
+              "segment_bits": 4,
+              "segments": [
+                0,
+                3,
+                15
+              ]
+            },
+            "label": "Test relay",
+            "region": "Europe",
+            "status": "active"
+          }
+        },
+        "sig": "Adx6gUIFgwmE0Rv_-MTOi1QkAeGiHdd33xx8QEjkBC-Fkuu-Jyv5t2hxVOMsuQDe85Ryj-7PdPGVBh_41Wy_AQ"
+      },
+      "id": "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"endpoints\":[\"http://localhost:8850\",\"https://relay.example.org/hmp\"],\"label\":\"Test relay\",\"region\":\"Europe\",\"roles\":[\"guardian\",\"relay\"],\"segments\":{\"segment_bits\":4,\"segments\":[0,3,15]},\"status\":\"active\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"peer_hint\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030313000\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "peer hint on the public network",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity",
+          "kind": "peer_hint",
+          "author": "kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313100",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "witness"
+            ],
+            "endpoints": [
+              "https://witness.example.net"
+            ],
+            "segments": null,
+            "label": null,
+            "region": null,
+            "status": "active"
+          }
+        },
+        "sig": "c_HW6Ae6vnJjjxJlbm7UeCazsc7RO04Fo3dPU90Va_eWtn0VCyy34irfqnoZ2agRfpXKbVhdxXGhRMZ7ORW-DQ"
+      },
+      "id": "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+      "canonical": "{\"author\":\"kA8MfGozerEimqfiToKSYyMHgh-IbXDMi2O23-02vtg\",\"body\":{\"endpoints\":[\"https://witness.example.net\"],\"label\":null,\"region\":null,\"roles\":[\"witness\"],\"segments\":null,\"status\":\"active\"},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"peer_hint\",\"network\":\"humanity\",\"nonce\":\"76322d6e6f6e63652d30303030313100\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2}"
+    },
+    {
+      "name": "memory with prev",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313200",
+          "difficulty": 0,
+          "prev": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "A second memory from the same key, linked to the first.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "fN0TLihTaOLFb7i02sqcVXwWfTxm2AyCUNuhdxNSWImdZw8HObuWvry5kum_6gpSwCE1qAm0gNvuLPHH5sWYDw"
+      },
+      "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+      "canonical": "{\"author\":\"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\"body\":{\"assisted_by\":null,\"authorship\":\"human\",\"category\":\"hopes_for_the_future\",\"content\":\"A second memory from the same key, linked to the first.\",\"context_note\":null,\"display_name\":null,\"identity_type\":\"anonymous\",\"language\":\"en\",\"lineage\":null,\"origin\":null,\"recipient\":{\"type\":\"next_generation\",\"year\":null}},\"created_at\":\"2026-11-30T12:00:00Z\",\"difficulty\":0,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303030313200\",\"prev\":\"f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2\",\"protocol\":\"HMP\",\"version\":2}"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown field",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313300",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          },
+          "extra": 1
+        },
+        "sig": "BSe56wbLK47HTh73p19S6pU3laLf3YmQdTLuldCso-O3XLwYZVuDkCnGP2h6rCGn-iLbPT0sh6Yy_VoYTzX8Bg"
+      }
+    },
+    {
+      "name": "missing field",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313400",
+          "difficulty": 0,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "D6tFit_HHPfWqVNhRwBzzygUa8AHj-AwmKaZZCVjxwGgT7ww7GkuanMwWs4iyScrcAjhTV-sPSPWGGypK-gYAQ"
+      }
+    },
+    {
+      "name": "version 1",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 1,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313500",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "JPX0bqZ9DwbRatxdZaNWRm0o25V4u8fM7Y5aBMg-TZLxLqKe7xy7oAKeTEAxMZAhEtomgpz6EabC8nVS5jeNDQ"
+      }
+    },
+    {
+      "name": "protocol lower case",
+      "signed": {
+        "event": {
+          "protocol": "hmp",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313600",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "PhgLlGdjfurnOIpJ-PxQrR4UwIeRLR6vtG_mq46kqT58cbi7QroyBgBtRXACnQyN6-1kUWH8JIlRX5pUZiyBDw"
+      }
+    },
+    {
+      "name": "network with upper case",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "Humanity",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313700",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "TjbC7z222T7UPzPLSE-djmsxhvm0srEXuTCFWLvYHHWGeuLyETEBI9u0R7s_wF_RxlquvGBFipJZP5me8WT5CQ"
+      }
+    },
+    {
+      "name": "unknown kind",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "message",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313800",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "fEG7hJUeFsKrDfbFMRX_faXIlAK8RljgP7dRWCRdZgKD8AjsEFWIvgwIYbQgbjHrMVRzq5_jJ8cZ2sJXq2N6Ag"
+      }
+    },
+    {
+      "name": "author not a key",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "AAAA",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030313900",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "w0Qa8IQtZecaAfV9i1luXtZkXlwTplHM1PMFo8aKHEixUuEp4bK8Dv09vXU34isK7EI0Mea6_g81RpAxSSThBw"
+      }
+    },
+    {
+      "name": "impossible date",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-02-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "KmTQvI2lr-bMnU1zoyw0EL1CUWmvUzXmwVnGfbxv9Hsub383f5snEXq7thEkqJqqCT7KfoQhchupAJOvE9wRDA"
+      }
+    },
+    {
+      "name": "timestamp with fraction",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00.000Z",
+          "nonce": "76322d6e6f6e63652d30303030323100",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "RP08G6MPSBGwnGKq8pVJZZBiT8AZgHpNbKAMU-7152amtDH8L0KEDrhxaOLH5ZiZGU2ro8xed9CICweQZsUYBg"
+      }
+    },
+    {
+      "name": "nonce in upper case",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "A6322D6E6F6E63652D30303030323200",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "ETHpCMbaT2AnJSbSkAaNavVlRYo6n1ucFmlXvIZCkcK4iVczUOc8uG6a_W12C2tlyLSUeUqXaL0nDO5AOJUqAg"
+      }
+    },
+    {
+      "name": "difficulty above 64",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323300",
+          "difficulty": 65,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "LFgYYGctX6AjYnapEtvecqrbxPiB2UBdNNu54iskUCmXHbtJyi3Gw-ZBXVDM5C3bkC09tCd4iG8u9kec16mvDg"
+      }
+    },
+    {
+      "name": "difficulty not met",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323400",
+          "difficulty": 40,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "ovvkYXeS-s7gNL1VqBrBoL5C0GEcwvyWSnmX4qjSORl5PehXNT4XNeTNEjaxPbzBRz8KNtztfkubW7kmakH0BQ"
+      }
+    },
+    {
+      "name": "prev not an identifier",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323500",
+          "difficulty": 0,
+          "prev": "abc",
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "D-OiaEEGVJjjdlFAFsx__6WFAfFYuoDWmk3lovZpvVeW6HNVFIyiJHqi3gJIGxBnoO3SYnOHYdgZQNoJLLOlCw"
+      }
+    },
+    {
+      "name": "content too short",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323600",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "Too short.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "vR-UFt1rb9G6DJvs_53tC4rUHGArnc7-oNxG1R0gJso0kssxWayzj8HJiF_MstSL_j5J4kV2hhzWT3k-JtHyCg"
+      }
+    },
+    {
+      "name": "content not NFC",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323700",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "Café is where we met, every morning of our lives.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "NtrqWmaBdqVhTU7lvQ4Z1o0xS0BoJBavpCdHp9H-ZmpuvV89tZZt9rPxEEV0XYz35wZ2A6YTjwzAFBWT46NYBg"
+      }
+    },
+    {
+      "name": "content with a control character",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323800",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "Line one\u0007 and the rest of a long enough message.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "5oJSOh3hyVu8dq7BRCjA0N-TKo1t5ahf3aIdq78OFMG-e6WCZfslhyjhnUEpknymI6RhtPfjZscS_NiSdTwNDw"
+      }
+    },
+    {
+      "name": "content with surrounding whitespace",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030323900",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": " I hope you still know how to sit together. ",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "-2SNXDPpVV7CBpZKTRg5b7dtchkHt-jJRGtVfvxoFErFOdHKk3tjxVuecMBuHS4eHO1sAfWKZEGryLN4QhF3Aw"
+      }
+    },
+    {
+      "name": "anonymous memory with display name",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": "Someone",
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "DCUeAJsTpL1n2ae5s7dqtkZ2W2X0HYZ9ltMzQ50jAKQ5ewIJKpVsNiDlBTdp_1ryRVLGrt_aPApDcHvn1PZbCA"
+      }
+    },
+    {
+      "name": "pseudonym without display name",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333100",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "pseudonym",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "SBqgtB3QRIVP0Hdpf7ltbKUAStWi_zzdOryXBkSC_HGVv_H6C2X0kQAQUagRA82XHwxSEfTrwBulf159LIUPDQ"
+      }
+    },
+    {
+      "name": "future year not after creation",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333200",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "future_year",
+              "year": 2026
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "I1WZrhNxujpmX6SlZ4Yij2phMYEWu5wEPl5OY5Zk_E28MjkT7Kyk-KZGMzit24-k6QI758aoKYHAYolHVjXmDw"
+      }
+    },
+    {
+      "name": "year for next generation",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333300",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": 2100
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "SNKcq9wYJoy3oRTF0IS0s87YkNkilSxlrO6oxZznEdj8dO4eFHMfNe93Xr9_LSwMcsm-2zIRi5UFzcrxn1nDDw"
+      }
+    },
+    {
+      "name": "transcribed without assisted_by",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333400",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "transcribed",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "cpbD6h8kDp6yZxTuDnekkOgNQIAr3yOyt6TKwkbWuxDlDMUVlZpBc1DLTq6i5f-V6EcuQVnQGDv136HPPLGSCw"
+      }
+    },
+    {
+      "name": "empty origin object",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333500",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": {
+              "country": null,
+              "region": null
+            },
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "aFEuSuYrRWg-PyYNUnj5swbTi6mlerjxhnaeyWfHwxrcrA8DJnHPg_qz9ECJEbE7PkWcZKliAuNeO84WbsORAA"
+      }
+    },
+    {
+      "name": "lower-case country",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333600",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": {
+              "country": "pt",
+              "region": null
+            },
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "HesgojeX2jq9sfPPDtPtH9y1jUTk_c0_uMyNgIn_nzpGGJYvvAKlbLA6WXhwIiDk2SOFeOMzaQfF7M2olG3PCg"
+      }
+    },
+    {
+      "name": "unknown category",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333700",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "news",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "jvYqeyoC5ZDSEqHiwgjWWz1K5jigzL54KueGXJHPDgFAmRoam94h8SR9EKCOcyBfJNdvSbIahWwMelSLDwIHAQ"
+      }
+    },
+    {
+      "name": "bad language tag",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333800",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "english",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "fFctlaFP_kamWX2a7EppZwC7toV8Y3z-uWkS5QGzUmR864bKm0TjUWwxEbR-pWXPCJ9yV9LjQRUI8C2qTyhFBQ"
+      }
+    },
+    {
+      "name": "HMP 1 lineage scheme",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030333900",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": {
+              "scheme": "pbkdf2-sha256-v1",
+              "iterations": 600000,
+              "tag": "8577e5ebbdd44ab6cc57ab1cd3de5a0a48b9239e5d35577f413fe5b80a855007",
+              "public_label": null
+            }
+          }
+        },
+        "sig": "w6ypaNG98vgGxoMaoZqDXJZyAppLtVKxS5EuJpaqw1Z35YP9E7r0S-RQ760f1-S77xOMXRgzjM1HqoT6xRO1AQ"
+      }
+    },
+    {
+      "name": "unknown body field",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null,
+            "sealed": null
+          }
+        },
+        "sig": "3p768B_CHBat2496iuN2NWDHthXyWSPd9Xeo36VNfZ93TJ41HixTht2-IGnpx21inSBJPYNMCrxsJ3mea25lAQ"
+      }
+    },
+    {
+      "name": "retraction with unknown reason",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "retraction",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343100",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "target": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+            "reason": "regret",
+            "note": null
+          }
+        },
+        "sig": "cZ2jWM0t_GpiQPj6mkKv6-s4RsNo95G7NIzP2dubZtyC54UsiM7_zVHW0LzVpH8tjqQ7SzWvcP_l7YqolFTJCg"
+      }
+    },
+    {
+      "name": "rotation accepted by another key",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343200",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+            "reason": "rotation",
+            "compromised_since": null,
+            "new_key_sig": "BUrBK0D1e_SBYa0fmMbS5e8OWfwajY3kaIxV9sr1WYHGl0PL3bjT3bGC4O-uUF8bCh6qGZSIFQytgApx-TRaBw"
+          }
+        },
+        "sig": "5Ey4Imp626_Z1GYZykHIYZS-uvCebPBEit2Nu9zEyUhorXE1fKmZWE09Xxl1bE1fo1iCOhJ3kyxPvf3ySo4wBg"
+      }
+    },
+    {
+      "name": "rotation to the same key",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343300",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+            "reason": "rotation",
+            "compromised_since": null,
+            "new_key_sig": "ky94Yw02QFjTNWBxQWOzvk2BFdYob9iczpsPmnK6E_8Q4WgjYiVdFLy_XuMxLhwbwUo8RgMZowEUlHjWJdD1Dw"
+          }
+        },
+        "sig": "4b1ykHwJHHanL5DR04EhrfvgV-6jlCBqdTOeFWKmro6TiDeod5pfZaZaFNDkSatIq3tAdZv6C995d-RmwXo1AQ"
+      }
+    },
+    {
+      "name": "compromise without time",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343400",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+            "reason": "compromise",
+            "compromised_since": null,
+            "new_key_sig": "Z1isiEBEP8SdE7Xo-9UVfiQm9HO95J8lhH_0ANYeStCEDrq_2fxDRq1ItcZROtrUe0szYZct-XjVil1Sr9DeCg"
+          }
+        },
+        "sig": "eGDBXmmd0WFDWDjjVqtwXWudMf9uS2OIoKIteAbpKvr_abcHwNyZdGMTs3grAs1skrNcmfkbRuXlIjs2PHv9Ag"
+      }
+    },
+    {
+      "name": "routine rotation with compromise time",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "key_rotation",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343500",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "new_key": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+            "reason": "rotation",
+            "compromised_since": "2026-11-29T00:00:00Z",
+            "new_key_sig": "Z1isiEBEP8SdE7Xo-9UVfiQm9HO95J8lhH_0ANYeStCEDrq_2fxDRq1ItcZROtrUe0szYZct-XjVil1Sr9DeCg"
+          }
+        },
+        "sig": "seHaj_N5jNdawcg6cv9zr46BwU_rrRPStt3DvvPmvHImzEII2j9BKJ5y68za0j88wYPqXxdbCM2wxFl08fw2Cw"
+      }
+    },
+    {
+      "name": "empty manifest with a non-empty root",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "manifest",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343600",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": null,
+            "scope": {
+              "kinds": [
+                "memory"
+              ],
+              "segment_bits": 0,
+              "segment": 0
+            },
+            "count": 0,
+            "merkle_root": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+            "as_of": "2026-11-30T12:00:00Z"
+          }
+        },
+        "sig": "FHFVW6ScCSr77iLKJye823TIhYBRw1U_TQSe-BIptozG0W-1nMaYhEmjUwQiI1iUK_j35He_1jGyL9zWiyX1CQ"
+      }
+    },
+    {
+      "name": "manifest kinds not sorted",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "manifest",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343700",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": null,
+            "scope": {
+              "kinds": [
+                "retraction",
+                "memory"
+              ],
+              "segment_bits": 0,
+              "segment": 0
+            },
+            "count": 0,
+            "merkle_root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "as_of": "2026-11-30T12:00:00Z"
+          }
+        },
+        "sig": "MGxem84m0JvBas8rbaawGV0oklPOx7hRGR740s3QGKuHtEdw9z9lCNh7q22vEZnf7EDxsSoZ7CcM-IeEYvZpAg"
+      }
+    },
+    {
+      "name": "manifest segment out of range",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "manifest",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343800",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": null,
+            "scope": {
+              "kinds": [
+                "memory"
+              ],
+              "segment_bits": 2,
+              "segment": 4
+            },
+            "count": 0,
+            "merkle_root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "as_of": "2026-11-30T12:00:00Z"
+          }
+        },
+        "sig": "VMjjVEtxfwIFgKWEsf4QarTBtf8BFRDkP-JbYL9yZmFt8IWZgBel9Ev-6O0s40N7UYL0iSMVinETIvgxl5aBBw"
+      }
+    },
+    {
+      "name": "attestation with unknown claim",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "attestation",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030343900",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "subject": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+            "claim": "approved"
+          }
+        },
+        "sig": "QZiJ7eZxLrditn7ucPDzjgFipFWMYyH0t8KcBkioX13rF5h2Xrv1MiOWX7ShCguyZ3fcR69abMT3wQjtw6iGAQ"
+      }
+    },
+    {
+      "name": "filter list entries not sorted",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "filter_list",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": "List",
+            "policy": "Policy.",
+            "entries": [
+              {
+                "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2",
+                "reason": "spam"
+              },
+              {
+                "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+                "reason": "spam"
+              }
+            ],
+            "replaces": null
+          }
+        },
+        "sig": "_0A1fv2e0z0TyQ9fDDkKmNJ0qKKG6wqARjZDeC88EN9zgmFUcEcOEPhyLkGK-dR-YwvJKgSlQtSVC8vsm2DYBA"
+      }
+    },
+    {
+      "name": "filter list duplicate entry",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "filter_list",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353100",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "label": "List",
+            "policy": "Policy.",
+            "entries": [
+              {
+                "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+                "reason": "spam"
+              },
+              {
+                "id": "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+                "reason": "other"
+              }
+            ],
+            "replaces": null
+          }
+        },
+        "sig": "Z_9JdoYL97ufeNLAZP726HDtnKU6lzx-O3eijLUnS0BR2WdiFHFBh-JsJcxIojMahYKiatuqeH9-ylJQwlO4CQ"
+      }
+    },
+    {
+      "name": "local endpoint on the public network",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity",
+          "kind": "peer_hint",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353200",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "relay"
+            ],
+            "endpoints": [
+              "http://localhost:8850"
+            ],
+            "segments": null,
+            "label": null,
+            "region": null,
+            "status": "active"
+          }
+        },
+        "sig": "p1I1JG-zdJ1OzbkdnotsSZbAsodcKWP82IJteSMzESMoiBJTBJyMHffDpe_T8Wa4DYM591dDi5fWssbRfCifCQ"
+      }
+    },
+    {
+      "name": "endpoint with a query",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "peer_hint",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353300",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "relay"
+            ],
+            "endpoints": [
+              "https://relay.example.org/?a=1"
+            ],
+            "segments": null,
+            "label": null,
+            "region": null,
+            "status": "active"
+          }
+        },
+        "sig": "fcElSTjn1ZX0trzvpcmPn8fISFUge1KgqIfXhiOqb4ZM-ZAEfeHvUsr2vDzhZPYbk6upzDc6-56HcyPduGvqBA"
+      }
+    },
+    {
+      "name": "peer roles not sorted",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "peer_hint",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353400",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "relay",
+              "guardian"
+            ],
+            "endpoints": [
+              "https://relay.example.org"
+            ],
+            "segments": null,
+            "label": null,
+            "region": null,
+            "status": "active"
+          }
+        },
+        "sig": "QAa4QCbIJGDJdVzJKaChKHTPzCm26-dTzvp2AnYDpWdsN4dBCs8qD8qGps0IGzy8nJ8qe0xh5M-kuwNHiS6rDg"
+      }
+    },
+    {
+      "name": "peer segments out of range",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "peer_hint",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030353500",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "roles": [
+              "relay"
+            ],
+            "endpoints": [
+              "https://relay.example.org"
+            ],
+            "segments": {
+              "segment_bits": 1,
+              "segments": [
+                2
+              ]
+            },
+            "label": null,
+            "region": null,
+            "status": "active"
+          }
+        },
+        "sig": "Mtq3QkKxfOBsj86Z-c5UIxjSYg4VKGVjHujF4tKfL77zQMkgBIMJpiYrA-iSrGSRIdL7mOKNAd9YfcbxqYk_Cg"
+      }
+    },
+    {
+      "name": "signature by another key",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "vMC7uWA61IsBuvSXDBUjFTpSJxunweWzbftay4UjTg8jlA9qFFBtOCMhbZ0sJCKBvALxzOwOVhKJpIDm-y3tDg"
+      }
+    },
+    {
+      "name": "signature with the HMP 1 author separator",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "7J50acD5FgZ83d5lBEV18F3atiMNTLMhNwOWj4mHyf3sYrPDwYO78zMFtpq8TTrkx3pMNx1hpM_S6EZV_XM0Dg"
+      }
+    },
+    {
+      "name": "extra envelope field",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:00Z",
+          "nonce": "76322d6e6f6e63652d30303030303000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "sT3aRH5R1Q6DWlYWpsybSX0ExITHjKdE_V1L_J23HLFiQeG7GIh-uLveQDglLJt-Kt4wEPaAbZ6UgdROsrCIBg",
+        "id": "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2"
+      }
+    },
+    {
+      "name": "event altered after signing",
+      "signed": {
+        "event": {
+          "protocol": "HMP",
+          "version": 2,
+          "network": "humanity-test",
+          "kind": "memory",
+          "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+          "created_at": "2026-11-30T12:00:01Z",
+          "nonce": "76322d6e6f6e63652d30303030303000",
+          "difficulty": 0,
+          "prev": null,
+          "body": {
+            "language": "en",
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human",
+            "assisted_by": null,
+            "origin": null,
+            "recipient": {
+              "type": "next_generation",
+              "year": null
+            },
+            "category": "hopes_for_the_future",
+            "content": "I hope you still know how to sit together and listen to each other.",
+            "context_note": null,
+            "lineage": null
+          }
+        },
+        "sig": "sT3aRH5R1Q6DWlYWpsybSX0ExITHjKdE_V1L_J23HLFiQeG7GIh-uLveQDglLJt-Kt4wEPaAbZ6UgdROsrCIBg"
+      }
+    }
+  ]
+}

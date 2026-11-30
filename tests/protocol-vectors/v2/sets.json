@@ -1,0 +1,271 @@
+{
+  "description": "Merkle root of a set: RFC 9162 over identifiers in ascending byte order. Invalid lists are not sorted, contain duplicates or are not lowercase hex.",
+  "cases": [
+    {
+      "ids": [],
+      "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "proofs": []
+    },
+    {
+      "ids": [
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119"
+      ],
+      "root": "16eb7b090c4d50448208f592e67f988abfa99eebad728f6c6eb0e0eb3422fd2b",
+      "proofs": [
+        {
+          "leaf_index": 0,
+          "tree_size": 1,
+          "path": []
+        }
+      ]
+    },
+    {
+      "ids": [
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+        "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca"
+      ],
+      "root": "0672757dc30cf21e79048048e7c4b38e8a259fe782ae4e0af3e314607ba04d02",
+      "proofs": [
+        {
+          "leaf_index": 0,
+          "tree_size": 2,
+          "path": [
+            "cd927c619890854eb335409451a6ed2690702b1365d8269477aeced9c9fff39f"
+          ]
+        },
+        {
+          "leaf_index": 1,
+          "tree_size": 2,
+          "path": [
+            "16eb7b090c4d50448208f592e67f988abfa99eebad728f6c6eb0e0eb3422fd2b"
+          ]
+        }
+      ]
+    },
+    {
+      "ids": [
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+        "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+        "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+        "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+        "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133"
+      ],
+      "root": "64037cac1be8b12cc9d0714d4b0068b82b67e51124a158580ec84b2b4500773f",
+      "proofs": [
+        {
+          "leaf_index": 0,
+          "tree_size": 5,
+          "path": [
+            "cd927c619890854eb335409451a6ed2690702b1365d8269477aeced9c9fff39f",
+            "140cda2e9262c0a3a63d1e56adffd55bd9a4b78606fa29bd7cf6e0b3a48e1210",
+            "4a0749ec116c46b5efecede7bd3ee7d68affa83fe6aea7ba219fca943d6a449b"
+          ]
+        },
+        {
+          "leaf_index": 1,
+          "tree_size": 5,
+          "path": [
+            "16eb7b090c4d50448208f592e67f988abfa99eebad728f6c6eb0e0eb3422fd2b",
+            "140cda2e9262c0a3a63d1e56adffd55bd9a4b78606fa29bd7cf6e0b3a48e1210",
+            "4a0749ec116c46b5efecede7bd3ee7d68affa83fe6aea7ba219fca943d6a449b"
+          ]
+        },
+        {
+          "leaf_index": 2,
+          "tree_size": 5,
+          "path": [
+            "d470b688846da6b6dddba18c799607ef275cfe1b48fc52d90db70135ed821d61",
+            "0672757dc30cf21e79048048e7c4b38e8a259fe782ae4e0af3e314607ba04d02",
+            "4a0749ec116c46b5efecede7bd3ee7d68affa83fe6aea7ba219fca943d6a449b"
+          ]
+        },
+        {
+          "leaf_index": 3,
+          "tree_size": 5,
+          "path": [
+            "08c979f072e17ae67f1c6f853069d80cd8567e64a5e06fce4f65b7ab1f82d6f6",
+            "0672757dc30cf21e79048048e7c4b38e8a259fe782ae4e0af3e314607ba04d02",
+            "4a0749ec116c46b5efecede7bd3ee7d68affa83fe6aea7ba219fca943d6a449b"
+          ]
+        },
+        {
+          "leaf_index": 4,
+          "tree_size": 5,
+          "path": [
+            "3f5b82e6c8992f32abfe1827b4a626b0275f84e300f09d06bb3ab6cfdfa3479b"
+          ]
+        }
+      ]
+    },
+    {
+      "ids": [
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+        "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+        "15983a29aa810f609cb216030e5c8a5486e4124b7aa681886831cec864583206",
+        "4e05ef2a3af7fec9c243a4eb9f71407a58392ccbc1122f22683aaadaddea556a",
+        "62a18d05922a1a42ed4b63e83515eaf1f3699c2e3f9e5b353eb1295396986133",
+        "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
+        "7df04f476e7eed7d0d8f865b4bb2997639da9fa2d55e2005ae5e492db7d7bc25",
+        "896ca335b187677ee55532185ead4ee33540334a1345b821212d26613304dfbb",
+        "8be5a509303849c89049debabbef04f740fe4de55196815ce1f7a19c04c1bf90",
+        "9367869cb465dad288c6c5c7a958d2a865bf798c4abea07c79c65d519cb1b813",
+        "a878ae45c01edac7f6c5437fffe6dfe14a6871449695b99e72b444fed45c9010",
+        "f43201477fa073bb84672ec106795bd9467e5fdb470ec1c988119753e3e72547",
+        "f79d46b2b85e546bbd5f31cd6b5844a5de6d52b00532314acffccafb3bbf85f2"
+      ],
+      "root": "ed9fde78e5e279584af1cf4c4d19b1d8a6b85fd0d2db5408958651198aef21db",
+      "proofs": [
+        {
+          "leaf_index": 0,
+          "tree_size": 13,
+          "path": [
+            "cd927c619890854eb335409451a6ed2690702b1365d8269477aeced9c9fff39f",
+            "140cda2e9262c0a3a63d1e56adffd55bd9a4b78606fa29bd7cf6e0b3a48e1210",
+            "025fdb8e240f19034b85816fcaec5c35d3eede0b2ab2cf0441ccd821a7a0dd9e",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 1,
+          "tree_size": 13,
+          "path": [
+            "16eb7b090c4d50448208f592e67f988abfa99eebad728f6c6eb0e0eb3422fd2b",
+            "140cda2e9262c0a3a63d1e56adffd55bd9a4b78606fa29bd7cf6e0b3a48e1210",
+            "025fdb8e240f19034b85816fcaec5c35d3eede0b2ab2cf0441ccd821a7a0dd9e",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 2,
+          "tree_size": 13,
+          "path": [
+            "d470b688846da6b6dddba18c799607ef275cfe1b48fc52d90db70135ed821d61",
+            "0672757dc30cf21e79048048e7c4b38e8a259fe782ae4e0af3e314607ba04d02",
+            "025fdb8e240f19034b85816fcaec5c35d3eede0b2ab2cf0441ccd821a7a0dd9e",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 3,
+          "tree_size": 13,
+          "path": [
+            "08c979f072e17ae67f1c6f853069d80cd8567e64a5e06fce4f65b7ab1f82d6f6",
+            "0672757dc30cf21e79048048e7c4b38e8a259fe782ae4e0af3e314607ba04d02",
+            "025fdb8e240f19034b85816fcaec5c35d3eede0b2ab2cf0441ccd821a7a0dd9e",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 4,
+          "tree_size": 13,
+          "path": [
+            "4593eeaa89643a5c11c9a8d319b478203ac88e54638d4b0c7def060869dab285",
+            "bcee71e07d607b7da07f28acd08f5852386f7016ac21eaf793378c6941c08b73",
+            "3f5b82e6c8992f32abfe1827b4a626b0275f84e300f09d06bb3ab6cfdfa3479b",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 5,
+          "tree_size": 13,
+          "path": [
+            "4a0749ec116c46b5efecede7bd3ee7d68affa83fe6aea7ba219fca943d6a449b",
+            "bcee71e07d607b7da07f28acd08f5852386f7016ac21eaf793378c6941c08b73",
+            "3f5b82e6c8992f32abfe1827b4a626b0275f84e300f09d06bb3ab6cfdfa3479b",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 6,
+          "tree_size": 13,
+          "path": [
+            "f095c11dfaa0d879d74ac9706d1a2889cb56af900dbc4c7f93907081ef92122e",
+            "94ca515d268b57c4e7dbb9eccb8e5ad6177b540c5d35a84e9339968b8f5cc1b3",
+            "3f5b82e6c8992f32abfe1827b4a626b0275f84e300f09d06bb3ab6cfdfa3479b",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 7,
+          "tree_size": 13,
+          "path": [
+            "d7e9891a2a65947e43d71db19899f6fd39714a3285048ca39d98694db547ecea",
+            "94ca515d268b57c4e7dbb9eccb8e5ad6177b540c5d35a84e9339968b8f5cc1b3",
+            "3f5b82e6c8992f32abfe1827b4a626b0275f84e300f09d06bb3ab6cfdfa3479b",
+            "ef2f658773d55a5ca8f340ddc8370c20a039f81836f4ef0fc657ed7ff3725a34"
+          ]
+        },
+        {
+          "leaf_index": 8,
+          "tree_size": 13,
+          "path": [
+            "c39c65cce6c9a02dbe3060d33a12bb70ffe2d754d44227c5e1d2e14952b6f5fc",
+            "a9fead933190c9eb5513ec237eea0a9aef5bb59a4d7b66bc208e1f9a2e1625dc",
+            "d1fa9145a3ea5996cc19f5bdb4aed2477eaef0019851d377941ce7fde6be8869",
+            "63dfba2fb914f9259e21cba81858b64fd5910bc67057bbb11cf6a8d788b748e9"
+          ]
+        },
+        {
+          "leaf_index": 9,
+          "tree_size": 13,
+          "path": [
+            "ffa1af9b24643027b83685d21c0ea2767eddce334a9d520391c5f5db19c79229",
+            "a9fead933190c9eb5513ec237eea0a9aef5bb59a4d7b66bc208e1f9a2e1625dc",
+            "d1fa9145a3ea5996cc19f5bdb4aed2477eaef0019851d377941ce7fde6be8869",
+            "63dfba2fb914f9259e21cba81858b64fd5910bc67057bbb11cf6a8d788b748e9"
+          ]
+        },
+        {
+          "leaf_index": 10,
+          "tree_size": 13,
+          "path": [
+            "a03a107d0b427a67a5a18cf862e00c697cbcce9d7a8c7da993dd880c53694f48",
+            "d39fe3689f2db7b0048b53bc56df749cf71fb28256787518e1a53e7c13191fd8",
+            "d1fa9145a3ea5996cc19f5bdb4aed2477eaef0019851d377941ce7fde6be8869",
+            "63dfba2fb914f9259e21cba81858b64fd5910bc67057bbb11cf6a8d788b748e9"
+          ]
+        },
+        {
+          "leaf_index": 11,
+          "tree_size": 13,
+          "path": [
+            "3fb7d3635c0cc9e92df4acc7d7b0426d2b28f0e16d98086bd8013160a0000db3",
+            "d39fe3689f2db7b0048b53bc56df749cf71fb28256787518e1a53e7c13191fd8",
+            "d1fa9145a3ea5996cc19f5bdb4aed2477eaef0019851d377941ce7fde6be8869",
+            "63dfba2fb914f9259e21cba81858b64fd5910bc67057bbb11cf6a8d788b748e9"
+          ]
+        },
+        {
+          "leaf_index": 12,
+          "tree_size": 13,
+          "path": [
+            "ab7e5939f2c718f63f78aa74f8892f1b5ef6cd8b9162d681bbf485b9f9e3a0a3",
+            "63dfba2fb914f9259e21cba81858b64fd5910bc67057bbb11cf6a8d788b748e9"
+          ]
+        }
+      ]
+    }
+  ],
+  "invalid_lists": [
+    {
+      "ids": [
+        "04cd2f562d18f997854edb16805c7cf8d817a4dd1000b91690c062473ce32eca",
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119"
+      ],
+      "reason": "not sorted"
+    },
+    {
+      "ids": [
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119",
+        "00069652cd59af89e0b7ea68c8592d0abab530d84a57c973a6f7057c0a1db119"
+      ],
+      "reason": "duplicate"
+    },
+    {
+      "ids": [
+        "00069652CD59AF89E0B7EA68C8592D0ABAB530D84A57C973A6F7057C0A1DB119"
+      ],
+      "reason": "upper case"
+    }
+  ]
+}

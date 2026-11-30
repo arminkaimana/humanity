@@ -19,6 +19,8 @@ TypeScript code in `packages/protocol`.
 | `humanity_verify.py` | The whole verifier, in one file, with comments throughout. |
 | `bip39-english.txt` | The 2048-word BIP-39 English word list. Only used to decode 12-word family keys. |
 | `test_humanity_verify.py` | Automated tests. |
+| `hmp2_verify.py` | Verifier for HMP version 2 (`docs/specification/HMP-2.md`): signed events, sets, timestamp commitments and archives. Uses the shared building blocks of `humanity_verify.py`. |
+| `test_hmp2_verify.py` | Automated tests for the HMP 2 verifier. |
 | `README.md` | This document. |
 
 ## How to run it
@@ -30,6 +32,11 @@ Python's own standard library are run.
 ```
 # Check that this program reproduces every published test vector.
 python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors
+
+# HMP version 2: vectors, one signed event, an archive directory.
+python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
+python3 -I verifiers/python/hmp2_verify.py event event.json --network humanity
+python3 -I verifiers/python/hmp2_verify.py archive tests/protocol-vectors/v2/archive
 
 # Verify a whole archive. Give the genesis hash you obtained independently.
 python3 -I verifiers/python/humanity_verify.py archive tests/protocol-vectors/archive \

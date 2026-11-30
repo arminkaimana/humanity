@@ -39,7 +39,20 @@ export const SEP = {
   ENROLLMENT: "HMP:ENROLLMENT:1",
 } as const;
 
-export type DomainSeparator = (typeof SEP)[keyof typeof SEP];
+/**
+ * HMP version 2 domain separators (docs/specification/HMP-2.md Section 1.2).
+ * HMP 2 also uses SEP.KEY_ID unchanged. Every other HMP 1 separator is retired for HMP 2 objects.
+ */
+export const SEP_V2 = {
+  EVENT: "HMP:EVENT:2",
+  EVENT_SIG: "HMP:EVENT_SIG:2",
+  KEY_LINK: "HMP:KEY_LINK:2",
+  SEGMENT: "HMP:SEGMENT:2",
+  TIMESTAMP: "HMP:TIMESTAMP:2",
+  LINEAGE: "HMP:LINEAGE:2",
+} as const;
+
+export type DomainSeparator = (typeof SEP)[keyof typeof SEP] | (typeof SEP_V2)[keyof typeof SEP_V2];
 
 /** Message limits (Specification Section 5.4). */
 export const MESSAGE_LIMITS = {

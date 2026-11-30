@@ -2,7 +2,7 @@
  * Genesis manifest, governance epochs and transitions (Specification Sections 8.9, 13, 37.2).
  */
 
-import { PROTOCOL, PROTOCOL_VERSION, SEP } from "./constants.js";
+import { PROTOCOL, PROTOCOL_VERSION, SEP, type DomainSeparator } from "./constants.js";
 import { fromHex, isSha256Hex } from "./encoding.js";
 import { objectHash } from "./hash.js";
 import { isPublicKey, keyIdOf, signDomain, verifyDomain } from "./keys.js";
@@ -144,7 +144,7 @@ export function acceptTransition(secretKey: string, publicKey: string, t: Govern
 export function countValidSignatures(
   signatures: readonly KeySignature[],
   authorizedKeys: readonly string[],
-  separator: (typeof SEP)[keyof typeof SEP],
+  separator: DomainSeparator,
   data: Uint8Array,
 ): number {
   const byId = new Map(authorizedKeys.map((k) => [keyIdOf(k), k]));

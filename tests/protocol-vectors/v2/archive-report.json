@@ -1,0 +1,181 @@
+{
+  "description": "Expected report of verifying the `archive` directory. The `tampered` cases modify one file of the archive (path -> new UTF-8 content, or null to delete) and list the expected errors.",
+  "report": {
+    "ok": true,
+    "network": "humanity-test",
+    "counts": {
+      "events": 16,
+      "tombstones": 1,
+      "manifests": 1,
+      "timestamps": 1
+    },
+    "errors": [],
+    "incomplete_manifests": [
+      {
+        "manifest": "ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9",
+        "missing": 1
+      }
+    ],
+    "timestamps_without_ots": [
+      "9d4981581c9a3bb122c052acd6b71e6e86f4a777d72207d23ee3e5eeae20178f"
+    ],
+    "ignored_paths": [
+      "README.txt"
+    ],
+    "interpretation": {
+      "forks": [],
+      "rotation_conflicts": [
+        {
+          "key": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+          "new_keys": [
+            "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+            "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk"
+          ]
+        }
+      ],
+      "retractions": [
+        {
+          "id": "48a27b4b4b6c3d2c7c402f0e04b31e9ed378abd0a00d8f3b1ee0553a66a01451",
+          "target": "7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18",
+          "status": "target_unknown"
+        },
+        {
+          "id": "4948610582ee05e81aabdf2a55660c651112a68a703b70b1fcd2c96bb25d5578",
+          "target": "abababababababababababababababababababababababababababababababab",
+          "status": "target_unknown"
+        },
+        {
+          "id": "849d1dcaa58e6fe9b26dca85d4c9e30969a66bdafedc5d407a739d7d941b182b",
+          "target": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+          "status": "not_author"
+        },
+        {
+          "id": "d95ff15b764d99b4f3f598767e651714ee36fd0eb5a1ec21e7aeda64c94b184a",
+          "target": "4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d",
+          "status": "not_author"
+        }
+      ],
+      "invalid_prev": [
+        {
+          "id": "6dee0552b614995d147c0a70d09a9fd773c019fb07cbeb9146feaa6ba7a267f5",
+          "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1"
+        }
+      ],
+      "after_compromise": [
+        {
+          "id": "d58b86dc85ed5570992fb4c0c60a0d6301aa27965c71801fc2f1d8ea8e118f52",
+          "key": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw"
+        }
+      ]
+    }
+  },
+  "tampered": [
+    {
+      "name": "event file re-encoded with whitespace",
+      "path": "events/3e/3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1.json",
+      "content": "{\n \"event\": {\n  \"protocol\": \"HMP\",\n  \"version\": 2,\n  \"network\": \"humanity-test\",\n  \"kind\": \"memory\",\n  \"author\": \"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\n  \"created_at\": \"2026-11-01T00:00:00Z\",\n  \"nonce\": \"76322d6e6f6e63652d30303130303000\",\n  \"difficulty\": 0,\n  \"prev\": null,\n  \"body\": {\n   \"language\": \"en\",\n   \"display_name\": null,\n   \"identity_type\": \"anonymous\",\n   \"authorship\": \"human\",\n   \"assisted_by\": null,\n   \"origin\": null,\n   \"recipient\": {\n    \"type\": \"next_generation\",\n    \"year\": null\n   },\n   \"category\": \"hopes_for_the_future\",\n   \"content\": \"First memory in the interpretation scenario.\",\n   \"context_note\": null,\n   \"lineage\": null\n  }\n },\n \"sig\": \"SywchKNJ2BN-uUxg0cNfOYx4JaW9gxU_v4rmV9QEkxhRuuIIv_XC8sl3gLbNefsT1v_hY9lkHoIruXZXwFtbDw\"\n}",
+      "errors": [
+        {
+          "path": "events/3e/3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1.json",
+          "code": "not_canonical"
+        }
+      ]
+    },
+    {
+      "name": "event stored under another identifier",
+      "path": "events/3e/3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1.json",
+      "content": null,
+      "add": {
+        "path": "events/c9/c9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d75098440.json",
+        "content": "{\"event\":{\"author\":\"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\"body\":{\"assisted_by\":null,\"authorship\":\"human\",\"category\":\"hopes_for_the_future\",\"content\":\"A third memory that also follows the first: a fork.\",\"context_note\":null,\"display_name\":null,\"identity_type\":\"anonymous\",\"language\":\"en\",\"lineage\":null,\"origin\":null,\"recipient\":{\"type\":\"next_generation\",\"year\":null}},\"created_at\":\"2026-11-03T00:00:00Z\",\"difficulty\":0,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303130303200\",\"prev\":\"3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1\",\"protocol\":\"HMP\",\"version\":2},\"sig\":\"QDrxGYrv2bBcfmadTedOlyE41qiNKN70yz060vvKMPf4RZUT7WV1J1c2mfMAicMOE84YlaZvvTAT59Hy6gB6AA\"}"
+      },
+      "errors": [
+        {
+          "path": "events/c9/c9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d75098440.json",
+          "code": "id_mismatch"
+        }
+      ]
+    },
+    {
+      "name": "manifest list with a removed line",
+      "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+      "content": "4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d\n6dee0552b614995d147c0a70d09a9fd773c019fb07cbeb9146feaa6ba7a267f5\n7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18\n99429514bea58dc08f9ab200e75c4a08172ecf0cfa84f81ab259936d48d11b53\nc9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d7509844f\ncdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\nd1c950779708a52d650b489e3d80c80c87a42d8757abf8d690df002404c0cdb1\nd58b86dc85ed5570992fb4c0c60a0d6301aa27965c71801fc2f1d8ea8e118f52\n",
+      "errors": [
+        {
+          "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+          "code": "manifest_count_mismatch"
+        },
+        {
+          "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+          "code": "manifest_root_mismatch"
+        }
+      ]
+    },
+    {
+      "name": "manifest list unsorted",
+      "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+      "content": "d58b86dc85ed5570992fb4c0c60a0d6301aa27965c71801fc2f1d8ea8e118f52\nd1c950779708a52d650b489e3d80c80c87a42d8757abf8d690df002404c0cdb1\ncdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\nc9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d7509844f\n99429514bea58dc08f9ab200e75c4a08172ecf0cfa84f81ab259936d48d11b53\n7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18\n6dee0552b614995d147c0a70d09a9fd773c019fb07cbeb9146feaa6ba7a267f5\n4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d\n3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1\n",
+      "errors": [
+        {
+          "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+          "code": "manifest_unsorted"
+        }
+      ]
+    },
+    {
+      "name": "manifest event missing",
+      "path": "events/ea/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.json",
+      "content": null,
+      "errors": [
+        {
+          "path": "manifests/ea88d797d35f570c8bf5cdbd01bcdfc6bab380505177c1e6fb67af9fa4d07ef9.ids",
+          "code": "manifest_missing"
+        }
+      ]
+    },
+    {
+      "name": "event signature altered",
+      "path": "events/3e/3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1.json",
+      "content": "{\"event\":{\"author\":\"NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE\",\"body\":{\"assisted_by\":null,\"authorship\":\"human\",\"category\":\"hopes_for_the_future\",\"content\":\"First memory in the interpretation scenario.\",\"context_note\":null,\"display_name\":null,\"identity_type\":\"anonymous\",\"language\":\"en\",\"lineage\":null,\"origin\":null,\"recipient\":{\"type\":\"next_generation\",\"year\":null}},\"created_at\":\"2026-11-01T00:00:00Z\",\"difficulty\":0,\"kind\":\"memory\",\"network\":\"humanity-test\",\"nonce\":\"76322d6e6f6e63652d30303130303000\",\"prev\":null,\"protocol\":\"HMP\",\"version\":2},\"sig\":\"QDrxGYrv2bBcfmadTedOlyE41qiNKN70yz060vvKMPf4RZUT7WV1J1c2mfMAicMOE84YlaZvvTAT59Hy6gB6AA\"}",
+      "errors": [
+        {
+          "path": "events/3e/3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1.json",
+          "code": "signature"
+        }
+      ]
+    },
+    {
+      "name": "archive info missing",
+      "path": "hmp-archive.json",
+      "content": null,
+      "errors": [
+        {
+          "path": "hmp-archive.json",
+          "code": "archive_info_missing"
+        }
+      ]
+    },
+    {
+      "name": "timestamp list altered",
+      "path": "timestamps/9d4981581c9a3bb122c052acd6b71e6e86f4a777d72207d23ee3e5eeae20178f.ids",
+      "content": "4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d\n6dee0552b614995d147c0a70d09a9fd773c019fb07cbeb9146feaa6ba7a267f5\n7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18\n99429514bea58dc08f9ab200e75c4a08172ecf0cfa84f81ab259936d48d11b53\nc9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d7509844f\nd1c950779708a52d650b489e3d80c80c87a42d8757abf8d690df002404c0cdb1\nd58b86dc85ed5570992fb4c0c60a0d6301aa27965c71801fc2f1d8ea8e118f52\n",
+      "errors": [
+        {
+          "path": "timestamps/9d4981581c9a3bb122c052acd6b71e6e86f4a777d72207d23ee3e5eeae20178f.ids",
+          "code": "timestamp_inclusion"
+        }
+      ]
+    },
+    {
+      "name": "tombstone with unknown reason",
+      "path": "tombstones/7c/7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18.json",
+      "content": "{\"by\":null,\"id\":\"7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18\",\"reason\":\"deleted\"}",
+      "errors": [
+        {
+          "path": "tombstones/7c/7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18.json",
+          "code": "tombstone_invalid"
+        }
+      ]
+    }
+  ]
+}

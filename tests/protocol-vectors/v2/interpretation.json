@@ -1,0 +1,466 @@
+{
+  "description": "Readers' interpretation of related events (HMP-2.md Sections 3.5, 4.2, 4.3). `expected` is the result for the full set of `events`.",
+  "events": [
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+        "created_at": "2026-11-01T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303000",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "First memory in the interpretation scenario.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "SywchKNJ2BN-uUxg0cNfOYx4JaW9gxU_v4rmV9QEkxhRuuIIv_XC8sl3gLbNefsT1v_hY9lkHoIruXZXwFtbDw"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+        "created_at": "2026-11-02T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303100",
+        "difficulty": 0,
+        "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "Second memory, following the first one.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "RQl0bkOWfjZh-KH2AD1tvC_BFWK5i6J0JIP6j0DMByBLvbiIvrymPrs47cFeU4fYzc2rCuHXURkFrV2J-xujBA"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+        "created_at": "2026-11-03T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303200",
+        "difficulty": 0,
+        "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "A third memory that also follows the first: a fork.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "QDrxGYrv2bBcfmadTedOlyE41qiNKN70yz060vvKMPf4RZUT7WV1J1c2mfMAicMOE84YlaZvvTAT59Hy6gB6AA"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "key_rotation",
+        "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+        "created_at": "2026-11-04T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303300",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "new_key": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+          "reason": "rotation",
+          "compromised_since": null,
+          "new_key_sig": "Z1isiEBEP8SdE7Xo-9UVfiQm9HO95J8lhH_0ANYeStCEDrq_2fxDRq1ItcZROtrUe0szYZct-XjVil1Sr9DeCg"
+        }
+      },
+      "sig": "oHtmHP4ydlXBa3a_E0-FfK4WT0kAVPVLWjwYTbQKt5SWNW7MnR8p0EvVaswlJWQCAFrxfwQdQ7LCTpApFsybAQ"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "retraction",
+        "author": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+        "created_at": "2026-11-05T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303400",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "target": "7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18",
+          "reason": "mistake",
+          "note": "Written by my previous key."
+        }
+      },
+      "sig": "VhJOoN7szDOETmhcVTygtE-HsTN_YgiUbxDFfBqmu5bm8SShEjmmmB15eyu-AEvL8iFVJ-eLfcZnCPuSnzXdAQ"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "retraction",
+        "author": "Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I",
+        "created_at": "2026-11-05T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303500",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "target": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+          "reason": "other",
+          "note": null
+        }
+      },
+      "sig": "WyfLWtzP_d5CiDsg8iux4A2BuxoZIXRMrjreI5fovR2tSCgExH_7leDseVF9OJh_EBA-dM11rPpAJD60zwSGAQ"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "retraction",
+        "author": "Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I",
+        "created_at": "2026-11-05T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303600",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "target": "abababababababababababababababababababababababababababababababab",
+          "reason": "author_withdrawal",
+          "note": null
+        }
+      },
+      "sig": "neyobRmqjM1Ci7Ha5hpuAXLZkbPIA2EYhmo5mZRV_ISJWznPge8qb03MhR57Qh_lqsilLizDo7YRpJOlphIOCQ"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+        "created_at": "2026-11-06T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303700",
+        "difficulty": 0,
+        "prev": "c9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d7509844f",
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "Continuing my history with my new key.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "28xwTeH3Byilbxaawv5V1_6rkWzUV2MGl3-WNV3Fnyzu9HRRxeDYD75xXKSYH8kENvNooCwPEH5Fnv5pgSkoBw"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I",
+        "created_at": "2026-11-06T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303800",
+        "difficulty": 0,
+        "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "Pointing at someone else's memory as my previous.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "cBnce6pjMf0_xlJOESDDPPBKMQUY9gf9I0r5h8iVFrjHz3X2njr25RnpkiSfXRPcmZQdpPt1UgypmtpyFRJ0BA"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+        "created_at": "2026-11-01T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130303900",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "A memory by a key that will rotate twice.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "9WkYmi92M25dpYi2-mDrTkDda_68_tJbRm5Qi55bHLuAJ-UlWWnS5jtFpk5lKhjr-YMmtOYtk90kgu5k-mq1BA"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "key_rotation",
+        "author": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+        "created_at": "2026-11-07T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313000",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "new_key": "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+          "reason": "rotation",
+          "compromised_since": null,
+          "new_key_sig": "fC22zK1pwDmKSf9V5hR17lmAvFMMi7T82gYLG_R3h1q3ysfO96EJ3J-5sjlkaveGjbMrdJquTFMXLoEpUGLnDg"
+        }
+      },
+      "sig": "7H1P-pb9XEVrNHrX46iXro_BC3zC4xbr2h4H1H8zevHj7WQFvcV_EamNdY2pmfy2hUa2lveI8OBgfZc3ub6ACQ"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "key_rotation",
+        "author": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+        "created_at": "2026-11-07T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313100",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "new_key": "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk",
+          "reason": "rotation",
+          "compromised_since": null,
+          "new_key_sig": "zumxQ2xbOD9656QBXcNVY2H-lf-8R0MoqFRsne_VKkl7b22YET96sDwZlcv8nli8vLQH5Sh9JTwGuJsyc9yTCw"
+        }
+      },
+      "sig": "NLyVbScDQwD067XW6gYQJdb-Vxfgx-klubF30uIfZTIs11k2twyPK0-yoTZMz2kIByj3RvDn9gxrjM4VIq4pDg"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "retraction",
+        "author": "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+        "created_at": "2026-11-08T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313200",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "target": "4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d",
+          "reason": "safety",
+          "note": null
+        }
+      },
+      "sig": "swGIT-2x_DBTQwsJHg-LT2FkNTxWwUXFOKsdiGiCTTLCaLsC-7Zo3rX2IUldTVC4zOmz_jgr7jm4ZtpVsypxAA"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw",
+        "created_at": "2026-11-20T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313300",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "Written before the key was stolen.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "tmSkrdUur5Jhxa_E1N9uL_7lElihglCOou3OJPtK0fhc3qlJnhfIRlalJ02P3AJ_xKW2dV2Y4HH3gcjBbyNLAw"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "memory",
+        "author": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw",
+        "created_at": "2026-11-29T12:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313400",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "language": "en",
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human",
+          "assisted_by": null,
+          "origin": null,
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "hopes_for_the_future",
+          "content": "Written after the declared compromise time.",
+          "context_note": null,
+          "lineage": null
+        }
+      },
+      "sig": "UlxVqXNU4cJ2nJMoOez3jq7OklgFxcvoKl_iv6_5Od39Fudv9XvYwpuuShiMzUaYqyH6R6SliT9fitDwMDeADw"
+    },
+    {
+      "event": {
+        "protocol": "HMP",
+        "version": 2,
+        "network": "humanity-test",
+        "kind": "key_rotation",
+        "author": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw",
+        "created_at": "2026-11-30T00:00:00Z",
+        "nonce": "76322d6e6f6e63652d30303130313500",
+        "difficulty": 0,
+        "prev": null,
+        "body": {
+          "new_key": "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk",
+          "reason": "compromise",
+          "compromised_since": "2026-11-29T00:00:00Z",
+          "new_key_sig": "JFQu2Om19mwXH34z68ycjGwZvX1UXheJdWCAOoPpx9662NyYift9bJST1L2wWKNyNRHniT3lw-Sz6B2JtZkGCg"
+        }
+      },
+      "sig": "Y6aUUCcqtsJOeZTPbSlHg22QsoketwR7NqrAf6P4xTdaV-qX6DOFp1FCVafLa688yzU6lzGmJji8nsjaf9dPDg"
+    }
+  ],
+  "expected": {
+    "forks": [
+      {
+        "author": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+        "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+        "ids": [
+          "7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18",
+          "c9460f88b59588ca3eb0b71ce9a511b892e45ee2a0d72e2ca38ebf8d7509844f"
+        ]
+      }
+    ],
+    "rotation_conflicts": [
+      {
+        "key": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+        "new_keys": [
+          "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+          "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk"
+        ]
+      }
+    ],
+    "retractions": [
+      {
+        "id": "48a27b4b4b6c3d2c7c402f0e04b31e9ed378abd0a00d8f3b1ee0553a66a01451",
+        "target": "7c1e8933675850eaabd2edecb25b250a9aee6ebba3a109b51c23aadbf63bfc18",
+        "status": "applies"
+      },
+      {
+        "id": "4948610582ee05e81aabdf2a55660c651112a68a703b70b1fcd2c96bb25d5578",
+        "target": "abababababababababababababababababababababababababababababababab",
+        "status": "target_unknown"
+      },
+      {
+        "id": "849d1dcaa58e6fe9b26dca85d4c9e30969a66bdafedc5d407a739d7d941b182b",
+        "target": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1",
+        "status": "not_author"
+      },
+      {
+        "id": "d95ff15b764d99b4f3f598767e651714ee36fd0eb5a1ec21e7aeda64c94b184a",
+        "target": "4c5d64f62b94a5de20e4f298a607343c30dfd201a3323f88e9f46ee223ad6e0d",
+        "status": "not_author"
+      }
+    ],
+    "invalid_prev": [
+      {
+        "id": "6dee0552b614995d147c0a70d09a9fd773c019fb07cbeb9146feaa6ba7a267f5",
+        "prev": "3ee3d6f8b7d78ee3790bbf64932d940eab32867b31c50ac0533b11913839c2c1"
+      }
+    ],
+    "after_compromise": [
+      {
+        "id": "d58b86dc85ed5570992fb4c0c60a0d6301aa27965c71801fc2f1d8ea8e118f52",
+        "key": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw"
+      }
+    ]
+  },
+  "keys": {
+    "A": "NVAZOXJBEdKDYkgeNXiohD34_qtfk3sqS7N8MW1j1SE",
+    "B": "XpzyE4wguhFPrZ_YzaoRVtF0PeWIDzeuwVU1W4yrXJg",
+    "C": "Z5y5kQ8ZyRjJA9ufO2PLQ_oWXzl5SEkccd759ou_j8I",
+    "D": "bYMU-5A1F21o6ZaqmF4oknwUfuR2VGeY0CGTxGZhKc4",
+    "E": "Xw_EsNs_CnMDc-aV6oFHmpGYlGjkMgv51JuYEVED2UY",
+    "F": "qOThsHL0lOJ2Af7Vv4TEFAWGthT4M7D9k1KG6IerwGk",
+    "G": "U5B9oya8sQVpa4clrKPHfQSkRQ_L8ybDG3mMbG1BVBw",
+    "key_id_A": "66c53df1889d04aabc4839bbf660cae642655d7e4d36b4b11460a7259f8dfe8c"
+  }
+}

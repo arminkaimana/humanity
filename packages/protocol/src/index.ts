@@ -15,3 +15,4 @@ export * from "./enrollment.js";
 export * from "./anchor.js";
 export * from "./verifier.js";
 export * as testing from "./testing.js";
+export * as v2 from "./v2/index.js";

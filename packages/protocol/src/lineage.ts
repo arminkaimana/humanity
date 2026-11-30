@@ -13,7 +13,7 @@ import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from "@scure/b
 import { wordlist as english } from "@scure/bip39/wordlists/english.js";
 import { pbkdf2Async } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { FAMILY_SECRET_BYTES, LINEAGE_ITERATIONS, LINEAGE_SCHEME, SEP } from "./constants.js";
+import { FAMILY_SECRET_BYTES, LINEAGE_ITERATIONS, LINEAGE_SCHEME, SEP, type DomainSeparator } from "./constants.js";
 import { ProtocolError, fromHex, randomBytes, toHex, utf8 } from "./encoding.js";
 import { domainInput } from "./hash.js";
 import type { LineageField } from "./payload.js";
@@ -41,13 +41,19 @@ export function familySecretToHex(secret: Uint8Array): string {
   return toHex(secret).replace(/(.{4})(?!$)/g, "$1-");
 }
 
-export function lineageSalt(networkId: string): Uint8Array {
-  return domainInput(SEP.LINEAGE, utf8(networkId));
+/** Lineage salt; HMP 1 uses SEP.LINEAGE, HMP 2 uses SEP_V2.LINEAGE with the network name. */
+export function lineageSalt(networkId: string, separator: DomainSeparator = SEP.LINEAGE): Uint8Array {
+  return domainInput(separator, utf8(networkId));
 }
 
-export async function deriveLineageTag(secret: Uint8Array, networkId: string, iterations: number = LINEAGE_ITERATIONS): Promise<string> {
+export async function deriveLineageTag(
+  secret: Uint8Array,
+  networkId: string,
+  iterations: number = LINEAGE_ITERATIONS,
+  separator: DomainSeparator = SEP.LINEAGE,
+): Promise<string> {
   if (secret.length !== FAMILY_SECRET_BYTES) throw new ProtocolError("invalid_length", "Family secret must be 16 bytes");
-  const salt = lineageSalt(networkId);
+  const salt = lineageSalt(networkId, separator);
   const subtle = typeof crypto !== "undefined" ? crypto.subtle : undefined;
   if (subtle) {
     const key = await subtle.importKey("raw", secret as BufferSource, "PBKDF2", false, ["deriveBits"]);

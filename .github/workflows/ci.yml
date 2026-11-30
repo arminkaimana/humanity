@@ -25,12 +25,13 @@ jobs:
       - name: Typecheck
         run: pnpm -r --if-present typecheck
       - name: Protocol vectors are deterministic
-        run: pnpm vectors && git diff --exit-code tests/protocol-vectors
+        run: pnpm vectors && git diff --exit-code tests/protocol-vectors && test -z "$(git status --porcelain tests/protocol-vectors)"
       - name: Tests (TypeScript, including the local Genesis Test)
         run: pnpm test
       - name: Independent Python verifier
         run: |
           python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors
+          python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
           python3 -I -m unittest discover -s verifiers/python
       - name: Web app and offline reader
         run: |
