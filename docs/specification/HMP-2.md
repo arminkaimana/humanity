@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 2
 
-**Status:** Draft 1 (2026-11-30). Normative once implemented with test vectors in both reference implementations. Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Until the TypeScript implementation and the Python verifier reproduce the vectors in `tests/protocol-vectors/v2/`, this document describes intended behavior, not implemented behavior.
+**Status:** Draft 2 (2026-11-30). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 (Relays, clients) are not implemented yet. Not audited.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174.
 
@@ -162,7 +162,7 @@ An author MAY link an event to their previous event with `prev`. This lets reade
 
 A signed event is valid when all of the following hold:
 
-1. The envelope and the event have exactly the specified fields and types; the body is valid for its kind.
+1. The envelope and the event have exactly the specified fields and types; the body is valid for its kind, including the `new_key_sig` of a key rotation (Section 4.3).
 2. `protocol` is `"HMP"` and `version` is `2`.
 3. The size limit holds.
 4. `event_id` meets `difficulty`.
@@ -194,6 +194,7 @@ A public message to the future.
 }
 ```
 
+- `origin` is `null` when nothing is declared; an origin object with both fields `null` is invalid.
 - `language` is at most 35 characters and matches `^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$`.
 - `display_name` is `null` if and only if `identity_type` is `anonymous`; otherwise it is single-line text.
 - `assisted_by` is the key of the person or program that helped record the message. It is REQUIRED when `authorship` is `transcribed`.
@@ -239,8 +240,8 @@ The author moves to a new key, either routinely or because the old one was expos
 }
 ```
 
-- The event is signed by the old key (`author`). `new_key_sig = sign("HMP:KEY_LINK:2", key_id_bytes(author))`, made with the new key, proves that the holder of the new key accepts the link.
-- `compromised_since` is REQUIRED when `reason` is `compromise` and MUST be `null` otherwise. Readers flag events of the old key created after that time as possibly not the author's.
+- The event is signed by the old key (`author`). `new_key_sig = sign("HMP:KEY_LINK:2", key_id_bytes(author))`, made with the new key, proves that the holder of the new key accepts the link. It is checked as part of validity. `new_key` MUST differ from `author`.
+- `compromised_since` is REQUIRED when `reason` is `compromise` and MUST be `null` otherwise. Readers flag events of the old key created after that time as possibly not the author's (if several compromise rotations exist, the earliest time applies; rotation events themselves are not flagged).
 - A thief holding the old key can also publish a rotation. Two rotations of one key to different new keys are a conflict; readers MUST show both and MUST NOT treat either new key as the author's successor without the reader's own decision. Rotation is therefore a convenience for honest authors, not a recovery mechanism against theft. Creating software SHOULD let authors prepare and store a rotation to a recovery key in advance, offline.
 
 ### 4.4 `manifest`
@@ -258,7 +259,7 @@ A statement by its author that a set of events exists and is complete for a stat
 ```
 
 - The set contains every event identifier in the scope that the author holds and considers valid at `as_of`: the kinds listed (non-empty, distinct, sorted) and, when `segment_bits` > 0, only identifiers in segment `segment` (Section 6). `segment` is less than `2^segment_bits`, and 0 when `segment_bits` is 0.
-- `merkle_root` is the RFC 9162 root over the identifiers sorted in ascending byte order (Section 5.1), with leaves `SHA256(0x00 || id_bytes)`; `count` is their number. Two honest holders of the same set produce the same root.
+- `merkle_root` is the RFC 9162 root over the identifiers sorted in ascending byte order (Section 5.1), with leaves `SHA256(0x00 || id_bytes)`; `count` is their number. An empty set (`count` 0) has the root `SHA256("")` = `e3b0c442…b855`. Two honest holders of the same set produce the same root.
 - The list of identifiers is published next to the manifest (Section 9.2). Anyone can check it against `merkle_root` and `count`, check that each event is valid and in scope, and compare it with another list.
 - A manifest proves what one holder said it holds. It does not prove that the holder still holds it, or that no other events exist. Successive manifests of one holder SHOULD link through `prev`.
 
@@ -309,7 +310,7 @@ An offer to serve, published by whoever runs a Relay or a Guardian.
 }
 ```
 
-- `roles` is non-empty, distinct and sorted. `endpoints` has 0 to 5 distinct URLs; an endpoint URL is at most 300 characters and matches `^https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)*$` (no query, fragment or credentials). Test networks MAY also allow `http://localhost` and `http://127.0.0.1`.
+- `roles` is non-empty, distinct and sorted. `endpoints` has 0 to 5 distinct URLs; an endpoint URL is at most 300 characters and matches `^https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)*$` (no query, fragment or credentials). On every network other than `humanity`, `http://localhost` and `http://127.0.0.1` (with optional port and path) are also valid, for local testing.
 - `segments` is `null` for a holder of every segment; otherwise its `segments` are distinct, sorted and less than `2^segment_bits`.
 - The newest `peer_hint` of a key (by `created_at`, ties broken by the larger `event_id`) replaces its earlier ones.
 - An endpoint is untrusted transport. Everything obtained through it is verified.
@@ -464,9 +465,10 @@ An HMP 2 archive is a directory, a tar file or any equivalent mapping of paths t
 ```
 /hmp-archive.json                         { "protocol": "HMP", "version": 2, "type": "archive", "network" }
 /events/{id[0:2]}/{id}.json               signed event, exact JCS bytes
-/tombstones/{id[0:2]}/{id}.json           { "id", "reason", "by": identifier | null } for content not held
+/tombstones/{id[0:2]}/{id}.json           { "id", "reason": "retracted" | "filtered" | "policy" | "unavailable", "by": identifier | null }
 /manifests/{manifest_id}.ids              identifiers of the manifest's set, one lowercase hex per line, ascending
 /timestamps/{root}.json                   timestamp commitment
+/timestamps/{root}.ids                    committed identifiers, same format as manifest lists (optional)
 /timestamps/{root}.ots                    OpenTimestamps proof
 ```
 
@@ -483,9 +485,12 @@ A verifier checks:
 1. Every event file is a valid signed event (Section 3.6) whose identifier equals its file name and whose `network` equals the archive's.
 2. Every manifest list file is sorted, without duplicates, consistent with its manifest's `count` and `merkle_root`, and every listed identifier is in the manifest's scope wherever the event is present.
 3. Every timestamp proof present is internally consistent (Section 7.1); the OpenTimestamps part is checked with OpenTimestamps software.
-4. Interpretation reports: retractions and rotations that apply, author chain forks, rotation conflicts, inconsistent claimed times, events covered by applied filter lists, missing content.
+4. Completeness: for each manifest, how many listed identifiers are present neither as events nor as tombstones (a report, not an error). Timestamp commitments without an `.ots` file are reported. Paths outside the layout are ignored and reported.
+5. Interpretation reports over the valid events: author-chain forks, rotation conflicts, every retraction with its status (`applies`, `not_author`, `target_unknown`), `prev` links to unrelated keys, and events after a declared compromise.
 
-Issue codes used by the reference implementations include `shape`, `size`, `difficulty`, `signature`, `id_mismatch`, `network_mismatch`, `manifest_root_mismatch`, `manifest_count_mismatch`, `manifest_unsorted`, `out_of_scope`, `timestamp_inclusion`, `chain_fork`, `rotation_conflict`, `claimed_time_after_proof`.
+All event files, tombstones, manifest lists' events and commitments MUST be byte-exact JCS; a non-canonical event file is an error and the event is not used.
+
+Error codes of the reference implementations: `archive_info_missing`, `archive_info_invalid`, `json`, `not_canonical`, `shape`, `size`, `encoding`, `difficulty`, `signature`, `network_mismatch`, `id_mismatch`, `misplaced`, `tombstone_invalid`, `manifest_missing`, `manifest_unsorted`, `manifest_count_mismatch`, `manifest_root_mismatch`, `out_of_scope`, `timestamp_missing`, `timestamp_invalid`, `timestamp_root_mismatch`, `timestamp_inclusion`. Readers that know a proven time check `claimed_time_after_proof` (Section 7.1).
 
 ### 9.5 Merging and recovery
 
@@ -562,4 +567,17 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 
 ## 14. Test vectors
 
-`tests/protocol-vectors/v2/` will contain, for every rule above, valid and invalid cases that the TypeScript implementation (`packages/protocol`) and the Python verifier (`verifiers/python`) must both reproduce: canonical JSON, keys and strict signatures, event identifiers, proof of work, each kind's body rules, segments, Merkle sets and inclusion proofs, timestamp commitments, archive verification and the interpretation reports. **Status: pending.** No part of this draft is implemented yet.
+`tests/protocol-vectors/v2/` (generated by `pnpm vectors`, deterministic) is reproduced by the TypeScript implementation (`packages/protocol/src/v2`, tests in `packages/protocol/test/v2.test.ts`) and by the Python verifier (`python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2`):
+
+| File | Rules |
+| --- | --- |
+| `events.json` | Valid events of every kind; invalid events each breaking one rule of Sections 3–4, signed correctly otherwise |
+| `agreement.json` | Deterministic single-field mutations of valid events, re-signed, with the verdict both implementations must reach |
+| `pow.json`, `segments.json` | Section 3.4 and Section 6 |
+| `sets.json` | Section 5: set roots, inclusion proofs, invalid lists |
+| `timestamps.json` | Section 7.1: commitment digest, valid and invalid proofs (the `ots` field is a placeholder) |
+| `lineage.json` | Section 4.1 lineage tags |
+| `interpretation.json` | Sections 3.5, 4.2, 4.3: forks, rotation conflicts, retraction status, invalid `prev`, events after compromise |
+| `archive/`, `archive-report.json` | Section 9: the complete report for a sample archive and the errors for tampered copies |
+
+Canonical JSON and strict Ed25519 are shared with HMP 1 and covered by `tests/protocol-vectors/jcs.json` and `signatures.json`. Within the field limits of Section 4 no event reaches the size limits of Section 3.3; those limits are a safety bound and have no vector.

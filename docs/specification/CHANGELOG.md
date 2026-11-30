@@ -1,5 +1,17 @@
 # Specification changelog
 
+## 2.0-draft.2 — 2026-11-30
+
+Clarifications found while implementing HMP 2 twice (TypeScript and Python). No requirement was removed or weakened.
+
+- HMP-2 Section 3.6 and 4.3: the `new_key_sig` of a key rotation is part of validity; `new_key` differs from `author`.
+- Section 4.1: an origin object with both fields `null` is invalid (use `null`).
+- Section 4.3: with several compromise rotations the earliest time applies; rotation events are not flagged.
+- Section 4.4: the root of an empty set is `SHA256("")`.
+- Section 4.7: local `http` endpoints are valid on every network except `humanity`.
+- Section 9: tombstone reasons, optional `timestamps/{root}.ids`, byte-exact JCS for archive files, the completeness and interpretation reports and the error codes.
+- Section 14: the vector files and their status.
+
 ## 2.0-draft.1 — 2026-11-30
 
 Decided by the project operator on 2026-11-30: HUMANITY follows a permissionless direction, "as simple as Bitcoin", without foundations, governance bodies or dependence on jurisdictions, and "nobody will maintain HMP 1, because HMP 2 replaces it completely" (translated from Russian). The decision, its rationale and every removed or weakened requirement are recorded in [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md) Sections 2 and 5.
