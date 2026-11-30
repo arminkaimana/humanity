@@ -68,6 +68,7 @@ Full guide: [docs/operations/HMP2_NODE.md](docs/operations/HMP2_NODE.md).
 | `packages/moderation` | Optional legal-only content check used by the official relay |
 | `tools/humanity-cli` | The `humanity` command |
 | `apps/web` | The website (one client among many) |
+| `apps/mobile` | The local-first app for phones (first version, not in any store) |
 | `apps/api` | The website and relay on Cloudflare Workers (a convenience, not a dependency) |
 | `tests/protocol-vectors/v2` | Test vectors both implementations reproduce |
 

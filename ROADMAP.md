@@ -10,7 +10,7 @@ Direction decided on 2026-11-30 ([HIP-0001](docs/hips/hip-0001-permissionless-me
 | 4 | First relay and the website on the test network `humanity-preview-3` | Done |
 | 5 | Removal of HMP 1 from the code and documents (tag `hmp1-final`) | Done |
 | 6 | Launch of the public network `humanity` | Waiting for operator decisions (below) |
-| 7 | Local-first app for phones and computers with a built-in Guardian | Planned |
+| 7 | Local-first app for phones and computers with a built-in Guardian | In progress: first version in `apps/mobile` (iOS and Android, verified in the iOS Simulator against a local relay; not published to any store) |
 | 8 | Independence Test ([INDEPENDENCE_TEST.md](INDEPENDENCE_TEST.md)) | Planned, after step 6 |
 
 ## Decisions needed before the public network (step 6)

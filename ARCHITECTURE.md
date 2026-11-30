@@ -5,7 +5,7 @@
 ## 1. Layers
 
 ```
-  Clients                    website (apps/web) · humanity CLI · future apps · any third-party program
+  Clients                    website (apps/web) · humanity CLI · app (apps/mobile) · any third-party program
      │  create keys, sign, hold 24 h, publish; read and verify every event locally
      ▼
   Transport                  HTTP relays (/v2) · files and archives · local exchange (planned)
@@ -32,6 +32,7 @@ There is no central component. The official deployment at humanmemoryprotocol.or
 | `packages/server` | The `/v2` HTTP interface (Hono) | Node.js, Workers |
 | `tools/humanity-cli` | `humanity` command: memories, events, nodes, archives, keys | Node.js |
 | `apps/web` | Website: write, hold, publish, read, retract, verify, keep | Browser |
+| `apps/mobile` | Local-first app: private notes, write, hold, publish, read, opt-in Guardian | iOS and Android (Expo) |
 | `apps/api` | Cloudflare Worker serving the website and a relay | Cloudflare |
 
 ## 3. Data
