@@ -1,5 +1,11 @@
 # Specification changelog
 
+## 2.0-draft.3 — 2026-11-30
+
+Clarifications found while implementing the HMP 2 node. No requirement was removed or weakened.
+
+- HMP-2 Section 8.1: list responses carry `next` and `more`; cursor semantics; lists omit withheld events; `kinds` filter; `/v2/timestamps` list and the proof response shape.
+
 ## 2.0-draft.2 — 2026-11-30
 
 Clarifications found while implementing HMP 2 twice (TypeScript and Python). No requirement was removed or weakened.

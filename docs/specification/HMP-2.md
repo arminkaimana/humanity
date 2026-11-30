@@ -410,11 +410,14 @@ A Relay accepts events, keeps them under its own policy and serves them. Anyone 
 GET  /v2/info                          Relay description and policy
 POST /v2/events                        Submit one signed event
 GET  /v2/events/{event_id}             One signed event
-GET  /v2/events?kind=&author=&segment_bits=&segment=&after=&limit=
-                                        Signed events in the order this relay received them; `after` is an opaque cursor
-GET  /v2/ids?segment_bits=&segment=&kinds=&after=&limit=
-                                        Identifiers held, for comparison of copies
-GET  /v2/timestamps/{id}               Timestamp proofs known for an identifier
+GET  /v2/events?kind=&kinds=&author=&segment_bits=&segment=&after=&limit=
+                                        { "events": [...], "next": cursor, "more": boolean }: served events in the order
+                                        this relay received them
+GET  /v2/ids?kind=&kinds=&author=&segment_bits=&segment=&after=&limit=
+                                        { "ids": [...], "next": cursor, "more": boolean }: identifiers served, for
+                                        comparison of copies
+GET  /v2/timestamps                    Timestamp commitments made by this node
+GET  /v2/timestamps/{id}               { "status", "proofs": [...] }: timestamp proofs known for an identifier
 POST /v2/timestamps                    Submit a timestamp proof
 ```
 
@@ -436,6 +439,7 @@ POST /v2/timestamps                    Submit a timestamp proof
 
 ### 8.2 Behavior
 
+- `after` is an opaque cursor. `next` is the cursor to continue from later: the position after the last item returned, or the given cursor when nothing was returned. `more` is true when the client should ask again now. Lists omit events the relay withholds.
 - A Relay MUST verify every event it accepts and every event it serves (Section 3.6). It MUST NOT alter an event.
 - Submissions are answered with `202` (accepted), `200` (already held), `422` (invalid, with the failed rule), `403` (refused by policy, with a reason code), `413` (too large) or `429` (rate limited). Errors are `{ "error": { "code", "message", "details" } }`.
 - A Relay MAY refuse any event for any reason stated in its policy, including a minimum difficulty, a rate limit, a filter list, a legal obligation or limited space. Refusal by one Relay does not affect validity.
