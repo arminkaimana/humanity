@@ -1,5 +1,21 @@
 # Specification changelog
 
+## 2.0-draft.1 — 2026-11-30
+
+Decided by the project operator on 2026-11-30: HUMANITY follows a permissionless direction, "as simple as Bitcoin", without foundations, governance bodies or dependence on jurisdictions, and "nobody will maintain HMP 1, because HMP 2 replaces it completely" (translated from Russian). The decision, its rationale and every removed or weakened requirement are recorded in [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md) Sections 2 and 5.
+
+### Added
+
+- [HMP-2.md](HMP-2.md), Draft 1: self-signed events (`memory`, `retraction`, `key_rotation`, `manifest`, `attestation`, `filter_list`, `peer_hint`), proof of work against spam, author chains, segments for partial copies, OpenTimestamps time proofs, Relay interface, archive layout and verification, client safeguards, threat table. Not implemented; test vectors pending.
+- [docs/hips](../hips/README.md): the Humanity Improvement Proposal process.
+
+### Superseded (approved by the operator, HIP-0001 Section 5)
+
+- Sections 8–13 (single chain, publication and finality, Witness quorum, governance), Section 14 and 48 (central moderation), Section 47 (sealed family messages in the archive), Section 49 (enrollment) and `PROTOCOL.md` (HMP 1).
+- Principles 18 and 25 replaced, principle 28 moved to the author's device, principle 30 weakened from MUST to SHOULD.
+
+These sections remain in the text until HMP 2 is implemented and the specification is rewritten; where they conflict with HMP-2.md, HMP-2.md governs new work.
+
 ## 1.3 — 2026-11-29
 
 Requested by the project operator on 2026-11-29: prepare the complete infrastructure for inviting Witnesses and Guardians, with full documentation and an easy programmatic way to join (translated from Russian). This version only adds requirements; nothing was removed or weakened.

@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 1
 
-**Status:** Draft. Normative for implementations in this repository. Frozen only when the production genesis manifest is published.
+**Status:** Superseded on 2026-11-30 by HMP 2 ([docs/specification/HMP-2.md](docs/specification/HMP-2.md), [HIP-0001](docs/hips/hip-0001-permissionless-memory-protocol.md)). Describes the code currently in this repository until the HMP 2 implementation replaces it; not maintained further.
 
 This document is the authoritative definition of HMP version 1 data formats and verification rules. The TypeScript reference implementation lives in `packages/protocol`; an independent Python verifier lives in `verifiers/python`. Both must reproduce the test vectors in `tests/protocol-vectors`.
 

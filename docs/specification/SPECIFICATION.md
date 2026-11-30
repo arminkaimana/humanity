@@ -13,6 +13,8 @@
 **Initial infrastructure budget:** $20–100/month for infrastructure, subject to usage and external service costs; moderation labor is budgeted separately (see Section 37)\
 **Long-term preservation horizon:** 1,000+ years as an aspiration, not a guarantee
 
+> **Superseded direction (2026-11-30).** HMP 2 ([docs/specification/HMP-2.md](HMP-2.md), [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)) replaces HMP 1 and the central publication, Witness, governance, moderation and enrollment sections of this document. Those sections stay until the rewrite; where they conflict with HMP-2.md, HMP-2.md governs new work.
+
 ## Document conventions
 
 - The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted as described in RFC 2119 and RFC 8174 when written in capitals.
