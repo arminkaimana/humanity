@@ -1,44 +1,106 @@
-/** Palette of SPECIFICATION Section 6.1, in a light and a dark theme with WCAG 2.2 AA contrast for text. */
+/**
+ * Design tokens. Palette of SPECIFICATION Section 6.1 and its tints only. Text tokens meet WCAG 2.2 AA (4.5:1) on
+ * every surface they are used on; borders and indicators meet 3:1 (non-text contrast). Gold is a fill or a rule,
+ * never text on ivory; `accentText` is the gold that may be used for words.
+ */
+import { Platform } from "react-native";
+
 export const PALETTE = { space: "#080C12", archive: "#172333", ivory: "#F4F0E8", gold: "#C4A76D", slate: "#8290A0" } as const;
 
 export interface Theme {
   dark: boolean;
   bg: string;
-  surface: string;
+  /** Quiet, sunk areas (search field, skeletons). */
+  surface1: string;
+  /** Raised groups, sheets. */
+  surface2: string;
   text: string;
-  muted: string;
+  text2: string;
+  text3: string;
+  hairline: string;
+  /** Input and control borders (3:1). */
   border: string;
   accent: string;
+  accentText: string;
   onAccent: string;
+  /** Selected states: tab indicator, checked boxes (3:1). */
+  indicator: string;
+  onIndicator: string;
+  trackOn: string;
   danger: string;
-  warningBg: string;
+  bannerBg: string;
+  bannerText: string;
+  bannerLabel: string;
 }
-
-export const DARK: Theme = {
-  dark: true,
-  bg: PALETTE.space,
-  surface: PALETTE.archive,
-  text: PALETTE.ivory,
-  muted: PALETTE.slate,
-  border: "#2A3A50",
-  accent: PALETTE.gold,
-  onAccent: PALETTE.space,
-  danger: "#E0A39A",
-  warningBg: "#2B2618",
-};
 
 export const LIGHT: Theme = {
   dark: false,
   bg: PALETTE.ivory,
-  surface: "#FBF9F4",
+  surface1: "#ECE6DA",
+  surface2: "#FBF9F4",
   text: PALETTE.space,
-  // Slate itself is too light for small text on ivory; this darker slate keeps AA contrast.
-  muted: "#4F5B6A",
-  border: "#D8D0BF",
+  text2: "#3E4A59",
+  text3: "#5A6574",
+  hairline: "#D9D1C1",
+  border: "#9A8F78",
   accent: PALETTE.gold,
+  accentText: "#7A6332",
   onAccent: PALETTE.space,
+  indicator: PALETTE.space,
+  onIndicator: PALETTE.ivory,
+  trackOn: PALETTE.archive,
   danger: "#9A2E22",
-  warningBg: "#EFE4C8",
+  bannerBg: PALETTE.archive,
+  bannerText: PALETTE.ivory,
+  bannerLabel: PALETTE.gold,
 };
 
-export const SPACE = 16;
+export const DARK: Theme = {
+  dark: true,
+  bg: PALETTE.space,
+  surface1: "#101823",
+  surface2: PALETTE.archive,
+  text: PALETTE.ivory,
+  text2: "#B4BDC8",
+  text3: PALETTE.slate,
+  hairline: "#233246",
+  border: "#4A5D78",
+  accent: PALETTE.gold,
+  accentText: PALETTE.gold,
+  onAccent: PALETTE.space,
+  indicator: PALETTE.gold,
+  onIndicator: PALETTE.space,
+  trackOn: PALETTE.slate,
+  danger: "#E0A39A",
+  bannerBg: PALETTE.archive,
+  bannerText: PALETTE.ivory,
+  bannerLabel: PALETTE.gold,
+};
+
+/** 4-based spacing scale. */
+export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
+export const RADIUS = { control: 10, group: 12, button: 12 } as const;
+
+/**
+ * Serif for titles and memory text: the system serif (New York on iOS, Noto Serif on Android). Both have lining
+ * numerals, so "0" never reads as "o", and cover Latin, Cyrillic and Greek. Nothing is downloaded.
+ */
+export const SERIF = Platform.select({ ios: "ui-serif", android: "serif", default: "serif" });
+export const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
+
+export const TYPE = {
+  display: { fontFamily: SERIF, fontSize: 32, lineHeight: 38, fontWeight: "600" as const, letterSpacing: -0.3, fontVariant: ["lining-nums" as const] },
+  title: { fontFamily: SERIF, fontSize: 22, lineHeight: 28, fontWeight: "600" as const, fontVariant: ["lining-nums" as const] },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: "600" as const },
+  body: { fontSize: 17, lineHeight: 24 },
+  secondary: { fontSize: 15, lineHeight: 21 },
+  meta: { fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums" as const] },
+  memory: { fontFamily: SERIF, fontSize: 19, lineHeight: 30, fontVariant: ["lining-nums" as const] },
+  mono: { fontFamily: MONO, fontSize: 12, lineHeight: 18 },
+} as const;
+
+const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur", "yi", "ps", "sd", "ug", "dv"]);
+/** Direction of a memory's text from its language, never from the interface language. */
+export function directionOf(language: string): "rtl" | "ltr" {
+  return RTL_LANGUAGES.has(language.split("-")[0]!.toLowerCase()) ? "rtl" : "ltr";
+}

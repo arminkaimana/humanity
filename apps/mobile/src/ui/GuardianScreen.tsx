@@ -1,30 +1,24 @@
 import { useEffect, useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { MAX_QUOTA_MB, QUOTA_PRESETS_MB, SEGMENT_BITS_CHOICES, clearGuardian, quotaBytes, rankSegments } from "../logic/guardian";
-import { Button, Card, Chips, H1, H2, Loading, Notice, P, Row, Screen, useTheme } from "./components";
+import { Button, Group, Loading, Notice, Options, P, Row, Screen, SwitchRow, useTheme } from "./components";
 import { useApp } from "./context";
 import { formatBytes, formatDate, formatMb } from "./format";
+import { useNav } from "./nav";
 import { NetworkBanner } from "./NetworkBanner";
-
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
-      <Text style={{ color: theme.text, fontSize: 16, flex: 1 }}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: theme.accent, false: theme.border }} />
-    </View>
-  );
-}
+import { S, TYPE } from "./theme";
 
 export function GuardianScreen() {
   const { t, locale, guardian, updateGuardian, syncNow, refreshGuardian, relay, relayUrl, info, guardianDb } = useApp();
+  const { tab } = useNav();
+  const theme = useTheme();
   const s = guardian.settings;
   const [choosing, setChoosing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    void refreshGuardian();
-  }, [refreshGuardian]);
+    if (tab === "guardian") void refreshGuardian();
+  }, [tab, refreshGuardian]);
 
   /** Picks the least kept segment at `bits`, judged from the manifests the relay holds. */
   const chooseSegment = async (bits: number) => {
@@ -58,81 +52,91 @@ export function GuardianScreen() {
   };
 
   const clear = () =>
-    Alert.alert(t("guardian.clearConfirm"), undefined, [
+    Alert.alert(t("guardian.clear"), t("guardian.clearConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () => void clearGuardian(guardianDb).then(() => updateGuardian({ enabled: false, network: null })),
-      },
+      { text: t("common.delete"), style: "destructive", onPress: () => void clearGuardian(guardianDb).then(() => updateGuardian({ enabled: false, network: null })) },
     ]);
 
   const last = guardian.last;
   const peerErrors = last?.report.peers.filter((p) => p.error) ?? [];
   const errorText = guardian.error?.startsWith("network:") ? t("guardian.networkMismatch", { relay: guardian.error.slice(8), copy: s.network ?? "" }) : guardian.error;
+  const used = guardian.stats?.bytes ?? 0;
+  const limit = quotaBytes(s.quotaMb);
+  const full = used >= limit || last?.report.quota_reached === true;
+  const upper = locale === "en" || locale === "es";
+
+  if (!s.enabled)
+    return (
+      <Screen title={t("guardian.title")} subtitle={<NetworkBanner />}>
+        <P tone="secondary">{t("guardian.lead")}</P>
+        <P tone="tertiary" size="meta">
+          {t("guardian.verifiedNote")}
+        </P>
+        <View style={{ height: S.lg }} />
+        {problem ? <Notice kind="error">{problem}</Notice> : null}
+        <Button label={t("guardian.start")} icon="shield-checkmark-outline" onPress={() => void enable(true)} />
+        {s.network ? (
+          <View style={{ marginTop: S.xxl }}>
+            <Button kind="danger" label={t("guardian.clear")} onPress={clear} />
+          </View>
+        ) : null}
+      </Screen>
+    );
 
   return (
-    <Screen>
-      <H1>{t("guardian.title")}</H1>
-      <NetworkBanner />
-      <P>{t("guardian.lead")}</P>
-      <Toggle label={t("guardian.enable")} value={s.enabled} onChange={(v) => void enable(v)} />
-      {problem ? <Notice kind="error">{problem}</Notice> : null}
-      <Chips label={t("guardian.quota")} value={s.quotaMb} onChange={(quotaMb) => void updateGuardian({ quotaMb })} options={QUOTA_PRESETS_MB.filter((mb) => mb <= MAX_QUOTA_MB).map((mb) => ({ value: mb, label: formatMb(mb) }))} />
-      <Toggle label={t("guardian.wifi")} value={s.wifiOnly} onChange={(wifiOnly) => void updateGuardian({ wifiOnly })} />
-      <Toggle label={t("guardian.charging")} value={s.chargingOnly} onChange={(chargingOnly) => void updateGuardian({ chargingOnly })} />
-      <Chips
-        label={t("guardian.segments")}
-        value={s.segmentBits}
-        onChange={(bits) => void chooseSegment(bits)}
-        options={SEGMENT_BITS_CHOICES.map((bits) => ({ value: bits, label: bits === 0 ? t("guardian.segment.all") : t("guardian.segment.part", { n: 2 ** bits }) }))}
-      />
-      {choosing ? <Loading label={t("common.loading")} /> : null}
-      {s.segmentBits > 0 && s.segments.length > 0 ? (
-        <Row>
-          <P muted small>
-            {t("guardian.segmentChosen", { segment: s.segments[0]! + 1, n: 2 ** s.segmentBits })}
-          </P>
-          <Button kind="secondary" label={t("guardian.choose")} onPress={() => void chooseSegment(s.segmentBits)} />
-        </Row>
-      ) : null}
-
-      {s.enabled ? (
-        <Card>
-          <H2>{t("guardian.title")}</H2>
-          <P>{t("guardian.used", { used: formatBytes(guardian.stats?.bytes ?? 0), limit: formatMb(s.quotaMb), events: guardian.stats?.events ?? 0 })}</P>
-          {guardian.blockers.length > 0 ? <P muted>{guardian.blockers.map((b) => t(`guardian.blocker.${b}` as MessageKey)).join(" ")}</P> : null}
+    <Screen title={t("guardian.title")} subtitle={<NetworkBanner />}>
+      <Group label={t("guardian.status")} upper={upper} footer={t("guardian.whenOpen")}>
+        <View style={{ padding: S.lg }}>
+          <Text style={[TYPE.title, { color: theme.text }]}>{t("guardian.used", { used: formatBytes(used), limit: formatMb(s.quotaMb), events: guardian.stats?.events ?? 0 })}</Text>
+          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.min(100, Math.round((used / limit) * 100)) }} style={{ height: 4, borderRadius: 2, backgroundColor: theme.hairline, marginTop: S.md, overflow: "hidden" }}>
+            <View style={{ height: 4, width: `${Math.min(100, Math.max(used > 0 ? 1 : 0, (used / limit) * 100))}%`, backgroundColor: theme.accent }} />
+          </View>
+          {guardian.blockers.length > 0 ? <Text style={[TYPE.secondary, { color: theme.text2, marginTop: S.md }]}>{guardian.blockers.map((b) => t(`guardian.blocker.${b}` as MessageKey)).join(" ")}</Text> : null}
           {last ? (
-            <P muted small>
+            <Text accessibilityLiveRegion="polite" style={[TYPE.meta, { color: theme.text3, marginTop: S.sm }]}>
               {t("guardian.lastSync", {
                 date: formatDate(last.at, locale),
                 stored: last.report.peers.reduce((n, p) => n + p.stored, 0),
                 held: last.report.peers.reduce((n, p) => n + p.already_held, 0),
                 rejected: last.report.peers.reduce((n, p) => n + p.rejected, 0),
               })}
-            </P>
+            </Text>
           ) : null}
-          {last?.report.quota_reached || (guardian.stats && guardian.stats.bytes >= quotaBytes(s.quotaMb)) ? <Notice kind="warning">{t("guardian.quotaReached")}</Notice> : null}
-          {peerErrors.map((p) => (
-            <Notice key={p.peer} kind="warning">
-              {t("guardian.peerError", { peer: p.peer, error: p.error ?? "" })}
-            </Notice>
-          ))}
-          {errorText ? <Notice kind="error">{errorText}</Notice> : null}
-          {guardian.syncing ? <Loading label={t("guardian.syncing")} /> : <Button label={t("guardian.syncNow")} onPress={sync} />}
-        </Card>
-      ) : null}
-      <P muted small>
-        {t("guardian.verifiedNote")}
-      </P>
-      <P muted small>
-        {t("guardian.whenOpen")}
-      </P>
-      {s.network ? (
-        <Row>
-          <Button kind="danger" label={t("guardian.clear")} onPress={clear} />
-        </Row>
-      ) : null}
+          <View style={{ marginTop: S.md }}>
+            {full ? <Notice kind="warning">{t("guardian.quotaReached")}</Notice> : null}
+            {peerErrors.map((p) => (
+              <Notice key={p.peer} kind="warning">
+                {t("guardian.peerError", { peer: p.peer, error: p.error ?? "" })}
+              </Notice>
+            ))}
+            {errorText ? <Notice kind="error">{errorText}</Notice> : null}
+            {guardian.syncing ? <Loading label={t("guardian.syncing")} /> : <Button label={t("guardian.syncNow")} icon="sync-outline" onPress={sync} />}
+          </View>
+        </View>
+      </Group>
+
+      <Group label={t("guardian.conditions")} upper={upper}>
+        <SwitchRow label={t("guardian.wifi")} value={s.wifiOnly} onChange={(wifiOnly) => void updateGuardian({ wifiOnly })} />
+        <SwitchRow label={t("guardian.charging")} value={s.chargingOnly} onChange={(chargingOnly) => void updateGuardian({ chargingOnly })} />
+      </Group>
+
+      <Options upper={upper} label={t("guardian.quota")} value={s.quotaMb} onChange={(quotaMb) => void updateGuardian({ quotaMb })} options={QUOTA_PRESETS_MB.filter((mb) => mb <= MAX_QUOTA_MB).map((mb) => ({ value: mb, label: formatMb(mb) }))} />
+
+      <Options
+        upper={upper}
+        label={t("guardian.segments")}
+        footer={s.segmentBits > 0 && s.segments.length > 0 ? t("guardian.segmentChosen", { segment: s.segments[0]! + 1, n: 2 ** s.segmentBits }) : undefined}
+        value={s.segmentBits}
+        onChange={(bits) => void chooseSegment(bits)}
+        options={SEGMENT_BITS_CHOICES.map((bits) => ({ value: bits, label: bits === 0 ? t("guardian.segment.all") : t("guardian.segment.part", { n: 2 ** bits }) }))}
+      />
+      {choosing ? <Loading label={t("common.loading")} /> : null}
+      {s.segmentBits > 0 ? <Button kind="plain" label={t("guardian.choose")} onPress={() => void chooseSegment(s.segmentBits)} full={false} /> : null}
+
+      <Group label={t("guardian.copy")} upper={upper} footer={t("guardian.verifiedNote")}>
+        <Row label={t("guardian.stop")} icon="pause-circle-outline" onPress={() => void enable(false)} />
+        <Row label={t("guardian.clear")} icon="trash-outline" destructive onPress={clear} />
+      </Group>
     </Screen>
   );
 }

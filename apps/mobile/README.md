@@ -13,6 +13,20 @@ A local-first app for iOS and Android built with Expo (SDK 58, React Native 0.88
 | Network | Default relay `https://humanmemoryprotocol.org` (test network `humanity-preview-3`). Every screen that reads or publishes shows the network, and test networks are labeled as such. Any HMP 2 relay can be chosen in Settings. |
 | Languages | English, Russian, Spanish (identical keys and placeholders, checked by tests). Light and dark themes in the palette of Section 6.1. |
 
+## Design
+
+Restrained and timeless, within SPECIFICATION Section 6.1 (`src/ui/theme.ts`):
+
+- **Color tokens.** Only the five palette colors and their tints. Text meets 4.5:1 on every surface; borders and selected states meet 3:1. Gold is a fill or a rule, never text on ivory; `accentText` is the gold that may carry words. At most one gold button per screen.
+- **Type.** The system font for the interface. The system serif (New York on iOS, Noto Serif on Android) for titles and memory text, which has lining numerals and Cyrillic. Nothing is downloaded.
+- **Memories as artifacts, not posts.** A provenance line, the text in the reading serif, a short gold rule and a colophon (`MemoryView`). No boxes, counts or avatars.
+- **Writing as a deliberate act.** Four steps in a sheet (message, signature, optional details, review). The 24-hour hold is shown as the time left and the exact time it ends, not as a countdown.
+- **Private and public are never confused.** Notes carry a lock and "Private"; public writing carries "Public. Anyone may read and copy this." and offers "Keep it private instead", which moves the text into a new note.
+- **Platform patterns.** An icon tab bar, large titles, grouped lists, sheets and checkmark lists instead of chip clouds. Guardian controls appear only after opting in. Every tab stays mounted, so drafts and signing survive switching tabs.
+- **Motion.** None beyond system sheets. One light haptic after signing and after publishing.
+
+The direction came from three design reviews (platform conventions; editorial identity and typography; UX and accessibility).
+
 ## Not in this version
 
 - The Guardian syncs only while the app is open (at most every 15 minutes, and only when the person's conditions are met). Background sync, serving the copy to others and exporting it as an HMP 2 archive are not implemented.

@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { Pressable, Text, View, useColorScheme } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ThemeContext, useTheme } from "./src/ui/components";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { ThemeContext, useTheme, type IconName } from "./src/ui/components";
 import { AppProvider, useApp } from "./src/ui/context";
-import { DARK, LIGHT } from "./src/ui/theme";
+import { NavContext, type Nav, type Tab } from "./src/ui/nav";
+import { DARK, LIGHT, S, TYPE } from "./src/ui/theme";
 import { NotesScreen } from "./src/ui/NotesScreen";
 import { WriteScreen } from "./src/ui/WriteScreen";
 import { ReadScreen } from "./src/ui/ReadScreen";
@@ -12,46 +14,67 @@ import { GuardianScreen } from "./src/ui/GuardianScreen";
 import { SettingsScreen } from "./src/ui/SettingsScreen";
 import type { MessageKey } from "./src/i18n";
 
-type Tab = "notes" | "write" | "read" | "guardian" | "settings";
-const TABS: { id: Tab; label: MessageKey }[] = [
-  { id: "notes", label: "tab.notes" },
-  { id: "write", label: "tab.write" },
-  { id: "read", label: "tab.read" },
-  { id: "guardian", label: "tab.guardian" },
-  { id: "settings", label: "tab.settings" },
+const TABS: { id: Tab; label: MessageKey; icon: IconName; active: IconName }[] = [
+  { id: "notes", label: "tab.notes", icon: "lock-closed-outline", active: "lock-closed" },
+  { id: "write", label: "tab.write", icon: "create-outline", active: "create" },
+  { id: "read", label: "tab.read", icon: "library-outline", active: "library" },
+  { id: "guardian", label: "tab.guardian", icon: "shield-checkmark-outline", active: "shield-checkmark" },
+  { id: "settings", label: "tab.settings", icon: "settings-outline", active: "settings" },
 ];
 
 function Shell() {
   const { t } = useApp();
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>("notes");
+  const [noteSeed, setNoteSeed] = useState<string | null>(null);
+  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed }), [tab, noteSeed]);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top", "left", "right", "bottom"]}>
-      <View style={{ flex: 1 }}>
-        {tab === "notes" ? <NotesScreen /> : tab === "write" ? <WriteScreen /> : tab === "read" ? <ReadScreen /> : tab === "guardian" ? <GuardianScreen /> : <SettingsScreen />}
-      </View>
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", borderTopWidth: 1, borderColor: theme.border, backgroundColor: theme.surface }}>
-        {TABS.map((x) => {
-          const on = x.id === tab;
-          return (
-            <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t(x.label)} onPress={() => setTab(x.id)} style={{ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", borderTopWidth: 3, borderColor: on ? theme.accent : "transparent" }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? theme.text : theme.muted, fontSize: 13, fontWeight: on ? "700" : "400" }}>
-                {t(x.label)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+    <NavContext.Provider value={nav}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top", "left", "right"]}>
+        {/* Every tab stays mounted, so a draft, an open note or signing in progress survives switching tabs. */}
+        <View style={{ flex: 1, display: tab === "notes" ? "flex" : "none" }}>
+          <NotesScreen />
+        </View>
+        <View style={{ flex: 1, display: tab === "write" ? "flex" : "none" }}>
+          <WriteScreen />
+        </View>
+        <View style={{ flex: 1, display: tab === "read" ? "flex" : "none" }}>
+          <ReadScreen />
+        </View>
+        <View style={{ flex: 1, display: tab === "guardian" ? "flex" : "none" }}>
+          <GuardianScreen />
+        </View>
+        <View style={{ flex: 1, display: tab === "settings" ? "flex" : "none" }}>
+          <SettingsScreen />
+        </View>
+      </SafeAreaView>
+      <SafeAreaView edges={["bottom"]} style={{ backgroundColor: theme.surface2, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: "row" }}>
+          {TABS.map((x) => {
+            const on = x.id === tab;
+            return (
+              <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t(x.label)} onPress={() => setTab(x.id)} style={{ flex: 1, minHeight: 56, alignItems: "center", justifyContent: "center", paddingTop: S.sm, paddingBottom: S.xs }}>
+                <Ionicons name={on ? x.active : x.icon} size={24} color={on ? theme.text : theme.text3} />
+                <Text maxFontSizeMultiplier={1.4} numberOfLines={1} style={[TYPE.meta, { fontSize: 11, lineHeight: 14, marginTop: 2, color: on ? theme.text : theme.text3, fontWeight: on ? "600" : "400" }]}>
+                  {t(x.label)}
+                </Text>
+                <View style={{ height: 2, width: 18, marginTop: 3, borderRadius: 1, backgroundColor: on ? theme.accent : "transparent" }} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </SafeAreaView>
+    </NavContext.Provider>
   );
 }
 
 function Splash({ error }: { error: string | null }) {
   const theme = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Text style={{ color: theme.text, fontSize: 26, letterSpacing: 6, fontFamily: "Georgia" }}>HUMANITY</Text>
-      {error ? <Text style={{ color: theme.danger, marginTop: 16, textAlign: "center" }}>{error}</Text> : null}
+    <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: "center", justifyContent: "center", padding: S.xl }}>
+      <Text style={[TYPE.title, { color: theme.text, letterSpacing: 8 }]}>HUMANITY</Text>
+      <View style={{ width: 24, height: 1, backgroundColor: theme.accent, marginTop: S.lg }} />
+      {error ? <Text style={{ color: theme.danger, marginTop: S.lg, textAlign: "center" }}>{error}</Text> : null}
     </View>
   );
 }

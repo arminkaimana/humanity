@@ -1,87 +1,180 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Note } from "../logic/notes";
 import { shareTextFile } from "../platform/device";
-import { Button, Card, Field, H1, Notice, P, Row, Screen, useTheme } from "./components";
+import { Button, Empty, HeaderAction, Icon, Notice, Screen, Sheet, useTheme } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
+import { useNav } from "./nav";
+import { RADIUS, S, TYPE } from "./theme";
 
-export function NotesScreen() {
-  const { notes, t, locale } = useApp();
+function PrivateMark() {
+  const { t } = useApp();
   const theme = useTheme();
-  const [query, setQuery] = useState("");
-  const [list, setList] = useState<Note[]>([]);
-  const [editing, setEditing] = useState<Note | "new" | null>(null);
-
-  const reload = useCallback(() => {
-    notes.list(query).then(setList, () => setList([]));
-  }, [notes, query]);
-  useEffect(reload, [reload]);
-
-  if (editing) return <NoteEditor note={editing === "new" ? null : editing} onDone={() => (setEditing(null), reload())} />;
-
-  const exportAs = async (kind: "json" | "md") => {
-    const day = new Date().toISOString().slice(0, 10);
-    if (kind === "json") await shareTextFile(`humanity-notes-${day}.json`, await notes.exportJson(), "application/json");
-    else await shareTextFile(`humanity-notes-${day}.md`, await notes.exportMarkdown(), "text/markdown");
-  };
-
   return (
-    <Screen>
-      <H1>{t("notes.title")}</H1>
-      <Notice>{t("notes.private")}</Notice>
-      <Field label={t("notes.search")} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" />
-      <Row>
-        <Button label={t("notes.new")} onPress={() => setEditing("new")} />
-      </Row>
-      {list.length === 0 ? <P muted>{query.trim() ? t("notes.noResults", { query: query.trim() }) : t("notes.empty")}</P> : null}
-      {list.map((n) => (
-        <Card key={n.id} onPress={() => setEditing(n)} label={n.title || t("notes.untitled")}>
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: "600", marginBottom: 4 }}>{n.title || t("notes.untitled")}</Text>
-          <Text numberOfLines={2} style={{ color: theme.muted, fontSize: 15 }}>
-            {n.body}
-          </Text>
-          <Text style={{ color: theme.muted, fontSize: 13, marginTop: 6 }}>{t("notes.edited", { date: formatDate(n.updated_at, locale) })}</Text>
-        </Card>
-      ))}
-      {list.length > 0 && !query ? (
-        <View style={{ marginTop: 8 }}>
-          <Row>
-            <Button kind="secondary" label={t("notes.exportJson")} onPress={() => void exportAs("json")} />
-            <Button kind="secondary" label={t("notes.exportMarkdown")} onPress={() => void exportAs("md")} />
-          </Row>
-        </View>
-      ) : null}
-    </Screen>
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Icon name="lock-closed" size={14} color={theme.text2} />
+      <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6 }]}>{t("notes.privateShort")}</Text>
+    </View>
   );
 }
 
-function NoteEditor({ note, onDone }: { note: Note | null; onDone: () => void }) {
+export function NotesScreen() {
+  const { notes, t, locale } = useApp();
+  const { noteSeed, setNoteSeed } = useNav();
+  const theme = useTheme();
+  const [query, setQuery] = useState("");
+  const [list, setList] = useState<Note[]>([]);
+  const [total, setTotal] = useState(0);
+  const [editing, setEditing] = useState<{ note: Note | null; seed?: string } | null>(null);
+
+  const reload = useCallback(() => {
+    notes.list(query).then(setList, () => setList([]));
+    notes.list().then((all) => setTotal(all.length), () => setTotal(0));
+  }, [notes, query]);
+  useEffect(reload, [reload]);
+
+  // Text handed over from Write ("Keep it private instead") opens as a new private note.
+  useEffect(() => {
+    if (noteSeed !== null) {
+      setEditing({ note: null, seed: noteSeed });
+      setNoteSeed(null);
+    }
+  }, [noteSeed, setNoteSeed]);
+
+  const exportMenu = () =>
+    Alert.alert(t("notes.export"), undefined, [
+      { text: t("notes.exportJson"), onPress: () => void notes.exportJson().then((s) => shareTextFile(`humanity-notes-${new Date().toISOString().slice(0, 10)}.json`, s, "application/json")) },
+      { text: t("notes.exportMarkdown"), onPress: () => void notes.exportMarkdown().then((s) => shareTextFile(`humanity-notes-${new Date().toISOString().slice(0, 10)}.md`, s, "text/markdown")) },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
+
+  return (
+    <>
+      <Screen title={t("notes.title")} subtitle={<PrivateMark />} right={<HeaderAction label={t("notes.newShort")} icon="add" onPress={() => setEditing({ note: null })} />}>
+        {total > 0 ? (
+          <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.surface1, borderRadius: RADIUS.control, paddingHorizontal: S.md, minHeight: 44, marginBottom: S.lg }}>
+            <Icon name="search" size={18} color={theme.text3} />
+            <TextInput
+              accessibilityLabel={t("notes.search")}
+              placeholder={t("notes.search")}
+              placeholderTextColor={theme.text3}
+              value={query}
+              onChangeText={setQuery}
+              autoCorrect={false}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              style={[TYPE.body, { flex: 1, color: theme.text, marginLeft: S.sm, paddingVertical: S.sm }]}
+            />
+          </View>
+        ) : null}
+        {total === 0 ? <Empty action={<Button full={false} center label={t("notes.new")} icon="add" onPress={() => setEditing({ note: null })} />}>{t("notes.empty")}</Empty> : null}
+        {total > 0 && list.length === 0 ? <Text style={[TYPE.body, { color: theme.text2 }]}>{t("notes.noResults", { query: query.trim() })}</Text> : null}
+        {list.length > 0 ? (
+          <View style={{ backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline, overflow: "hidden" }}>
+            {list.map((n, i) => (
+              <Pressable
+                key={n.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${t("notes.editorTitle")}, ${n.title || t("notes.untitled")}, ${t("notes.edited", { date: formatDate(n.updated_at, locale) })}`}
+                onPress={() => setEditing({ note: n })}
+                style={({ pressed }) => [{ paddingHorizontal: S.lg, paddingVertical: S.md, minHeight: 52, justifyContent: "center" }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }, pressed && { backgroundColor: theme.surface1 }]}
+              >
+                <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+                  <Text numberOfLines={1} style={[TYPE.body, { color: theme.text, fontWeight: "600", flex: 1 }]}>
+                    {n.title || n.body.split("\n")[0] || t("notes.untitled")}
+                  </Text>
+                  <Text style={[TYPE.meta, { color: theme.text3, marginLeft: S.sm }]}>{formatDate(n.updated_at, locale, false)}</Text>
+                </View>
+                {n.title && n.body ? (
+                  <Text numberOfLines={2} style={[TYPE.secondary, { color: theme.text2, marginTop: 2 }]}>
+                    {n.body}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {total > 0 ? (
+          <View style={{ marginTop: S.lg }}>
+            <Button kind="plain" icon="share-outline" label={t("notes.export")} onPress={exportMenu} full={false} />
+          </View>
+        ) : null}
+      </Screen>
+      {editing ? <NoteEditor note={editing.note} seed={editing.seed} onDone={() => (setEditing(null), reload())} /> : null}
+    </>
+  );
+}
+
+function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: string; onDone: () => void }) {
   const { notes, t } = useApp();
+  const theme = useTheme();
   const [title, setTitle] = useState(note?.title ?? "");
-  const [body, setBody] = useState(note?.body ?? "");
+  const [body, setBody] = useState(note?.body ?? seed ?? "");
+  const dirty = note ? title !== note.title || body !== note.body : title.trim() !== "" || body.trim() !== "";
+
   const save = async () => {
     if (note) await notes.update(note.id, title, body);
     else if (title.trim() || body.trim()) await notes.create(title, body);
     onDone();
   };
-  const remove = () => {
-    if (!note) return onDone();
-    Alert.alert(t("notes.deleteConfirm"), undefined, [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.delete"), style: "destructive", onPress: () => void notes.remove(note.id).then(onDone) },
+  const close = () => {
+    if (!dirty) return onDone();
+    Alert.alert(t("notes.discardTitle"), undefined, [
+      { text: t("notes.keepEditing"), style: "cancel" },
+      { text: t("notes.discard"), style: "destructive", onPress: onDone },
     ]);
   };
+  const remove = () =>
+    Alert.alert(t("notes.deleteConfirm"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => void notes.remove(note!.id).then(onDone) },
+    ]);
+
   return (
-    <Screen>
-      <Notice>{t("notes.private")}</Notice>
-      <Field label={t("notes.titleLabel")} value={title} onChangeText={setTitle} maxLength={200} />
-      <Field label={t("notes.bodyLabel")} value={body} onChangeText={setBody} multiline autoFocus={!note} />
-      <Row>
-        <Button label={t("common.save")} onPress={() => void save()} />
-        <Button kind="secondary" label={t("common.cancel")} onPress={onDone} />
-        {note ? <Button kind="danger" label={t("common.delete")} onPress={remove} /> : null}
-      </Row>
-    </Screen>
+    <Sheet
+      visible
+      onClose={close}
+      title={t("notes.editorTitle")}
+      closeLabel={t("common.cancel")}
+      right={
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.save")} onPress={() => void save()} hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: S.sm }}>
+          <Text style={{ color: theme.accentText, fontSize: 17, fontWeight: "600" }}>{t("common.save")}</Text>
+        </Pressable>
+      }
+    >
+      <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }} keyboardShouldPersistTaps="handled">
+        <PrivateMark />
+        {seed ? (
+          <View style={{ marginTop: S.md }}>
+            <Notice>{t("notes.fromWrite")}</Notice>
+          </View>
+        ) : null}
+        <TextInput
+          accessibilityLabel={t("notes.titleLabel")}
+          placeholder={t("notes.titleLabel")}
+          placeholderTextColor={theme.text3}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={200}
+          style={[TYPE.title, { color: theme.text, marginTop: S.lg, paddingVertical: S.sm }]}
+        />
+        <TextInput
+          accessibilityLabel={t("notes.bodyLabel")}
+          placeholder={t("notes.bodyLabel")}
+          placeholderTextColor={theme.text3}
+          value={body}
+          onChangeText={setBody}
+          multiline
+          autoFocus={!note && !seed}
+          style={[TYPE.body, { color: theme.text, minHeight: 280, textAlignVertical: "top", paddingVertical: S.sm }]}
+        />
+        {note ? (
+          <View style={{ marginTop: S.xl }}>
+            <Button kind="danger" label={t("common.delete")} onPress={remove} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Sheet>
   );
 }
