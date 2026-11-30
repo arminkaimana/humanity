@@ -70,3 +70,7 @@ Raised by the independent verifier and documentation reviews; resolved items are
 - One compromised curator or context editor key can sign a collection or context release; these records carry no authority over history.
 - Rate limiting relies on daily-rotating HMAC identifiers of client addresses and can be evaded by changing addresses; Turnstile and human review are the main defenses.
 - The pure-Python verifier is slow for very large archives (about 2.6 ms per signature).
+- Moderation runs in the interim automated legal-only mode (Specification Section 48): no human reviews submissions, there are no appeals, and Llama Guard 3 officially supports only English, French, German, Hindi, Italian, Portuguese, Spanish and Thai. Its accuracy in other languages, including Russian, has not been measured.
+- The Workers AI free allocation (10,000 Neurons per day) covers roughly 400 checks per day; beyond it, checks fail and submissions are refused until the next day unless the account is on Workers Paid.
+- Sealed family messages hide text, not existence: date, language, recipient, category, origin and public label stay public. AES-256-GCM and HKDF-SHA256 are not promised to stay secure for centuries.
+- The Python verifier checks sealed message structure and seal-key derivation but cannot decrypt (AES-GCM is not in the Python standard library); decryption is covered by the TypeScript implementation and the offline reader.

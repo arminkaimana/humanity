@@ -49,6 +49,7 @@ License: Apache-2.0 (see the repository LICENSE file).
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -90,6 +91,7 @@ SEP = {
     "PARTNER": "HMP:PARTNER:1",
     "SUPPRESSION_RETRACTION": "HMP:SUPPRESSION_RETRACTION:1",
     "KEY_COMPROMISE": "HMP:KEY_COMPROMISE:1",
+    "FAMILY_SEAL": "HMP:FAMILY_SEAL:1",
 }
 
 # Largest integer allowed in protocol JSON: 2^53 - 1 (exactly representable
@@ -121,6 +123,13 @@ LINEAGE_SCHEME = "pbkdf2-sha256-v1"
 LINEAGE_ITERATIONS = 600000
 FAMILY_SECRET_BYTES = 16
 
+# Sealed family messages (PROTOCOL.md Section 3.5).
+SEAL_SCHEME = "hkdf-sha256-aes256gcm-v1"
+SEAL_IV_BYTES = 12
+SEAL_TAG_BYTES = 16
+SEAL_KEY_BYTES = 32
+SEAL_MAX_PLAINTEXT_BYTES = 12288
+
 IDENTITY_TYPES = ("anonymous", "pseudonym", "self_declared_name")
 AUTHORSHIP_TYPES = ("human", "ai_assisted", "undisclosed", "transcribed")
 RECIPIENT_TYPES = ("next_generation", "future_year", "all_future_generations")
@@ -143,7 +152,7 @@ CATEGORIES = (
 PAYLOAD_FIELDS = (
     "protocol", "version", "type", "network_id", "nonce", "created_at", "language",
     "author", "origin", "recipient", "category", "content", "context_note",
-    "lineage", "author_key", "assisted_by", "consent_version", "moderation_policy_version",
+    "sealed", "lineage", "author_key", "assisted_by", "consent_version", "moderation_policy_version",
 )
 
 HEADER_FIELDS = (
@@ -760,6 +769,45 @@ class _Issues:
                 self.add("%s.%s" % (path, k), "missing_field", "Missing field")
 
 
+def _check_plain_text(issues, base, content, context_note):
+    _check_text(issues, base + ".content", content, MIN_CONTENT_CODE_POINTS,
+                MAX_CONTENT_CODE_POINTS, multiline=True, max_bytes=MAX_CONTENT_BYTES)
+    if context_note is not None:
+        _check_text(issues, base + ".context_note", context_note,
+                    1, MAX_CONTEXT_NOTE_CODE_POINTS, multiline=True)
+
+
+def _is_base64url_of_length(value, minimum, maximum):
+    if not isinstance(value, str):
+        return False
+    try:
+        n = len(from_base64url(value))
+    except HmpError:
+        return False
+    return minimum <= n <= maximum
+
+
+def validate_sealed_plaintext(data):
+    """Checks decrypted sealed plaintext: JCS of exactly {content, context_note} obeying the text rules."""
+    issues = _Issues()
+    if len(data) > SEAL_MAX_PLAINTEXT_BYTES:
+        issues.add("$sealed", "too_large", "Plaintext too large")
+        return issues.items
+    try:
+        value = parse_strict_json_bytes(data)
+    except HmpError:
+        issues.add("$sealed", "json", "Sealed plaintext is not strict JSON")
+        return issues.items
+    if not is_object(value):
+        issues.add("$sealed", "type", "Expected object")
+        return issues.items
+    issues.exact_keys("$sealed", value, ("content", "context_note"))
+    _check_plain_text(issues, "$sealed", value.get("content"), value.get("context_note"))
+    if not issues.items and canonical_bytes(value) != data:
+        issues.add("$sealed", "not_canonical", "Sealed plaintext must be JCS-encoded")
+    return issues.items
+
+
 def _check_text(issues, path, value, minimum, maximum, multiline, max_bytes=None):
     """Text rules of PROTOCOL.md Section 3.2. Verifiers check text; they never normalize it."""
     if not isinstance(value, str):
@@ -856,11 +904,26 @@ def validate_message_payload(value):
 
     if value.get("category") not in CATEGORIES:
         issues.add("$.category", "value", "Invalid category")
-    _check_text(issues, "$.content", value.get("content"), MIN_CONTENT_CODE_POINTS,
-                MAX_CONTENT_CODE_POINTS, multiline=True, max_bytes=MAX_CONTENT_BYTES)
-    if value.get("context_note") is not None:
-        _check_text(issues, "$.context_note", value.get("context_note"),
-                    1, MAX_CONTEXT_NOTE_CODE_POINTS, multiline=True)
+    sealed = value.get("sealed")
+    if sealed is None:
+        _check_plain_text(issues, "$", value.get("content"), value.get("context_note"))
+    elif not is_object(sealed):
+        issues.add("$.sealed", "type", "Expected object or null")
+    else:
+        issues.exact_keys("$.sealed", sealed, ("scheme", "iv", "ciphertext"))
+        if sealed.get("scheme") != SEAL_SCHEME:
+            issues.add("$.sealed.scheme", "value", "Unsupported seal scheme")
+        if not _is_base64url_of_length(sealed.get("iv"), SEAL_IV_BYTES, SEAL_IV_BYTES):
+            issues.add("$.sealed.iv", "format", "Expected 12 bytes of base64url")
+        if not _is_base64url_of_length(sealed.get("ciphertext"), SEAL_TAG_BYTES + 1,
+                                       SEAL_MAX_PLAINTEXT_BYTES + SEAL_TAG_BYTES):
+            issues.add("$.sealed.ciphertext", "format", "Ciphertext length out of range")
+        if value.get("content") is not None:
+            issues.add("$.content", "value", "Sealed messages carry no public content")
+        if value.get("context_note") is not None:
+            issues.add("$.context_note", "value", "Sealed messages carry no public context note")
+        if value.get("lineage") is None:
+            issues.add("$.lineage", "value", "Sealed messages require a lineage tag")
 
     lineage = value.get("lineage")
     if lineage is not None:
@@ -1828,6 +1891,29 @@ def derive_lineage_tag(secret, network_id, iterations=LINEAGE_ITERATIONS):
     return hashlib.pbkdf2_hmac("sha256", secret, lineage_salt(network_id), iterations, 32).hex()
 
 
+def hkdf_sha256(ikm, salt, info, length):
+    """RFC 5869 HKDF with HMAC-SHA256 (standard library only)."""
+    prk = hmac.new(salt, ikm, hashlib.sha256).digest()
+    okm, block, counter = b"", b"", 1
+    while len(okm) < length:
+        block = hmac.new(prk, block + info + bytes([counter]), hashlib.sha256).digest()
+        okm += block
+        counter += 1
+    return okm[:length]
+
+
+def derive_seal_key(secret, network_id, payload_nonce_hex):
+    """seal_key = HKDF-SHA256(secret, "HMP:FAMILY_SEAL:1" || 0x00 || network_id, nonce bytes, 32).
+
+    AES-256-GCM is not in the Python standard library, so this verifier derives keys and checks
+    sealed message structure but does not decrypt. Decryption is covered by the TypeScript
+    implementation and the offline reader (Web Crypto)."""
+    if len(secret) != FAMILY_SECRET_BYTES:
+        raise HmpError("invalid_length", "Family secret must be 16 bytes")
+    return hkdf_sha256(secret, domain_input(SEP["FAMILY_SEAL"], network_id.encode("utf-8")),
+                       from_hex(payload_nonce_hex, 16), SEAL_KEY_BYTES)
+
+
 # =============================================================================
 # 14a. Archive loading
 # =============================================================================
@@ -2032,6 +2118,25 @@ class VectorRunner:
             tag = derive_lineage_tag(secret, case["network_id"], case["iterations"])
             self.check(prefix + " tag", tag == case["tag"], tag)
 
+    def run_seal(self):
+        v = self.load("seal.json")
+        for case in v["cases"]:
+            secret = from_hex(case["family_secret_hex"], 16)
+            key = derive_seal_key(secret, case["network_id"], case["payload_nonce"])
+            self.check("seal key derivation", key.hex() == case["seal_key_hex"], key.hex())
+            plaintext = from_hex(case["plaintext_utf8_hex"])
+            self.check("sealed plaintext is valid JCS", validate_sealed_plaintext(plaintext) == [])
+            sealed = case["sealed"]
+            self.check("sealed iv matches", from_base64url(sealed["iv"], SEAL_IV_BYTES).hex() == case["iv_hex"])
+            self.check("ciphertext length is plaintext plus tag",
+                       len(from_base64url(sealed["ciphertext"])) == len(plaintext) + SEAL_TAG_BYTES)
+            other = derive_seal_key(from_hex("ffeeddccbbaa99887766554433221100", 16), case["network_id"], case["payload_nonce"])
+            self.check("other family secret gives another key", other.hex() == v["wrong_key_hex"] and other != key)
+        bad = canonical_bytes({"content": "Too short", "context_note": None})
+        self.check("sealed plaintext with short content rejected", validate_sealed_plaintext(bad) != [])
+        self.check("non-canonical sealed plaintext rejected",
+                   validate_sealed_plaintext(b'{ "content": "A sufficiently long message for the future.", "context_note": null}') != [])
+
     def run_messages(self):
         v = self.load("messages.json")
         genesis = self.load("archive/genesis.json")
@@ -2146,6 +2251,7 @@ class VectorRunner:
             ("signatures.json", self.run_signatures),
             ("merkle.json", self.run_merkle),
             ("lineage.json", self.run_lineage),
+            ("seal.json", self.run_seal),
             ("messages.json", self.run_messages),
             ("archive/", self.run_archive),
             ("certificate.json", self.run_certificate),
@@ -2226,7 +2332,10 @@ def read_archive(directory, out):
                 lineage = p.get("lineage")
                 if is_object(lineage):
                     out.write("Lineage:    %s (tag %s)\n" % (lineage.get("public_label") or "unlabelled", lineage.get("tag")))
-                out.write("\n%s\n" % p.get("content"))
+                if p.get("sealed") is not None:
+                    out.write("\n[sealed family message: readable only with the family key]\n")
+                else:
+                    out.write("\n%s\n" % p.get("content"))
                 if p.get("context_note"):
                     out.write("\nContext note: %s\n" % p.get("context_note"))
                 out.write("\n")

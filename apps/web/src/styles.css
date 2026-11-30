@@ -572,6 +572,14 @@ textarea {
   font-style: italic;
   color: var(--text-muted);
 }
+.message-sealed {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.message-sealed::before {
+  content: "\1F512\FE0E  ";
+  font-style: normal;
+}
 .message-recipient {
   font-family: var(--font-serif);
   color: var(--accent);

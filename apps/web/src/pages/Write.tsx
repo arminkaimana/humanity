@@ -101,6 +101,10 @@ export default function Write() {
   const [familyInput, setFamilyInput] = useState("");
   const [newFamilyKey, setNewFamilyKey] = useState<FamilyKey | null>(null);
   const [familyLabel, setFamilyLabel] = useState("");
+  const [seal, setSeal] = useState(false);
+  const [familyOnly, setFamilyOnly] = useState<string[] | null>(null);
+  const [familyOnlyAccepted, setFamilyOnlyAccepted] = useState(false);
+  const lineageRef = useRef<HTMLFieldSetElement>(null);
   const [authorMode, setAuthorMode] = useState<KeyMode>("none");
   const [authorInput, setAuthorInput] = useState("");
   const [newAuthorKey, setNewAuthorKey] = useState<KeyPair | null>(null);
@@ -205,6 +209,7 @@ export default function Write() {
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
     setSubmitError(null);
+    setFamilyOnly(null);
     const e = validate();
     setErrors(e);
     if (e.length) {
@@ -231,9 +236,10 @@ export default function Write() {
     };
     try {
       setPhase(familyKey ? "deriving" : "sending");
-      const prepared = await prepareSubmission(md, { familyKey, familyLabel: familyKey ? familyLabel || null : null, authorKey });
+      const sealIt = seal && familyKey !== null;
+      const prepared = await prepareSubmission(md, { familyKey, familyLabel: familyKey ? familyLabel || null : null, authorKey, seal: sealIt });
       setPhase("sending");
-      const res = await client.submit(prepared.payload, prepared.authorSignature, consents as Consents, token);
+      const res = await client.submit(prepared.payload, prepared.authorSignature, consents as Consents, token, prepared.sealKey);
       const record = (k: string | null) => {
         if (!k) return [];
         const list = sessionIds.get(k) ?? [];
@@ -250,13 +256,20 @@ export default function Write() {
         windowHours,
         familyKey,
         familyMessageIds: record(familyKey ? `f:${familyKey.hex}` : null),
+        sealed: sealIt,
         authorKey,
         authorMessageIds: record(authorKey ? `a:${authorKey.keyId}` : null),
       });
       clearSavedDraft();
       window.scrollTo(0, 0);
     } catch (err) {
-      if (err instanceof ApiError && err.code === "invalid_payload") {
+      if (err instanceof ApiError && err.code === "family_only") {
+        const reasons = (err.details as { reasons?: unknown } | undefined)?.reasons;
+        setFamilyOnly(Array.isArray(reasons) ? reasons.map(String) : []);
+        setFamilyOnlyAccepted(false);
+      } else if (err instanceof ApiError && err.code === "moderation_unavailable") {
+        setSubmitError(t("write.errors.unavailable"));
+      } else if (err instanceof ApiError && err.code === "invalid_payload") {
         const issues = Array.isArray(err.details) ? (err.details as { path?: string; message?: string }[]).map((i) => `${i.path ?? ""}: ${i.message ?? ""}`).join("; ") : "";
         setSubmitError(t("write.errors.protocol", { message: issues || err.message }));
       } else if (err instanceof TypeError) {
@@ -274,6 +287,8 @@ export default function Write() {
     setResult(null);
     setDraft(emptyDraft());
     setConsents(noConsents());
+    setSeal(false);
+    setFamilyOnly(null);
     setErrors([]);
     setToken(null);
     setResetSignal((n) => n + 1);
@@ -481,7 +496,7 @@ export default function Write() {
           <ErrorText field="f-note" />
         </div>
 
-        <fieldset>
+        <fieldset ref={lineageRef}>
           <legend>
             {t("write.lineage.legend")} <span className="muted">{t("common.optional")}</span>
           </legend>
@@ -511,6 +526,17 @@ export default function Write() {
               <label htmlFor="f-family">{t("write.lineage.keyLabel")}</label>
               <input id="f-family" type="text" autoComplete="off" spellCheck={false} lang="en" value={familyInput} onChange={(e) => setFamilyInput(e.target.value)} {...invalid("f-family")} />
               <ErrorText field="f-family" />
+            </div>
+          )}
+          {lineageMode !== "none" && (
+            <div className="field">
+              <label className="choice">
+                <input type="checkbox" id="f-seal" checked={seal} onChange={(e) => setSeal(e.target.checked)} aria-describedby="f-seal-hint" />
+                {t("write.lineage.seal")}
+              </label>
+              <p className="hint" id="f-seal-hint">
+                {t("write.lineage.sealHint")}
+              </p>
             </div>
           )}
           {lineageMode !== "none" && (
@@ -586,6 +612,32 @@ export default function Write() {
         {submitError && (
           <div className="notice notice-error" role="alert">
             <p>{submitError}</p>
+          </div>
+        )}
+
+        {familyOnly && (
+          <div className="notice" role="alert">
+            <p>
+              <strong>{t("write.familyOnly.title")}</strong>
+            </p>
+            <p>{t("write.familyOnly.body")}</p>
+            {familyOnly.length > 0 && <p className="small muted">{t("write.familyOnly.reasons", { reasons: familyOnly.map((r) => r.replace(/_/g, " ")).join(", ") })}</p>}
+            {familyOnlyAccepted ? (
+              <p>{t("write.familyOnly.next")}</p>
+            ) : (
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  if (lineageMode === "none") chooseLineage("new");
+                  setSeal(true);
+                  setFamilyOnlyAccepted(true);
+                  requestAnimationFrame(() => lineageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                }}
+              >
+                {t("write.familyOnly.action")}
+              </button>
+            )}
           </div>
         )}
 

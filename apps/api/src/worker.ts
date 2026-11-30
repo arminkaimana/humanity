@@ -4,7 +4,7 @@
  * Cloudflare is the initial deployment environment, never a permanent dependency: every service here comes from
  * platform-independent packages, and the same archive and protocol run on the Node.js reference deployment.
  *
- * Bindings: DB (D1), ARCHIVE (R2), COORDINATOR (Durable Object), ASSETS (static web app).
+ * Bindings: DB (D1), ARCHIVE (R2), COORDINATOR (Durable Object), ASSETS (static web app), optional AI (Workers AI).
  * Secrets: PUBLISHER_SECRET_KEY, MODERATOR_SECRET_KEY, ABUSE_SECRET, TURNSTILE_SECRET, optional ANTHROPIC_API_KEY.
  */
 
@@ -35,6 +35,12 @@ export interface Env {
   ARCHIVE: R2BucketLike;
   COORDINATOR: DurableObjectNamespace;
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** Workers AI binding, used by the default Llama Guard 3 classifier. */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  /** "workers-ai" (default when AI is bound) or "anthropic". */
+  CLASSIFIER?: string;
+  /** "legal_only" (Section 48) or "human_review". */
+  MODERATION_MODE?: string;
   ENVIRONMENT: "development" | "test" | "staging" | "production";
   PINNED_GENESIS_HASH: string;
   WITNESS_URLS: string;
@@ -64,7 +70,7 @@ function buildConfig(env: Env): NodeConfig {
     consentVersion: base.consentVersion,
     publication: { ...base.publication, ...o.publication },
     abuse: { ...base.abuse, ...o.abuse, abuseSecret: env.ABUSE_SECRET },
-    moderation: { ...base.moderation, ...o.moderation },
+    moderation: { ...base.moderation, ...o.moderation, ...(env.MODERATION_MODE === "legal_only" || env.MODERATION_MODE === "human_review" ? { mode: env.MODERATION_MODE } : {}) },
     retention: { ...base.retention, ...o.retention },
   };
   const errors = validateConfig(config);
@@ -73,6 +79,11 @@ function buildConfig(env: Env): NodeConfig {
 }
 
 async function classifierFor(env: Env): Promise<ModerationClassifier | null> {
+  if (env.CLASSIFIER !== "anthropic" && env.AI) {
+    const { WorkersAiModerationClassifier } = await import("@humanity/moderation/workers-ai");
+    const ai = env.AI;
+    return new WorkersAiModerationClassifier({ run: (model, input) => ai.run(model, input), model: env.CLASSIFIER === "workers-ai" ? env.CLASSIFIER_MODEL : undefined });
+  }
   if (!env.ANTHROPIC_API_KEY || !env.CLASSIFIER_MODEL) return null;
   const { AnthropicModerationClassifier } = await import("@humanity/moderation/anthropic");
   const { default: Anthropic } = await import("@anthropic-ai/sdk");

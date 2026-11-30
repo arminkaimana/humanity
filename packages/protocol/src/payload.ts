@@ -10,15 +10,18 @@ import {
   PROTOCOL,
   PROTOCOL_VERSION,
   RECIPIENT_TYPES,
+  SEAL_LIMITS,
+  SEAL_SCHEME,
   SEP,
   type Authorship,
   type Category,
   type IdentityType,
   type RecipientType,
 } from "./constants.js";
-import { codePointLength, isSha256Hex, randomBytes, toHex, utf8 } from "./encoding.js";
+import { codePointLength, equalBytes, fromBase64url, fromUtf8, isSha256Hex, randomBytes, toHex, utf8 } from "./encoding.js";
 import { objectHash } from "./hash.js";
 import { isPublicKey } from "./keys.js";
+import { canonicalBytes, parseStrictJson } from "./jcs.js";
 
 export interface MessagePayload {
   protocol: "HMP";
@@ -42,8 +45,11 @@ export interface MessagePayload {
     year: number | null;
   };
   category: Category;
-  content: string;
+  /** Public text, or null for a sealed family message (Section 47). */
+  content: string | null;
   context_note: string | null;
+  /** Encrypted { content, context_note } readable only with the family key (Section 47); null for public messages. */
+  sealed: SealedContent | null;
   lineage: LineageField | null;
   author_key: AuthorKeyField | null;
   /** Partner that helped record the message (Section 42.3); required for transcribed messages. */
@@ -57,6 +63,20 @@ export interface LineageField {
   iterations: number;
   tag: string;
   public_label: string | null;
+}
+
+export interface SealedContent {
+  scheme: typeof SEAL_SCHEME;
+  /** base64url, 12 bytes. */
+  iv: string;
+  /** base64url AES-256-GCM ciphertext followed by the 16-byte tag. */
+  ciphertext: string;
+}
+
+/** The plaintext of a sealed message, encoded as JCS before encryption. */
+export interface SealedPlaintext {
+  content: string;
+  context_note: string | null;
 }
 
 export interface AuthorKeyField {
@@ -149,6 +169,56 @@ function checkText(
   }
 }
 
+function checkPlainText(issues: Issues, base: string, content: unknown, contextNote: unknown): void {
+  checkText(issues, `${base}.content`, content, {
+    min: MESSAGE_LIMITS.minContentCodePoints,
+    max: MESSAGE_LIMITS.maxContentCodePoints,
+    maxBytes: MESSAGE_LIMITS.maxContentBytes,
+    multiline: true,
+  });
+  if (contextNote !== null) {
+    checkText(issues, `${base}.context_note`, contextNote, { min: 1, max: MESSAGE_LIMITS.maxContextNoteCodePoints, multiline: true });
+  }
+}
+
+function isBase64urlOfLength(value: unknown, min: number, max: number): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const n = fromBase64url(value).length;
+    return n >= min && n <= max;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates decrypted sealed plaintext bytes: they must be the JCS encoding of exactly { content, context_note },
+ * and both fields obey the same text rules as public messages.
+ */
+export function validateSealedPlaintext(bytes: Uint8Array): ValidationResult & { plaintext?: SealedPlaintext } {
+  const issues = new Issues();
+  if (bytes.length > SEAL_LIMITS.maxPlaintextBytes) {
+    issues.add("$sealed", "too_large", `Maximum ${SEAL_LIMITS.maxPlaintextBytes} bytes`);
+    return issues.result();
+  }
+  let value: unknown;
+  try {
+    value = parseStrictJson(fromUtf8(bytes));
+  } catch {
+    issues.add("$sealed", "json", "Sealed plaintext is not strict JSON");
+    return issues.result();
+  }
+  if (!isPlainObject(value)) {
+    issues.add("$sealed", "type", "Expected object");
+    return issues.result();
+  }
+  issues.exactKeys("$sealed", value, ["content", "context_note"]);
+  checkPlainText(issues, "$sealed", value.content, value.context_note);
+  if (issues.list.length === 0 && !equalBytes(canonicalBytes(value), bytes)) issues.add("$sealed", "not_canonical", "Sealed plaintext must be JCS-encoded");
+  const r = issues.result();
+  return r.ok ? { ok: true, plaintext: { content: value.content as string, context_note: value.context_note as string | null } } : r;
+}
+
 /** Validates a canonical message payload. All rules are protocol rules and are mirrored by every verifier. */
 export function validateMessagePayload(value: unknown): ValidationResult {
   const issues = new Issues();
@@ -170,6 +240,7 @@ export function validateMessagePayload(value: unknown): ValidationResult {
     "category",
     "content",
     "context_note",
+    "sealed",
     "lineage",
     "author_key",
     "assisted_by",
@@ -231,14 +302,21 @@ export function validateMessagePayload(value: unknown): ValidationResult {
   }
 
   if (!CATEGORIES.includes(value.category as Category)) issues.add("$.category", "value", "Invalid category");
-  checkText(issues, "$.content", value.content, {
-    min: MESSAGE_LIMITS.minContentCodePoints,
-    max: MESSAGE_LIMITS.maxContentCodePoints,
-    maxBytes: MESSAGE_LIMITS.maxContentBytes,
-    multiline: true,
-  });
-  if (value.context_note !== null) {
-    checkText(issues, "$.context_note", value.context_note, { min: 1, max: MESSAGE_LIMITS.maxContextNoteCodePoints, multiline: true });
+  const sealed = value.sealed;
+  if (sealed === null) {
+    checkPlainText(issues, "$", value.content, value.context_note);
+  } else if (!isPlainObject(sealed)) {
+    issues.add("$.sealed", "type", "Expected object or null");
+  } else {
+    issues.exactKeys("$.sealed", sealed, ["scheme", "iv", "ciphertext"]);
+    if (sealed.scheme !== SEAL_SCHEME) issues.add("$.sealed.scheme", "value", "Unsupported seal scheme");
+    if (!isBase64urlOfLength(sealed.iv, SEAL_LIMITS.ivBytes, SEAL_LIMITS.ivBytes)) issues.add("$.sealed.iv", "format", "Expected 12 bytes of base64url");
+    const minCipher = SEAL_LIMITS.tagBytes + 1;
+    const maxCipher = SEAL_LIMITS.maxPlaintextBytes + SEAL_LIMITS.tagBytes;
+    if (!isBase64urlOfLength(sealed.ciphertext, minCipher, maxCipher)) issues.add("$.sealed.ciphertext", "format", `Expected ${minCipher}–${maxCipher} bytes of base64url`);
+    if (value.content !== null) issues.add("$.content", "value", "Sealed messages carry no public content");
+    if (value.context_note !== null) issues.add("$.context_note", "value", "Sealed messages carry no public context note");
+    if (value.lineage === null) issues.add("$.lineage", "value", "Sealed messages require a lineage tag");
   }
 
   const lineage = value.lineage;
@@ -315,6 +393,8 @@ export interface MessageDraft {
   category: Category;
   content: string;
   contextNote?: string | null;
+  /** Set by sealing helpers; when present, content and contextNote are not published. */
+  sealed?: SealedContent | null;
   lineage?: LineageField | null;
   authorPublicKey?: string | null;
   /** Key id of the assisting partner (partner-assisted submissions only). */
@@ -351,8 +431,9 @@ export function buildMessagePayload(draft: MessageDraft): MessagePayload {
     origin: { country: draft.country ?? null, region: line(draft.region) },
     recipient: { type: draft.recipient.type, year: draft.recipient.type === "future_year" ? (draft.recipient.year ?? null) : null },
     category: draft.category,
-    content: text(draft.content) ?? "",
-    context_note: text(draft.contextNote),
+    content: draft.sealed ? null : (text(draft.content) ?? ""),
+    context_note: draft.sealed ? null : text(draft.contextNote),
+    sealed: draft.sealed ?? null,
     lineage: draft.lineage ? { ...draft.lineage, public_label: line(draft.lineage.public_label) } : null,
     author_key: draft.authorPublicKey ? { algorithm: "ed25519", public_key: draft.authorPublicKey } : null,
     assisted_by: draft.assistedByPartnerKeyId ? { partner_key_id: draft.assistedByPartnerKeyId } : null,

@@ -289,7 +289,7 @@ class TestArchive(unittest.TestCase):
                         json.dump(b[part], f, ensure_ascii=False)
             report = hv.verify_archive_directory(tmp, load("archive/expected.json")["genesis_hash"])
             self.assertTrue(report["ok"], report["issues"])
-            self.assertEqual(report["messages"], 11)
+            self.assertEqual(report["messages"], 12)
         finally:
             shutil.rmtree(tmp)
 
@@ -350,7 +350,7 @@ class TestCli(unittest.TestCase):
         code, out, _ = self.run_cli(["read", ARCHIVE])
         self.assertEqual(code, 0)
         self.assertIn("Хранитель", out)
-        self.assertEqual(out.count("Message #"), 11)
+        self.assertEqual(out.count("Message #"), 12)
 
 
 if __name__ == "__main__":

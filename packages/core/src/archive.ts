@@ -120,8 +120,8 @@ export function indexStatements(block: ArchiveBlock, blockHash: string): SqlStat
     const searchText = [p.content, p.context_note, p.author.display_name, p.origin.region].filter(Boolean).join(" ").toLowerCase();
     statements.push({
       sql: `INSERT OR IGNORE INTO published_messages (message_id, sequence, block_height, block_index, created_at, created_year, language, country, category, recipient_type,
-              recipient_year, identity_type, display_name, lineage_tag, author_key_id, content, search_text)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              recipient_year, identity_type, display_name, lineage_tag, author_key_id, content, search_text, sealed_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         e.message_id,
         h.first_message_sequence + i,
@@ -138,8 +138,9 @@ export function indexStatements(block: ArchiveBlock, blockHash: string): SqlStat
         p.author.display_name,
         p.lineage?.tag ?? null,
         p.author_key ? keyIdOf(p.author_key.public_key) : null,
-        p.content,
+        p.content ?? "",
         searchText,
+        p.sealed ? JSON.stringify({ ...p.sealed, nonce: p.nonce }) : null,
       ],
     });
   });

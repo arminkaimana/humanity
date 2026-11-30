@@ -143,9 +143,13 @@ export default function Message({ id }: { id: string }) {
             <h2 id="original-text" className="visually-hidden">
               {t("msg.originalText")}
             </h2>
-            <blockquote className="message-full" dir="auto" lang={p.language}>
-              {p.content}
-            </blockquote>
+            {p.sealed ? (
+              <p className="notice message-sealed">{t("card.sealed")}</p>
+            ) : (
+              <blockquote className="message-full" dir="auto" lang={p.language}>
+                {p.content}
+              </blockquote>
+            )}
             <p className="muted small">{t("msg.translationNote")}</p>
           </section>
           {p.context_note && (

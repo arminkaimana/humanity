@@ -55,7 +55,7 @@
     },
     "governance_transitions": [],
     "entry": {
-      "message_id": "c72e507b331dd9b6a18785e32a69ecc54471b44cf747431a080202bfd580b75e",
+      "message_id": "c4a298180ef32740a8f05d9c29fcd331de514da9a6edcda683aab3edf6322243",
       "payload": {
         "protocol": "HMP",
         "version": 1,
@@ -80,6 +80,7 @@
         "category": "hopes_for_the_future",
         "content": "إلى أهل المستقبل: نتمنى لكم السلام والمعرفة والرحمة، وأن تتذكروا من سبقوكم.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": {
           "algorithm": "ed25519",
@@ -89,14 +90,14 @@
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "author_signature": "qZnT_KV-WLh_dcFydJ8qTrj9XC4HJ7HdDlCyMJzhWUHvOTFz2dNkSTni5ITFiDWQQyuGui_hj5-SWyH3MLWaCA",
+      "author_signature": "7xADhGIxVUPk0IxuR26O2oy05IdPaWERBU2etrvhyoNBpnu_-v765iGgZToBQxQbd2MuIt2I7RJBu8SSRDbkBw",
       "moderation": {
         "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
         "policy_version": "1.0",
         "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
         "review_type": "automated",
         "decided_on": "2026-11-29",
-        "signature": "f-WEh5PXaQ0Qael-4IGjzfIAbEYfMgZ2iGmg9J_nxCSEa6icLNSQcX5rL-jCUOGTGTpc9hlmbLsOK-jZpSanCg"
+        "signature": "vpVFSNJ60xgwXFBg48ywCqctzz_k2Q6Sgh6ZobI0ptC2idpZl9i0waYSeVibcE5L4TYVwzx9HK8sngeew8CdDg"
       }
     },
     "block_header": {
@@ -111,8 +112,8 @@
       "message_count": 4,
       "first_message_sequence": 1,
       "last_message_sequence": 4,
-      "merkle_root": "fbe7dfbaa479b54275ad9f23d00088d1d24a3cf3c2ce5c8405a7043436d69a03",
-      "body_hash": "352505a9a89943c335aaecc8a9a1195529b8b4546e6646ee93935e0acac76a00",
+      "merkle_root": "5fdbeaff9486f623d19c2d28408c2b97594afcfd026f91168dd0b4ad26ecfd9b",
+      "body_hash": "eb115eb44199d1e86562383b93f5d382bf282b01351da245c369d3d183c49d39",
       "publisher_key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
       "hash_algorithm": "sha256",
       "signature_algorithm": "ed25519"
@@ -124,27 +125,27 @@
       "network_id": "humanity-test",
       "epoch": 1,
       "height": 1,
-      "block_hash": "b57fb2e1fd743e895ebfa2d621cdc9e1f9970146e06c2c77ff82bf2739e56502",
+      "block_hash": "5d8ee91835f29a1d798a685eaf4052d2ccbcebdc14155152061f956a2abe3a95",
       "publisher_signature": {
         "key_id": "0bfa08e0eb62d0e8ae3b1ce79a4e44d680b907846cbb0f1ddc381011f92fb1c6",
-        "signature": "Ocqw6I8cgb5tAZqpkcAyuLjBhN7h_1ZdtCgQR3bwwTrT3rSwUTpwijrE4NSGFu0VhFYYDKur2yduVoDwhKO_Cw"
+        "signature": "Stzb7WWCjsPBmhuv25BYdMPfd1uBm97JilxCbKMdxrV_QusRFQZux471j6ssUJ3ZaqrAP12Bu1_xEdfzxtNQBA"
       },
       "witness_signatures": [
         {
           "key_id": "903e03cbe552b22cb48b4aebd52628cb3933c40a41fbfd0da65ed3f5a9a57912",
-          "signature": "Bw71ohmKdnSGUwCX1oVGN8LY30u86i1djJCC5cHRsX-1vlxvZM4odSyvvH47J_TND_e-WptZvefOZTrqwwxOAQ"
+          "signature": "4dFoJQI6TCl8bRvFc8Hs8OI3VFlS4QWcFvI3K4rZ6ntTVrCBkR4li5C3r7-FvllkjuD08RMKnQonZw-WVZagDg"
         },
         {
           "key_id": "e28d2d30ea4113d53d6539e29d0930bb3c6b18feead6d85310c548858f466de9",
-          "signature": "F_tL5z-cgEvWeBXa-eTnNhwmpMCj7CJ7eJ4i2CR1cg5Bbu8QlA5aMlIdnMauyIPLah9xohBijNy5eHzAIRbnDg"
+          "signature": "XMVUe3ErvvyYyBv9_I-FQ7Dvz_0BALVa18a1zE-n_8EUDbJuEQaug4NyNh4Zb8W1OFS_UkC6jxsnQr3hhnrgAA"
         },
         {
           "key_id": "a1b36c19cc66fc9dbc1462ac7b980d332d324be0258107cf770ad56c6562e57e",
-          "signature": "HxCsjMXVlXvayLkrLRpLm6yIWsBOE8VVIO7ZTpcYKtnd-1O1haKIIJSxQJTiuhPRhsv03B-QImg8mRyR6Q8yAg"
+          "signature": "z8uf9CWIRANgJkbT7s_tljlI-Wi2UjN0UEDG8xm_udsxwlQS5_ApUuWBrNTWwrVW59cpkvKfx9WjOd6i-djxDw"
         },
         {
           "key_id": "590f71aa63bbd45549e44c889f005e3922ae0bdbb2887c911791e3e55ad413fa",
-          "signature": "S65yH7Ta6IxSgujkrlLG4n0SopII7EM7_yRulDyN3uAf8lzNviQdYW9C9Y0HeFuyJgZXx7WUxS2pMKkP96EiDQ"
+          "signature": "5xAK7UwVjdm4miaY1vJXiHzJNXBC7hotaCsJaADcuWG3V-Ef0vAbjqKypXeeENrnul8dvYq_i-YB1FPsgD1uAQ"
         }
       ]
     },
@@ -152,8 +153,8 @@
       "leaf_index": 2,
       "tree_size": 4,
       "path": [
-        "be0cc2928abda1efa9205a53b02948595e67428dbbadf08220b6fb60c9bf0ada",
-        "72ae0f2f20b24fe0ca0c519ec38b7fac8ee7e0ef383717e4e27eda072b136494"
+        "9e941594f0a99a431843658d4fabb0faf35aae2a6bee0e5706d62d87c3bd17e5",
+        "d42cfc1073305780e6eb7184f89be06685f715512793fc4d2d00cbf2b2ebe041"
       ]
     },
     "anchor": {
@@ -164,16 +165,16 @@
         "network_id": "humanity-test",
         "date": "2026-11-29",
         "block_hashes": [
-          "b57fb2e1fd743e895ebfa2d621cdc9e1f9970146e06c2c77ff82bf2739e56502",
-          "4853d92a9ed049220ba3babcd01292472d4b8b7f9d7123529ca5c251ecb2578d"
+          "5d8ee91835f29a1d798a685eaf4052d2ccbcebdc14155152061f956a2abe3a95",
+          "794f5832ccad9b1594a1d0125dce0bfadde669e2f9c3caf719a0a32648586570"
         ],
-        "merkle_root": "1a4abac33d6fee1cf4992959bb1538ea4eab0d69bdc6dee1672ad615b08bdf8a"
+        "merkle_root": "efdf57ad724b432e821c04de4d62b4c989911ea9f55cd4d326f729a49a0cb67d"
       },
       "inclusion_proof": {
         "leaf_index": 0,
         "tree_size": 2,
         "path": [
-          "d26fa996e8a61b664fb594da47ea75a76b1a26416af9abfe40bc3a7ea5d2f17f"
+          "0e4af461bb4ed7ac339fc25e0121c4f5f1ac17619d680977cc52da3a6c4eb94c"
         ]
       },
       "ots_proof": null,
@@ -182,5 +183,5 @@
     "verification_instructions": "See docs/protocol/PROTOCOL.md, Section 'Message certificates'."
   },
   "trusted_genesis_hash": "17672eb8b36b4a4ba6913c6684f48f4c8a5ba9d8d013defdf86ebcd94d37c979",
-  "anchor_digest": "38776cc02b2375bebad27676583986c1729c5132336829e8927322c85e902397"
+  "anchor_digest": "9516972b6c31e62ce2e70810e9dd989c3b6d97fa1ccc8d013acf018e8479e65f"
 }

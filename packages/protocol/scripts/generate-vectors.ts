@@ -24,6 +24,10 @@ import {
   computeMessageId,
   computeTransitionHash,
   deriveLineageTag,
+  deriveSealKey,
+  openSealed,
+  sealWithKey,
+  sealedPlaintextBytes,
   familySecretToWords,
   fromHex,
   inclusionPath,
@@ -142,6 +146,32 @@ const entries: BlockEntry[] = contents.map(([language, content], i) =>
     i === 2 ? author.secretKey : undefined,
   ),
 );
+// 5b. A sealed family message (Section 47): readable only with the family key.
+const sealedDraft = testDraft(net.networkId, 9, { language: "ru", lineage, recipient: { type: "next_generation" as const }, category: "love_and_family" });
+const sealKey = deriveSealKey(familySecret, net.networkId, sealedDraft.nonce!);
+const sealedPlain = sealedPlaintextBytes("Моим правнукам: ваш прадед болел, но не сдавался. Вот что я хочу, чтобы вы знали о нашей семье.", "Private family note.");
+const sealedIv = fromHex("0102030405060708090a0b0c");
+const sealed = sealWithKey(sealKey, sealedPlain, sealedIv);
+if (openSealed(sealKey, sealed).context_note !== "Private family note.") throw new Error("seal round trip failed");
+entries.push(makeEntry(net, { ...sealedDraft, sealed }));
+write("seal.json", {
+  description:
+    "seal_key = HKDF-SHA256(ikm = family secret, salt = UTF8('HMP:FAMILY_SEAL:1') || 0x00 || UTF8(network_id), info = payload nonce bytes, L = 32). plaintext = JCS({content, context_note}); ciphertext = AES-256-GCM(seal_key, iv, aad = empty) || tag, base64url.",
+  cases: [
+    {
+      family_secret_hex: toHex(familySecret),
+      network_id: net.networkId,
+      payload_nonce: sealedDraft.nonce,
+      seal_key_hex: toHex(sealKey),
+      iv_hex: toHex(sealedIv),
+      plaintext_utf8_hex: toHex(sealedPlain),
+      sealed,
+      message_id: computeMessageId(entries[8]!.payload),
+    },
+  ],
+  wrong_key_hex: toHex(deriveSealKey(fromHex("ffeeddccbbaa99887766554433221100"), net.networkId, sealedDraft.nonce!)),
+});
+
 write("messages.json", {
   description: "message_id = hex(SHA256(UTF8('HMP:MESSAGE:1') || 0x00 || JCS(payload))); entry_digest uses 'HMP:ENTRY:1'.",
   cases: entries.map((e) => ({ payload: e.payload, canonical: canonicalize(e.payload), message_id: computeMessageId(e.payload), entry: e, entry_digest: computeEntryDigest(e) })),
@@ -152,13 +182,17 @@ write("messages.json", {
     { payload: { ...entries[0]!.payload, recipient: { type: "future_year", year: 2000 } }, reason: "recipient year in the past" },
     { payload: { ...entries[0]!.payload, author: { ...entries[0]!.payload.author, authorship: "transcribed" } }, reason: "transcribed without assisted_by" },
     { payload: { ...entries[0]!.payload, assisted_by: { partner_key_id: "XYZ" } }, reason: "malformed assisted_by" },
+    { payload: { ...entries[8]!.payload, content: "Sealed messages must not also carry public text." }, reason: "sealed message with public content" },
+    { payload: { ...entries[8]!.payload, lineage: null }, reason: "sealed message without lineage" },
+    { payload: { ...entries[8]!.payload, sealed: { ...entries[8]!.payload.sealed!, iv: "AAAA" } }, reason: "sealed iv of wrong length" },
+    { payload: { ...entries[0]!.payload, content: null }, reason: "public message without content" },
   ],
 });
 
 // 6. A complete archive with governance succession and a redaction tombstone
 const state = { height: 0, previousHash: net.genesisHash, sequence: 0 };
 const b1 = makeBlock(net, entries.slice(0, 4), state, { createdAt: "2026-11-29T19:00:00Z" });
-const b2 = makeBlock(net, entries.slice(4, 8), state, { createdAt: "2026-11-29T20:00:00Z" });
+const b2 = makeBlock(net, entries.slice(4, 9), state, { createdAt: "2026-11-29T20:00:00Z" });
 const successor = testKey("vectors:successor-publisher");
 const transition: GovernanceTransition = {
   protocol: PROTOCOL,
@@ -192,7 +226,7 @@ write("archive/expected.json", {
   transition_hash: computeTransitionHash(transition),
   head_height: 3,
   head_hash: computeBlockHash(b3.header),
-  messages: 11,
+  messages: 12,
   block_hashes: [b1, b2, b3].map((b) => computeBlockHash(b.header)),
   body_hashes: [b1, b2, b3].map((b) => computeBodyHash(b.body.entries.map((e) => computeEntryDigest(e as BlockEntry)))),
   trusted_public_keys: { publisher_epoch1: net.publisher.publicKey, publisher_epoch2: successor.publicKey },

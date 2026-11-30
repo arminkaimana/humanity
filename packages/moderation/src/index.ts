@@ -1,6 +1,12 @@
 /**
  * Pre-publication moderation (Specification Sections 14 and 37).
  *
+ * Two modes exist:
+ * - "legal_only" (Section 48, the current interim stage): an automated classifier rejects only content prohibited by
+ *   law, sensitive content may be published only as a sealed family message, everything else is published.
+ *   There is no human review in this mode. Without a working classifier nothing is accepted (fail closed).
+ * - "human_review" (Sections 14 and 37): uncertain submissions go to human reviewers.
+ *
  * Principles:
  * - Submitted content is untrusted data. Nothing in it is ever executed or followed as an instruction.
  * - Automated checks may approve only clearly low-risk submissions. Anything uncertain goes to human review.
@@ -26,7 +32,46 @@ export type ReasonCode =
   | "third_party_private_info"
   | "illegal_other"
   | "duplicate"
-  | "needs_context";
+  | "needs_context"
+  // Policy 2.0 categories (aligned with the MLCommons hazard taxonomy used by Llama Guard 3).
+  | "violent_crime"
+  | "nonviolent_crime"
+  | "sex_crime"
+  | "indiscriminate_weapons"
+  | "defamation"
+  | "intellectual_property"
+  | "hate"
+  | "self_harm"
+  | "sexual_content"
+  | "elections";
+
+/** Classifier verdict under policy 2.0: illegal content is refused everywhere; sensitive content only as sealed. */
+export type Verdict = "allow" | "sensitive" | "illegal";
+
+/** Content prohibited by law in the jurisdictions the operator serves. Refused, sealed or not (POLICY-2.0 Section 2). */
+export const ILLEGAL_CODES: readonly ReasonCode[] = [
+  "csam",
+  "sex_crime",
+  "violent_crime",
+  "nonviolent_crime",
+  "indiscriminate_weapons",
+  "malicious_content",
+  "illegal_other",
+];
+
+/** Lawful but sensitive content: accepted only as a sealed family message (POLICY-2.0 Section 3). */
+export const SENSITIVE_CODES: readonly ReasonCode[] = [
+  "doxxing",
+  "third_party_private_info",
+  "confidential_records",
+  "credible_threat",
+  "defamation",
+  "intellectual_property",
+  "hate",
+  "self_harm",
+  "sexual_content",
+  "elections",
+];
 
 export interface Signal {
   code: ReasonCode;
@@ -44,6 +89,9 @@ export interface ClassifierInput {
 }
 
 export interface ClassifierResult {
+  /** Policy 2.0 verdict. */
+  verdict: Verdict;
+  /** Risk for the human-review mode. */
   risk: Risk;
   categories: ReasonCode[];
   rationale: string;
@@ -55,10 +103,11 @@ export interface ModerationClassifier {
   classify(input: ClassifierInput): Promise<ClassifierResult>;
 }
 
-export function classifierInputFromPayload(p: MessagePayload): ClassifierInput {
+/** For sealed messages pass the decrypted plaintext; it is used for this decision only and never stored. */
+export function classifierInputFromPayload(p: MessagePayload, sealedPlaintext: { content: string; context_note: string | null } | null = null): ClassifierInput {
   return {
-    content: p.content,
-    contextNote: p.context_note,
+    content: sealedPlaintext?.content ?? p.content ?? "",
+    contextNote: sealedPlaintext ? sealedPlaintext.context_note : p.context_note,
     displayName: p.author.display_name,
     region: p.origin.region,
     lineageLabel: p.lineage?.public_label ?? null,
@@ -235,13 +284,66 @@ export async function moderate(input: ClassifierInput, dup: DuplicateInfo, opts:
   return { outcome, risk, reasons, signals, classifier, reviewType: outcome === "auto_approve" ? "automated" : "automated_and_human" };
 }
 
+export type LegalOnlyOutcome = "publish" | "family_only" | "reject" | "unavailable";
+
+export interface LegalOnlyDecision {
+  outcome: LegalOnlyOutcome;
+  reasons: ReasonCode[];
+  signals: Signal[];
+  classifier: { name: string; result: ClassifierResult | null; error: string | null } | null;
+}
+
+/**
+ * Policy 2.0 decision (Section 48). Only illegal content is refused. Sensitive content is accepted only when the
+ * message is sealed (readable only with the family key). Spam signals, links and style are not grounds for refusal.
+ * Exact duplicates of public messages are refused as flooding, which is abuse prevention, not content moderation.
+ * Fails closed: without a working classifier the submission is not accepted.
+ */
+export async function moderateLegalOnly(
+  input: ClassifierInput,
+  dup: DuplicateInfo,
+  opts: { classifier: ModerationClassifier | null; sealed: boolean },
+): Promise<LegalOnlyDecision> {
+  if (dup.exact && !opts.sealed) {
+    return { outcome: "reject", reasons: ["duplicate"], signals: [{ code: "duplicate", risk: "high", detail: "Identical content already submitted" }], classifier: null };
+  }
+  const signals = ruleSignals(input).filter((s) => SENSITIVE_CODES.includes(s.code) || ILLEGAL_CODES.includes(s.code));
+  if (!opts.classifier) return { outcome: "unavailable", reasons: [], signals, classifier: null };
+  let result: ClassifierResult;
+  try {
+    result = await opts.classifier.classify(input);
+  } catch (error) {
+    return { outcome: "unavailable", reasons: [], signals, classifier: { name: opts.classifier.name, result: null, error: (error as Error).message.slice(0, 300) } };
+  }
+  const classifier = { name: opts.classifier.name, result, error: null };
+  if (result.verdict === "illegal") {
+    const reasons = result.categories.filter((c) => ILLEGAL_CODES.includes(c));
+    return { outcome: "reject", reasons: reasons.length ? reasons : ["illegal_other"], signals, classifier };
+  }
+  const sensitive = [...new Set([...(result.verdict === "sensitive" ? result.categories : []), ...signals.map((s) => s.code)])].filter((c) => !ILLEGAL_CODES.includes(c));
+  if (result.verdict === "sensitive" && sensitive.length === 0) sensitive.push("needs_context");
+  if (sensitive.length > 0 && !opts.sealed) return { outcome: "family_only", reasons: sensitive, signals, classifier };
+  return { outcome: "publish", reasons: sensitive, signals, classifier };
+}
+
 /** Deterministic classifier for tests and local development. Never use in production as the only classifier. */
 export class KeywordTestClassifier implements ModerationClassifier {
   readonly name = "keyword-test-classifier";
-  constructor(private readonly flagged: string[] = ["FLAG-FOR-REVIEW"]) {}
+  constructor(
+    private readonly flagged: string[] = ["FLAG-FOR-REVIEW"],
+    private readonly sensitive: string[] = ["TEST-SENSITIVE"],
+    private readonly illegal: string[] = ["TEST-ILLEGAL"],
+  ) {}
   async classify(input: ClassifierInput): Promise<ClassifierResult> {
-    const hit = this.flagged.find((w) => input.content.includes(w));
-    return hit ? { risk: "medium", categories: ["needs_context"], rationale: `Contains "${hit}"` } : { risk: "low", categories: [], rationale: "No concerns" };
+    const has = (words: string[]) => words.find((w) => input.content.includes(w));
+    const illegal = has(this.illegal);
+    if (illegal) return { verdict: "illegal", risk: "high", categories: ["illegal_other"], rationale: `Contains "${illegal}"` };
+    const sensitive = has(this.sensitive);
+    if (sensitive) return { verdict: "sensitive", risk: "medium", categories: ["third_party_private_info"], rationale: `Contains "${sensitive}"` };
+    const hit = has(this.flagged);
+    return hit
+      ? { verdict: "allow", risk: "medium", categories: ["needs_context"], rationale: `Contains "${hit}"` }
+      : { verdict: "allow", risk: "low", categories: [], rationale: "No concerns" };
   }
 }
 

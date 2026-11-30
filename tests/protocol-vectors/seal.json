@@ -1,0 +1,20 @@
+{
+  "description": "seal_key = HKDF-SHA256(ikm = family secret, salt = UTF8('HMP:FAMILY_SEAL:1') || 0x00 || UTF8(network_id), info = payload nonce bytes, L = 32). plaintext = JCS({content, context_note}); ciphertext = AES-256-GCM(seal_key, iv, aad = empty) || tag, base64url.",
+  "cases": [
+    {
+      "family_secret_hex": "00112233445566778899aabbccddeeff",
+      "network_id": "humanity-test",
+      "payload_nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+      "seal_key_hex": "a45093da4610f9c6e4ea7e4dd844d5158f4362d930b7faeb288912fc2193afb0",
+      "iv_hex": "0102030405060708090a0b0c",
+      "plaintext_utf8_hex": "7b22636f6e74656e74223a22d09cd0bed0b8d0bc20d0bfd180d0b0d0b2d0bdd183d0bad0b0d0bc3a20d0b2d0b0d18820d0bfd180d0b0d0b4d0b5d0b420d0b1d0bed0bbd0b5d0bb2c20d0bdd0be20d0bdd0b520d181d0b4d0b0d0b2d0b0d0bbd181d18f2e20d092d0bed18220d187d182d0be20d18f20d185d0bed187d1832c20d187d182d0bed0b1d18b20d0b2d18b20d0b7d0bdd0b0d0bbd0b820d0be20d0bdd0b0d188d0b5d0b920d181d0b5d0bcd18cd0b52e222c22636f6e746578745f6e6f7465223a22507269766174652066616d696c79206e6f74652e227d",
+      "sealed": {
+        "scheme": "hkdf-sha256-aes256gcm-v1",
+        "iv": "AQIDBAUGBwgJCgsM",
+        "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+      },
+      "message_id": "edbdea6d4a448c9a0bae44c1ecf0563acf3a98ddb7dfcd7a3fd31dc1db8ca7d1"
+    }
+  ],
+  "wrong_key_hex": "6738a1bf3a76ab1694716e31e37df68d9addb7d81f8b80f97b4884add10df8e2"
+}

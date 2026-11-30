@@ -31,6 +31,7 @@ export interface MessageFilters {
   block?: number;
   lineage_tag?: string;
   author_key_id?: string;
+  exclude_sealed?: boolean;
   cursor?: string;
   limit?: number;
   order?: "asc" | "desc";
@@ -50,6 +51,8 @@ export interface MessageSummary {
   display_name: string | null;
   content: string | null;
   suppressed: string | null;
+  /** Present for sealed family messages (Section 47): decrypt with the family key; content is then null. */
+  sealed: { scheme: string; iv: string; ciphertext: string; nonce: string } | null;
 }
 
 const VERIFICATION_INSTRUCTIONS =
@@ -86,6 +89,7 @@ export class ReadService {
     if (f.block) add("block_height = ?", f.block);
     if (f.lineage_tag) add("lineage_tag = ?", f.lineage_tag);
     if (f.author_key_id) add("author_key_id = ?", f.author_key_id);
+    if (f.exclude_sealed) add("sealed_json IS NULL");
     const desc = f.order !== "asc";
     if (f.cursor) {
       const c = Number(f.cursor);
@@ -93,21 +97,26 @@ export class ReadService {
       add(desc ? "sequence < ?" : "sequence > ?", c);
     }
     const limit = Math.min(Math.max(f.limit ?? 20, 1), 100);
-    const rows = await this.db.all<MessageSummary & { suppressed_scope: string | null }>(
-      `SELECT message_id, sequence, block_height, created_at, language, country, category, recipient_type, recipient_year, identity_type, display_name, content, suppressed_scope
+    const rows = await this.db.all<Omit<MessageSummary, "sealed"> & { suppressed_scope: string | null; sealed_json: string | null }>(
+      `SELECT message_id, sequence, block_height, created_at, language, country, category, recipient_type, recipient_year, identity_type, display_name, content, suppressed_scope, sealed_json
        FROM published_messages ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY sequence ${desc ? "DESC" : "ASC"} LIMIT ?`,
       [...params, limit + 1],
     );
-    const items = rows.slice(0, limit).map(({ suppressed_scope, ...r }) => ({ ...r, content: suppressed_scope ? null : r.content, suppressed: suppressed_scope }));
+    const items: MessageSummary[] = rows.slice(0, limit).map(({ suppressed_scope, sealed_json, ...r }) => ({
+      ...r,
+      content: suppressed_scope || sealed_json ? null : r.content,
+      suppressed: suppressed_scope,
+      sealed: sealed_json && !suppressed_scope ? (JSON.parse(sealed_json) as MessageSummary["sealed"]) : null,
+    }));
     return { items, next_cursor: rows.length > limit ? String(items[items.length - 1]!.sequence) : null };
   }
 
   async randomMessage(): Promise<MessageSummary | null> {
-    const max = await this.db.first<{ m: number | null }>("SELECT MAX(sequence) AS m FROM published_messages WHERE suppressed_scope IS NULL");
+    const max = await this.db.first<{ m: number | null }>("SELECT MAX(sequence) AS m FROM published_messages WHERE suppressed_scope IS NULL AND sealed_json IS NULL");
     if (!max?.m) return null;
     const pick = 1 + Math.floor(Math.random() * max.m);
-    const r = await this.listMessages({ cursor: String(pick - 1), order: "asc", limit: 1 });
-    return r.items[0] ?? (await this.listMessages({ limit: 1 })).items[0] ?? null;
+    const r = await this.listMessages({ cursor: String(pick - 1), order: "asc", limit: 1, exclude_sealed: true });
+    return r.items[0] ?? (await this.listMessages({ limit: 1, exclude_sealed: true })).items[0] ?? null;
   }
 
   private async blockFiles(height: number): Promise<{ header: BlockHeader; body: BlockBody; certificate: BlockCertificate; hash: string }> {
@@ -245,6 +254,11 @@ export class ReadService {
       withdrawal_window_hours: this.config.publication.withdrawalWindowHours,
       consent_version: this.config.consentVersion,
       moderation_policy_version: this.config.moderation.policy.version,
+      moderation_mode: this.config.moderation.mode,
+      moderation_mode_warning:
+        this.config.moderation.mode === "legal_only"
+          ? "Interim automated moderation: only illegal content is refused, sensitive content is accepted only as sealed family messages, and no human reviews submissions (Specification Section 48)."
+          : null,
       genesis_test: null,
       ...extra,
     };

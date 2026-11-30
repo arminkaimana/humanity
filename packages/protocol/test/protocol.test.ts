@@ -354,7 +354,7 @@ describe("message certificates", () => {
     expect(ok.ok).toBe(true);
     expect(verifyMessageCertificate(cert, "0".repeat(64)).ok).toBe(false);
     const tampered = structuredClone(cert);
-    tampered.entry.payload.content = tampered.entry.payload.content.replace("future", "past!!");
+    tampered.entry.payload.content = tampered.entry.payload.content!.replace("future", "past!!");
     expect(verifyMessageCertificate(tampered, net.genesisHash).ok).toBe(false);
   });
 });

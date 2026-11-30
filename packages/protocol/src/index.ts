@@ -10,6 +10,7 @@ export * from "./governance.js";
 export * from "./block.js";
 export * from "./records.js";
 export * from "./lineage.js";
+export * from "./seal.js";
 export * from "./anchor.js";
 export * from "./verifier.js";
 export * as testing from "./testing.js";

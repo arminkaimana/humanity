@@ -18,6 +18,7 @@ export interface SubmissionResult {
   windowHours: number | null;
   familyKey: FamilyKey | null;
   familyMessageIds: string[];
+  sealed: boolean;
   authorKey: KeyPair | null;
   authorMessageIds: string[];
 }
@@ -113,6 +114,7 @@ export default function Submitted({ result, onAnother }: { result: SubmissionRes
         </label>
       </section>
 
+      {result.sealed && <p className="notice warning-text">{t("submitted.sealed")}</p>}
       {result.familyKey && <FamilyKeySheet familyKey={result.familyKey} ctx={{ ...ctx, messageIds: result.familyMessageIds }} />}
       {result.authorKey && <AuthorKeySheet authorKey={result.authorKey} ctx={{ ...ctx, messageIds: result.authorMessageIds }} />}
 

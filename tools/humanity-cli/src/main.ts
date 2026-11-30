@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AdminAuth, GuardianNode, StorePeerSource, rebuildIndex, systemClock, verifyStoredArchive } from "@humanity/core";
+import { AdminAuth, GuardianNode, StorePeerSource, listBlocks, readBlock, rebuildIndex, systemClock, verifyStoredArchive } from "@humanity/core";
 import { initialMigrations, migrate } from "@humanity/database";
 import { SqliteDatabase } from "@humanity/database/sqlite";
 import {
@@ -20,10 +20,13 @@ import {
   familySecretToWords,
   newFamilySecret,
   parseFamilyKey,
+  isTombstone,
+  openSealedWithFamilySecret,
   replayGovernance,
   acceptTransition,
   verifyAuthorAttestation,
   verifyMessageCertificate,
+  type BlockEntry,
   type GenesisManifest,
   type GovernanceTransition,
   type GovernanceTransitionCertificate,
@@ -87,7 +90,7 @@ Keys and networks
   key show-public --key FILE                      Print public key and key id
   genesis create --input FILE --out FILE          Create a genesis manifest from public keys
   genesis hash --file FILE                        Print a genesis hash
-  devnet create --dir DIR [--witnesses 4 --quorum 3 --base-port 8800 --window-hours 0 --docker]
+  devnet create --dir DIR [--witnesses 4 --quorum 3 --base-port 8800 --window-hours 0 --docker --policy-version 1.0]
 
 Nodes (Cloudflare-independent reference deployment)
   serve --config publisher.json                   Run a publisher node (API, coordinator, anchoring)
@@ -121,6 +124,7 @@ Governance
 Families and authors
   lineage new-key                                 Create a family key (printed once)
   lineage tag --network ID --key "words or hex"   Derive the lineage tag offline
+  lineage find --network ID --key K --dir ARCHIVE  List a family's messages and open sealed ones
   author new-key --out FILE                       Create an author key file
   author verify --public-key KEY --message-id HEX --signature SIG
 
@@ -194,6 +198,7 @@ async function main(argv: string[]): Promise<number> {
           withdrawalWindowHours: num(flags, "window-hours", 0),
           blockIntervalMinutes: num(flags, "interval-minutes", 0),
           docker: flags.docker === true,
+          policyVersion: flags["policy-version"] === undefined ? undefined : str(flags, "policy-version"),
         });
         out({ dir: n.dir, genesis_hash: n.genesisHash, publisher: n.publisherConfig, witnesses: n.witnessConfigs, guardian: n.guardianConfig, readme: join(n.dir, "README.txt") });
         return 0;
@@ -427,9 +432,39 @@ async function main(argv: string[]): Promise<number> {
         out({ words: familySecretToWords(s), hex: familySecretToHex(s), warning: "Write this down and keep it with family documents. It is shown once and cannot be recovered." });
         return 0;
       }
-      if (sub === "tag" || sub === "find") {
+      if (sub === "tag" || (sub === "find" && flags.dir === undefined)) {
         const tag = await deriveLineageTag(parseFamilyKey(str(flags, "key")), str(flags, "network"));
-        out({ lineage_tag: tag, next: "Search for this tag in any archive copy, mirror or the offline reader." });
+        out({ lineage_tag: tag, next: "Search for this tag in any archive copy, mirror or the offline reader, or run `humanity lineage find --dir ARCHIVE`." });
+        return 0;
+      }
+      if (sub === "find") {
+        // Finds a family's messages in a local archive and opens sealed ones with the family key (Section 47).
+        const secret = parseFamilyKey(str(flags, "key"));
+        const network = str(flags, "network");
+        const tag = await deriveLineageTag(secret, network);
+        const store = new FilesystemStore(resolve(str(flags, "dir")));
+        const found: Record<string, unknown>[] = [];
+        for (const loc of (await listBlocks(store)).blocks) {
+          const b = await readBlock(store, loc);
+          if (!b) continue;
+          for (const e of b.body.entries) {
+            if (isTombstone(e)) continue;
+            const p = (e as BlockEntry).payload;
+            if (p.lineage?.tag !== tag) continue;
+            let text: { content: string | null; context_note: string | null } = { content: p.content, context_note: p.context_note };
+            let sealed: string | null = null;
+            if (p.sealed) {
+              try {
+                text = openSealedWithFamilySecret(secret, network, p.nonce, p.sealed);
+                sealed = "opened";
+              } catch {
+                sealed = "cannot_open_with_this_key";
+              }
+            }
+            found.push({ message_id: e.message_id, block_height: loc.height, created_at: p.created_at, sealed, ...text });
+          }
+        }
+        out({ lineage_tag: tag, messages: found });
         return 0;
       }
       break;

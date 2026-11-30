@@ -100,7 +100,9 @@ export function Field({ label, value, mono }: { label: string; value: ReactNode;
 }
 
 /** A published message summary. Content is rendered as text only. */
-export function MessageCard({ m }: { m: MessageSummary }) {
+export type CardMessage = MessageSummary & { opened?: "ok" | "failed" };
+
+export function MessageCard({ m }: { m: CardMessage }) {
   const { t, locale } = useI18n();
   const excerpt = m.content && m.content.length > 420 ? `${Array.from(m.content).slice(0, 400).join("")}…` : m.content;
   return (
@@ -110,11 +112,14 @@ export function MessageCard({ m }: { m: MessageSummary }) {
         <span aria-hidden="true">·</span>
         <span>{codeLabel(t, "category", m.category)}</span>
       </header>
+      {m.sealed && (
+        <p className="message-sealed small">{t(m.opened === "ok" ? "card.sealedOpened" : m.opened === "failed" ? "card.sealedFailed" : "card.sealed")}</p>
+      )}
       {m.content !== null ? (
         <p className="message-text" dir="auto" lang={m.language}>
           {excerpt}
         </p>
-      ) : (
+      ) : m.sealed ? null : (
         <p className="message-unavailable">{m.suppressed ? t("card.suppressed", { scope: m.suppressed }) : t("msg.unavailable")}</p>
       )}
       <footer className="message-card-meta">
@@ -138,7 +143,7 @@ export function MessageCard({ m }: { m: MessageSummary }) {
   );
 }
 
-export function MessageList({ items }: { items: MessageSummary[] }) {
+export function MessageList({ items }: { items: CardMessage[] }) {
   return (
     <ul className="message-list">
       {items.map((m) => (

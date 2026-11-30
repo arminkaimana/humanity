@@ -9,6 +9,11 @@ import {
   canonicalBytes,
   computeMessageId,
   deriveLineageTag,
+  deriveSealKey,
+  generateNonce,
+  openSealed,
+  sealWithKey,
+  sealedPlaintextBytes,
   familySecretToHex,
   familySecretToWords,
   fromBase64url,
@@ -29,6 +34,7 @@ import {
   type MessageCertificate,
   type MessageDraft,
   type MessagePayload,
+  type SealedPlaintext,
 } from "@humanity/protocol";
 
 export const CONSENT_KEYS = [
@@ -84,6 +90,8 @@ export interface MessageSummary {
   display_name: string | null;
   content: string | null;
   suppressed: string | null;
+  /** Sealed family message: decrypt with openFamilyMessage(); content is null. */
+  sealed: { scheme: "hkdf-sha256-aes256gcm-v1"; iv: string; ciphertext: string; nonce: string } | null;
 }
 
 export interface Page<T> {
@@ -127,10 +135,10 @@ export class HumanityClient {
     return json as T;
   }
 
-  submit(payload: MessagePayload, authorSignature: string | null, consents: Consents, turnstileToken: string | null) {
+  submit(payload: MessagePayload, authorSignature: string | null, consents: Consents, turnstileToken: string | null, sealKey: string | null = null) {
     return this.request<{ receipt_id: string; receipt_secret: string; status: ReceiptStatus }>("/v1/submissions", {
       method: "POST",
-      body: JSON.stringify({ payload, author_signature: authorSignature, consents }),
+      body: JSON.stringify({ payload, author_signature: authorSignature, consents, ...(sealKey ? { seal_key: sealKey } : {}) }),
       headers: turnstileToken ? { "x-turnstile-token": turnstileToken } : {},
     });
   }
@@ -235,16 +243,44 @@ export interface PreparedSubmission {
   payload: MessagePayload;
   messageId: string;
   authorSignature: string | null;
+  /** Sealed messages only: the per-message key sent once with the submission (never the family key). */
+  sealKey: string | null;
 }
 
-/** Builds, validates and (optionally) signs a payload in the browser. */
-export async function prepareSubmission(draft: MessageDraft, opts: { familyKey?: FamilyKey | null; familyLabel?: string | null; authorKey?: KeyPair | null } = {}): Promise<PreparedSubmission> {
+/**
+ * Builds, validates and (optionally) signs a payload in the browser.
+ * With `seal: true` the text is encrypted with the family key (Section 47); the family key never leaves the device.
+ */
+export async function prepareSubmission(
+  draft: MessageDraft,
+  opts: { familyKey?: FamilyKey | null; familyLabel?: string | null; authorKey?: KeyPair | null; seal?: boolean } = {},
+): Promise<PreparedSubmission> {
   const lineage = opts.familyKey ? await lineageField(opts.familyKey.secret, draft.networkId, opts.familyLabel ?? null) : null;
-  const payload = buildMessagePayload({ ...draft, lineage, authorPublicKey: opts.authorKey?.publicKey ?? null });
+  let sealKey: string | null = null;
+  let sealedDraft: Partial<MessageDraft> = {};
+  if (opts.seal) {
+    if (!opts.familyKey) throw new ApiError(400, "family_key_required", "A sealed family message needs a family key");
+    const nonce = draft.nonce ?? generateNonce();
+    let plaintext: Uint8Array;
+    try {
+      plaintext = sealedPlaintextBytes(draft.content, draft.contextNote ?? null);
+    } catch (error) {
+      throw new ApiError(400, "invalid_payload", (error as Error).message);
+    }
+    const key = deriveSealKey(opts.familyKey.secret, draft.networkId, nonce);
+    sealedDraft = { nonce, sealed: sealWithKey(key, plaintext) };
+    sealKey = toBase64url(key);
+  }
+  const payload = buildMessagePayload({ ...draft, ...sealedDraft, lineage, authorPublicKey: opts.authorKey?.publicKey ?? null });
   const v = validateMessagePayload(payload);
   if (!v.ok) throw new ApiError(400, "invalid_payload", v.issues.map((i) => `${i.path}: ${i.message}`).join("; "), v.issues);
   const messageId = computeMessageId(payload);
-  return { payload, messageId, authorSignature: opts.authorKey ? signAuthorAttestation(opts.authorKey.secretKey, messageId) : null };
+  return { payload, messageId, authorSignature: opts.authorKey ? signAuthorAttestation(opts.authorKey.secretKey, messageId) : null, sealKey };
+}
+
+/** Opens a sealed family message with the family key. Throws when the key does not belong to this message. */
+export function openFamilyMessage(familyKey: FamilyKey, networkId: string, sealed: { scheme: string; iv: string; ciphertext: string; nonce: string }): SealedPlaintext {
+  return openSealed(deriveSealKey(familyKey.secret, networkId, sealed.nonce), { scheme: sealed.scheme as "hkdf-sha256-aes256gcm-v1", iv: sealed.iv, ciphertext: sealed.ciphertext });
 }
 
 export * from "@humanity/protocol";

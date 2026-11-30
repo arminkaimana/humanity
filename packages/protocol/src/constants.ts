@@ -35,6 +35,7 @@ export const SEP = {
   PARTNER: "HMP:PARTNER:1",
   SUPPRESSION_RETRACTION: "HMP:SUPPRESSION_RETRACTION:1",
   KEY_COMPROMISE: "HMP:KEY_COMPROMISE:1",
+  FAMILY_SEAL: "HMP:FAMILY_SEAL:1",
 } as const;
 
 export type DomainSeparator = (typeof SEP)[keyof typeof SEP];
@@ -61,6 +62,16 @@ export const BLOCK_LIMITS = {
 export const LINEAGE_SCHEME = "pbkdf2-sha256-v1" as const;
 export const LINEAGE_ITERATIONS = 600_000 as const;
 export const FAMILY_SECRET_BYTES = 16 as const;
+
+/** Sealed family messages (Specification Section 47). */
+export const SEAL_SCHEME = "hkdf-sha256-aes256gcm-v1" as const;
+export const SEAL_LIMITS = {
+  ivBytes: 12,
+  tagBytes: 16,
+  keyBytes: 32,
+  /** Maximum size of the canonical plaintext JSON object { content, context_note }. */
+  maxPlaintextBytes: 12288,
+} as const;
 
 export const IDENTITY_TYPES = ["anonymous", "pseudonym", "self_declared_name"] as const;
 export const AUTHORSHIP_TYPES = ["human", "ai_assisted", "undisclosed", "transcribed"] as const;

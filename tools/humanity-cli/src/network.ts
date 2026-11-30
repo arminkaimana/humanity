@@ -70,6 +70,8 @@ export interface DevnetOptions {
   blockIntervalMinutes: number;
   /** Generate configuration for docker-compose service names instead of localhost. */
   docker?: boolean;
+  /** Moderation policy adopted in genesis: reads docs/moderation/POLICY-<version>.md. Defaults to 1.0. */
+  policyVersion?: string;
 }
 
 export interface Devnet {
@@ -96,10 +98,11 @@ export function createDevnet(o: DevnetOptions): Devnet {
   const admin = k("operator-admin");
   const witnesses = Array.from({ length: o.witnesses }, (_, i) => k(`witness-${i + 1}`));
 
-  const policyPath = o.repoRoot ? join(o.repoRoot, "docs/moderation/POLICY-1.0.md") : null;
-  const policyBytes = policyPath && existsSync(policyPath) ? new Uint8Array(readFileSync(policyPath)) : utf8("Humanity moderation policy 1.0 (development placeholder)");
+  const policyVersion = o.policyVersion ?? "1.0";
+  const policyPath = o.repoRoot ? join(o.repoRoot, `docs/moderation/POLICY-${policyVersion}.md`) : null;
+  const policyBytes = policyPath && existsSync(policyPath) ? new Uint8Array(readFileSync(policyPath)) : utf8(`Humanity moderation policy ${policyVersion} (development placeholder)`);
   mkdirSync(join(o.dir, "policies"), { recursive: true });
-  writeFileSync(join(o.dir, "policies", "1.0.txt"), policyBytes);
+  writeFileSync(join(o.dir, "policies", `${policyVersion}.txt`), policyBytes);
   const genesis = createGenesis({
     network_id: o.networkId,
     created_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
@@ -110,7 +113,7 @@ export function createDevnet(o: DevnetOptions): Devnet {
       witness_keys: witnesses.map((w) => w.publicKey),
       witness_quorum: o.quorum,
       moderation_operator_keys: [moderator.publicKey],
-      moderation_policies: [{ version: "1.0", digest: toHex(sha256(policyBytes)) }],
+      moderation_policies: [{ version: policyVersion, digest: toHex(sha256(policyBytes)) }],
       suppression_signer_keys: [suppressor.publicKey],
       suppression_threshold: 1,
       curator_keys: [curator.publicKey],

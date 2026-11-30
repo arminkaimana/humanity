@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { lineageTagFor, readFamilyKey, type MessageSummary } from "@humanity/sdk";
+import { lineageTagFor, openFamilyMessage, readFamilyKey } from "@humanity/sdk";
 import { client, loadNetwork } from "../api";
 import { useI18n } from "../i18n";
 import { groupHex } from "../lib/text";
-import { ErrorNotice, MessageList } from "../components/common";
+import { ErrorNotice, MessageList, type CardMessage } from "../components/common";
 
-type Phase = { s: "idle" } | { s: "deriving" } | { s: "searching"; tag: string } | { s: "done"; tag: string; items: MessageSummary[]; more: boolean } | { s: "error"; error: unknown; tag?: string };
+type Phase = { s: "idle" } | { s: "deriving" } | { s: "searching"; tag: string } | { s: "done"; tag: string; items: CardMessage[]; more: boolean } | { s: "error"; error: unknown; tag?: string };
 
 export default function Lineage() {
   const { t } = useI18n();
@@ -30,7 +30,17 @@ export default function Lineage() {
       tag = await lineageTagFor(key, net.networkId);
       setPhase({ s: "searching", tag });
       const page = await client.lineage(tag);
-      setPhase({ s: "done", tag, items: page.items, more: page.next_cursor !== null });
+      // Sealed messages are opened here, on this device, with the family key (Section 47). Nothing is sent.
+      const items: CardMessage[] = page.items.map((m) => {
+        if (!m.sealed) return m;
+        try {
+          const plain = openFamilyMessage(key, net.networkId, m.sealed);
+          return { ...m, content: plain.content, opened: "ok" as const };
+        } catch {
+          return { ...m, opened: "failed" as const };
+        }
+      });
+      setPhase({ s: "done", tag, items, more: page.next_cursor !== null });
     } catch (err) {
       setPhase({ s: "error", error: err, tag: tag || undefined });
     }

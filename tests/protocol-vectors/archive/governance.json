@@ -8,7 +8,7 @@
       "from_epoch": 1,
       "to_epoch": 2,
       "previous_transition_hash": "17672eb8b36b4a4ba6913c6684f48f4c8a5ba9d8d013defdf86ebcd94d37c979",
-      "last_finalized_block_hash": "4853d92a9ed049220ba3babcd01292472d4b8b7f9d7123529ca5c251ecb2578d",
+      "last_finalized_block_hash": "794f5832ccad9b1594a1d0125dce0bfadde669e2f9c3caf719a0a32648586570",
       "last_finalized_height": 2,
       "new_config": {
         "epoch": 2,
@@ -49,21 +49,21 @@
     "witness_signatures": [
       {
         "key_id": "e28d2d30ea4113d53d6539e29d0930bb3c6b18feead6d85310c548858f466de9",
-        "signature": "zilCgaiSrGbgY7fLgmf80rJSRVaI6tLx9IH0aQU013J-ouanRxxHd9iHAjkjVcWldiBsTtibO2VoTFeqSEp8Ag"
+        "signature": "rjkGF0qZ7960Wky_ushqaxB01bQt3ApmN1yz0T6sIhBYArQj_y6MrlHDFmoRAKyT6Ay-yTr6lQlOVGQKO8_IDg"
       },
       {
         "key_id": "a1b36c19cc66fc9dbc1462ac7b980d332d324be0258107cf770ad56c6562e57e",
-        "signature": "NbvJG_ZS_FwcYt6wuCoo58Jjgwb0mOBfVtneLzMqSbiaEEPvS19UehnGwzRM_J8pOrdHDJEWHWLtvbHhokwiCQ"
+        "signature": "8-5JP8JJaiTvNdM3Ffv8gH6Y4JKPQcOdQljVQpkDH-znGX1-Os0Wpv0Dz10iaSqboPsxg_BQLb-SH8HueQCRDg"
       },
       {
         "key_id": "590f71aa63bbd45549e44c889f005e3922ae0bdbb2887c911791e3e55ad413fa",
-        "signature": "mF6t2FWwF34qk7wZYBR7vSRzrCl40ft9oKyM2jbT18rqlucPFsMO_TY6MFB5HClMxiPlzUanfZs7o2af_Bs5Aw"
+        "signature": "lqnl3b686suwsRepf7FB2ukAwzPUFDr1dlW4misa-_uk3JnE6vH8Y6modKMMUby_ouBiWBqsY8kVGIHrnAjZBQ"
       }
     ],
     "acceptance_signatures": [
       {
         "key_id": "e9f2078e7a75b6b3b394b46f9fdcca039eecb810f8b5a50126d486face8a9d47",
-        "signature": "GRR2Lh8xzpkdfRVQqZ-62zN4Ww7v1J81laSqKeXbMDGh23QbA-gZCDjVKJ6b_VIluhxd-B90A3TcyhI--UpmCg"
+        "signature": "HZwC37oZFI1xbo5OrZMNYZFvA9o4mfckHJdcl9TLREKAVfMpvhsQdaHy8cJnq3BAjaSRhUzoHMmr3Qa83Rv3CQ"
       }
     ]
   }

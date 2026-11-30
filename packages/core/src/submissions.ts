@@ -9,18 +9,22 @@ import {
   contentFingerprint,
   hammingDistance,
   moderate,
+  moderateLegalOnly,
   simhash,
   type ModerationClassifier,
 } from "@humanity/moderation";
 import {
   canonicalBytes,
   computeMessageId,
+  fromBase64url,
+  openSealed,
   signModerationAttestation,
   validateMessagePayload,
   verifyAuthorAttestation,
   type KeyPair,
   type MessagePayload,
   type ModerationAttestation,
+  type SealedPlaintext,
 } from "@humanity/protocol";
 import type { NodeConfig } from "./config.js";
 import { AppError, day, hashSecret, hmacHex, iso, randomId, randomSecret, safeEqualHex, type Clock } from "./util.js";
@@ -42,6 +46,11 @@ export interface SubmissionRequest {
   payload: MessagePayload;
   author_signature: string | null;
   consents: Consents;
+  /**
+   * Sealed messages only (Section 47.4): the per-message seal key, base64url. It lets this node check the text once
+   * before publication. It is never stored, logged or archived, and it reveals no other message of the family.
+   */
+  seal_key?: string | null;
 }
 
 export interface SubmissionContext {
@@ -151,6 +160,17 @@ export class SubmissionService {
     const skew = Math.abs(Date.parse(payload.created_at) - now.getTime()) / 1000;
     if (skew > this.config.abuse.maxClockSkewSeconds) throw new AppError(400, "clock_skew", "created_at must be the current time");
     const messageId = computeMessageId(payload);
+    let sealedPlaintext: SealedPlaintext | null = null;
+    if (payload.sealed) {
+      if (typeof req.seal_key !== "string") throw new AppError(400, "seal_key_required", "Sealed messages must be submitted with their per-message seal key");
+      try {
+        sealedPlaintext = openSealed(fromBase64url(req.seal_key, 32), payload.sealed);
+      } catch {
+        throw new AppError(400, "seal_key_mismatch", "The seal key does not open this message, or the sealed text does not meet the protocol rules");
+      }
+    } else if (req.seal_key !== undefined && req.seal_key !== null) {
+      throw new AppError(400, "seal_key_unexpected", "A seal key was given for a public message");
+    }
     if (payload.author_key) {
       if (!req.author_signature || !verifyAuthorAttestation(payload.author_key.public_key, messageId, req.author_signature)) {
         throw new AppError(400, "author_signature", "Invalid author signature");
@@ -173,42 +193,88 @@ export class SubmissionService {
     const existing = await this.db.first("SELECT receipt_id FROM submissions WHERE message_id = ?", [messageId]);
     if (existing) throw new AppError(409, "duplicate", "This exact message was already submitted");
 
-    const fingerprint = contentFingerprint(payload.content);
-    const sim = simhash(payload.content);
+    // Sealed text never leaves this request: duplicate detection for sealed messages uses only the ciphertext.
+    const fingerprintSource = payload.sealed ? payload.sealed.ciphertext : payload.content!;
+    const fingerprint = contentFingerprint(fingerprintSource);
+    const sim = simhash(fingerprintSource);
     const exact = (await this.db.first("SELECT 1 AS x FROM submissions WHERE content_fingerprint = ? AND state != 'WITHDRAWN' LIMIT 1", [fingerprint])) !== null;
-    const since = iso(new Date(now.getTime() - 30 * 86400_000));
-    const recent = await this.db.all<{ content_simhash: string }>(
-      "SELECT content_simhash FROM submissions WHERE created_at >= ? AND language = ? ORDER BY created_at DESC LIMIT 5000",
-      [since, payload.language],
-    );
-    const near = recent.some((r) => hammingDistance(r.content_simhash, sim) <= NEAR_DUPLICATE_DISTANCE);
-
-    const decision = await moderate(classifierInputFromPayload(payload), { exact, near }, {
-      classifier: this.classifier,
-      allowAutoApprove: this.config.moderation.allowAutoApprove && this.moderator !== null,
-      requireClassifierForAutoApprove: this.config.moderation.requireClassifierForAutoApprove,
-    });
+    let near = false;
+    if (!payload.sealed) {
+      const since = iso(new Date(now.getTime() - 30 * 86400_000));
+      const recent = await this.db.all<{ content_simhash: string }>(
+        "SELECT content_simhash FROM submissions WHERE created_at >= ? AND language = ? ORDER BY created_at DESC LIMIT 5000",
+        [since, payload.language],
+      );
+      near = recent.some((r) => hammingDistance(r.content_simhash, sim) <= NEAR_DUPLICATE_DISTANCE);
+    }
+    const input = classifierInputFromPayload(payload, sealedPlaintext);
 
     let state: string;
     let moderation: ModerationAttestation | null = null;
     let windowEnds: string | null = null;
-    switch (decision.outcome) {
-      case "auto_approve":
-        state = "WITHDRAWAL_WINDOW";
-        moderation = this.attest(messageId, "automated", now);
-        windowEnds = iso(new Date(now.getTime() + this.config.publication.withdrawalWindowHours * 3600_000));
-        break;
-      case "human_review": {
-        const queued = await this.db.first<{ n: number }>("SELECT COUNT(*) AS n FROM submissions WHERE state IN ('MODERATION_PENDING','QUARANTINED')");
-        state = (queued?.n ?? 0) >= this.config.abuse.humanQueueCapacity ? "DELAYED" : "MODERATION_PENDING";
-        break;
+    let storePayload = true;
+    let outcome: string;
+    let reasons: string[];
+    let risk: string;
+    let reviewType: string;
+    let classifierError: string | null;
+    const approve = () => {
+      state = "WITHDRAWAL_WINDOW";
+      moderation = this.attest(messageId, "automated", now);
+      windowEnds = iso(new Date(now.getTime() + this.config.publication.withdrawalWindowHours * 3600_000));
+    };
+
+    if (this.config.moderation.mode === "legal_only") {
+      if (!this.moderator) throw new AppError(503, "no_moderation_key", "This node cannot accept messages right now");
+      const d = await moderateLegalOnly(input, { exact, near: false }, { classifier: this.classifier, sealed: payload.sealed !== null });
+      outcome = d.outcome;
+      reasons = d.reasons;
+      classifierError = d.classifier?.error ?? null;
+      reviewType = "automated";
+      if (d.outcome === "unavailable") {
+        throw new AppError(503, "moderation_unavailable", "The automated legal check is unavailable, so nothing was accepted. Please try again later.");
       }
-      case "quarantine":
-        state = "QUARANTINED";
-        break;
-      default:
+      if (d.outcome === "family_only") {
+        // Nothing is stored. The author may resubmit the same text as a sealed family message.
+        throw new AppError(422, "family_only", "This text may contain sensitive content, so it cannot be published openly. It can be kept as a sealed family message that only holders of your family key can read.", { reasons: d.reasons });
+      }
+      if (d.outcome === "reject") {
         state = "REJECTED";
+        risk = "high";
+        storePayload = false; // refused content is not retained (Section 48.3)
+      } else {
+        risk = "low";
+        approve();
+      }
+    } else {
+      const decision = await moderate(input, { exact, near }, {
+        classifier: this.classifier,
+        allowAutoApprove: this.config.moderation.allowAutoApprove && this.moderator !== null,
+        requireClassifierForAutoApprove: this.config.moderation.requireClassifierForAutoApprove,
+      });
+      outcome = decision.outcome;
+      reasons = decision.reasons;
+      risk = decision.risk;
+      reviewType = decision.reviewType;
+      classifierError = decision.classifier?.error ?? null;
+      switch (decision.outcome) {
+        case "auto_approve":
+          approve();
+          break;
+        case "human_review": {
+          const queued = await this.db.first<{ n: number }>("SELECT COUNT(*) AS n FROM submissions WHERE state IN ('MODERATION_PENDING','QUARANTINED')");
+          state = (queued?.n ?? 0) >= this.config.abuse.humanQueueCapacity ? "DELAYED" : "MODERATION_PENDING";
+          break;
+        }
+        case "quarantine":
+          state = "QUARANTINED";
+          break;
+        default:
+          state = "REJECTED";
+      }
     }
+    const finalState = state!;
+    const attestation = moderation as ModerationAttestation | null;
 
     const receiptId = randomId(16);
     const secret = randomSecret();
@@ -222,27 +288,27 @@ export class SubmissionService {
           receiptId,
           hashSecret(secret),
           messageId,
-          new TextDecoder().decode(canonicalBytes(payload)),
-          req.author_signature,
+          storePayload ? new TextDecoder().decode(canonicalBytes(payload)) : "{}",
+          storePayload ? req.author_signature : null,
           fingerprint,
           sim,
           payload.language,
-          state,
-          decision.risk,
-          JSON.stringify(decision.reasons),
-          decision.reviewType,
-          moderation ? JSON.stringify(moderation) : null,
-          state === "REJECTED" ? decision.reasons[0] ?? "spam" : null,
+          finalState,
+          risk,
+          JSON.stringify(reasons),
+          reviewType,
+          attestation ? JSON.stringify(attestation) : null,
+          finalState === "REJECTED" ? reasons[0] ?? "spam" : null,
           ctx.partnerKeyId ?? null,
           windowEnds,
           nowIso,
           nowIso,
-          moderation ? nowIso : null,
+          attestation ? nowIso : null,
         ],
       },
       {
         sql: "INSERT INTO moderation_decisions (receipt_id, reviewer_key_id, decision, reason_code, note, stage, created_at) VALUES (?, NULL, ?, ?, ?, 'automated', ?)",
-        params: [receiptId, decision.outcome, decision.reasons.join(",") || null, decision.classifier?.error ? `classifier error: ${decision.classifier.error}` : null, nowIso],
+        params: [receiptId, outcome, reasons.join(",") || null, classifierError ? `classifier error: ${classifierError}` : null, nowIso],
       },
     ]);
     return { receipt_id: receiptId, receipt_secret: secret, status: await this.statusUnchecked(receiptId) };
@@ -272,14 +338,17 @@ export class SubmissionService {
     const now = this.clock.now().getTime();
     const canWithdraw = ["RECEIVED", "VALIDATED", "MODERATION_PENDING", "QUARANTINED", "APPROVED", "WITHDRAWAL_WINDOW", "DELAYED"].includes(row.state);
     const appealDeadline = Date.parse(row.updated_at) + this.config.moderation.appealWindowDays * 86400_000;
-    const canAppeal = row.state === "REJECTED" && row.appeal_state === null && row.rejection_reason !== "duplicate" && now <= appealDeadline;
+    const canAppeal = this.config.moderation.mode !== "legal_only" && row.state === "REJECTED" && row.appeal_state === null && row.rejection_reason !== "duplicate" && now <= appealDeadline;
     const notes: Record<PublicState, string> = {
       received: "Your message was received.",
       under_review: "A human reviewer will look at your message before anything is archived.",
       withdrawal_window: "Your message was approved. You can still withdraw it until the window closes; after that it will be archived permanently.",
       awaiting_archival_checkpoint: "Your message is being included in an archival block and certified by independent Witnesses.",
       published: "Your message is published. Independent copies now exist and it may be impossible to delete.",
-      rejected: "Your message was not accepted under the published moderation policy.",
+      rejected:
+        this.config.moderation.mode === "legal_only"
+          ? "Your message was not accepted: the automated legal check found content that is prohibited by law. The text was not kept."
+          : "Your message was not accepted under the published moderation policy.",
       withdrawn: "You withdrew this message. It was never sent to permanent archival infrastructure.",
       expired: "This submission expired before publication.",
       temporarily_delayed: "Review capacity is currently full. Your message is waiting and will be reviewed as capacity allows.",

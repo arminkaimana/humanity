@@ -6,7 +6,11 @@ import {
   canonicalize,
   computeMessageId,
   deriveLineageTag,
+  deriveSealKey,
   fromHex,
+  openSealed,
+  sealWithKey,
+  toHex,
   merkleRoot,
   parseStrictJson,
   utf8,
@@ -88,5 +92,18 @@ describe("published protocol vectors", () => {
     expect(result.checks.filter((x) => !x.ok)).toEqual([]);
     const s = load("suppression.json");
     expect(verifySuppressionNotice(s.notice, s.signer_keys, s.threshold)).toBe(true);
+  });
+  it("sealed family messages", async () => {
+    const v = load("seal.json");
+    for (const c of v.cases) {
+      const key = deriveSealKey(fromHex(c.family_secret_hex), c.network_id, c.payload_nonce);
+      expect(toHex(key)).toBe(c.seal_key_hex);
+      expect(sealWithKey(key, fromHex(c.plaintext_utf8_hex), fromHex(c.iv_hex))).toEqual(c.sealed);
+      const opened = openSealed(key, c.sealed);
+      expect(toHex(utf8(canonicalize(opened)))).toBe(c.plaintext_utf8_hex);
+      expect(() => openSealed(fromHex(v.wrong_key_hex), c.sealed)).toThrow();
+      const tampered = { ...c.sealed, ciphertext: (c.sealed.ciphertext[0] === "A" ? "B" : "A") + c.sealed.ciphertext.slice(1) };
+      expect(() => openSealed(key, tampered)).toThrow();
+    }
   });
 });

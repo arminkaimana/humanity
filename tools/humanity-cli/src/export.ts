@@ -88,7 +88,9 @@ function formatMessage(e: BlockEntry, height: number): string {
     `From: ${author}${p.origin.country || p.origin.region ? `, ${[p.origin.region, p.origin.country].filter(Boolean).join(", ")}` : ""}`,
     `Message id: ${e.message_id}`,
     "",
-    p.content,
+    p.sealed
+      ? `[Sealed family message${p.lineage?.public_label ? ` of ${p.lineage.public_label}` : ""}. Readable only with that family's key: open this archive in humanity-reader.html and enter the key. Ciphertext is in the JSONL file.]`
+      : (p.content ?? ""),
   ];
   if (p.context_note) lines.push("", `Note for future readers: ${p.context_note}`);
   return lines.join("\n") + "\n\n";

@@ -143,9 +143,9 @@ export function createApp(d: ServerDeps): Hono {
     const client = d.clientIdentifier(c);
     if (!(await d.botCheck.verify(c.req.header("x-turnstile-token") ?? null, client))) throw new AppError(403, "bot_check_failed", "Please complete the human verification");
     const { value } = await readJson(c);
-    const req = value as { payload?: unknown; author_signature?: unknown; consents?: unknown };
+    const req = value as { payload?: unknown; author_signature?: unknown; consents?: unknown; seal_key?: unknown };
     const result = await d.submissions.submit(
-      { payload: req.payload as never, author_signature: (req.author_signature as string | null) ?? null, consents: req.consents as never },
+      { payload: req.payload as never, author_signature: (req.author_signature as string | null) ?? null, consents: req.consents as never, seal_key: (req.seal_key as string | null) ?? null },
       { clientIdentifier: client },
     );
     c.header("cache-control", "no-store");
@@ -388,9 +388,9 @@ export function createApp(d: ServerDeps): Hono {
     const body = await c.req.text();
     if (body.length > MAX_BODY) throw new AppError(413, "too_large", "Request body too large");
     const partner = await d.adminAuth.authenticatePartner(c.req.header("authorization"), "POST", "/v1/partner/submissions", body);
-    const req = parseStrictJson(body) as { payload?: unknown; author_signature?: unknown; consents?: unknown };
+    const req = parseStrictJson(body) as { payload?: unknown; author_signature?: unknown; consents?: unknown; seal_key?: unknown };
     const result = await d.submissions.submit(
-      { payload: req.payload as never, author_signature: (req.author_signature as string | null) ?? null, consents: req.consents as never },
+      { payload: req.payload as never, author_signature: (req.author_signature as string | null) ?? null, consents: req.consents as never, seal_key: (req.seal_key as string | null) ?? null },
       { clientIdentifier: `partner:${partner.keyId}`, partnerKeyId: partner.keyId, partnerDailyLimit: partner.dailyLimit },
     );
     c.header("cache-control", "no-store");

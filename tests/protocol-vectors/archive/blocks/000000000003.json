@@ -6,13 +6,13 @@
     "type": "message_block",
     "height": 3,
     "epoch": 2,
-    "previous_block_hash": "4853d92a9ed049220ba3babcd01292472d4b8b7f9d7123529ca5c251ecb2578d",
+    "previous_block_hash": "794f5832ccad9b1594a1d0125dce0bfadde669e2f9c3caf719a0a32648586570",
     "created_at": "2026-11-30T02:00:00Z",
     "message_count": 3,
-    "first_message_sequence": 9,
-    "last_message_sequence": 11,
-    "merkle_root": "35c7d019452cc16891063c14f25b62cd5e1af8b442ec5d8692e1234ac2ebc8ea",
-    "body_hash": "8b639d9b81ca4367425f65080279cd82b89545b937b270c2540f484dac816436",
+    "first_message_sequence": 10,
+    "last_message_sequence": 12,
+    "merkle_root": "2f8e2cd7aed1ccac2e8bd30809f0cf9af287de14ae251adfa94a8f70e49dfd15",
+    "body_hash": "8c797ee65b249e30c18054e257d55dbdf45b4e75021bdac55116c60ecf38c365",
     "publisher_key_id": "e9f2078e7a75b6b3b394b46f9fdcca039eecb810f8b5a50126d486face8a9d47",
     "hash_algorithm": "sha256",
     "signature_algorithm": "ed25519"
@@ -23,7 +23,7 @@
     "type": "message_block_body",
     "entries": [
       {
-        "message_id": "454a7c18974baf0abf2c87574383920a5d2be37ce7e390eae30ab9ecb0c1646d",
+        "message_id": "0fdcbe81c5aee26bc6c0866c27756b5779c8aa08ef9a16316b8e270a8d556dcc",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -48,6 +48,7 @@
           "category": "hopes_for_the_future",
           "content": "Dear people of the future, this is synthetic test message number 100.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -61,11 +62,11 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-30",
-          "signature": "IzSnqfo4LMNcBpt8EsMq4H5BkyLGSQZ2Bu63jtYC4fUVbIGXrqOSJg8vrs9tfHV_PbKwiY8hk1gyyCyvMSXUAw"
+          "signature": "CeaLcHALx2nP6xbAIYimXcYOG5JoWYNZhdunqIiDlX_NDnGCXKQOVpDgckzPyu1At0IhoYRHzh6Vs1cBem8pCg"
         }
       },
       {
-        "message_id": "c29a0f98f08523ad3ad9bbd3fc0cdd87d11951faa7986f22274a798b2446aa0c",
+        "message_id": "028baf6fab363f551dda4071cc0ab4508549cc594f99eaf6c50ab4d01e55603a",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -90,6 +91,7 @@
           "category": "hopes_for_the_future",
           "content": "Dear people of the future, this is synthetic test message number 101.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -103,11 +105,11 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-30",
-          "signature": "jSuxfvagducQP1p6fHCKGtsisyf4cytPTZtjh2kgu9H4sOq65_P6QOVCkyPtDg_9lBhXSBYiVYhHjf0eS1laAQ"
+          "signature": "vc3PIIkbhPSJ6ZDLfv9CY-8Bg0AB7AZQaKjVVW1Q7fQCqmzZVBRdgXgu_OvIsHO--FWrdbrzPT7q-FDAYKt-BQ"
         }
       },
       {
-        "message_id": "137e01f1e7c40edeb26e567bbf229f71242e238b8cb7ad09859bfaa511351ead",
+        "message_id": "c884fb622426109d22f266722f9ebf4a738551862950a36fb09e843abafce696",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -132,6 +134,7 @@
           "category": "hopes_for_the_future",
           "content": "Dear people of the future, this is synthetic test message number 102.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -145,7 +148,7 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-30",
-          "signature": "tIIbfivL3_6865IW9dFS2GUdmzgK3D3Db_QnD2Nsf-HE91V4KJ4blm55V1MD9PQyHpWcVRzWyEr4NvHVgcQ3CQ"
+          "signature": "N7GaYgqYl6MIrHPh2iHeg7-lWJ1Tno_DfKp514vNvXIP_F87zidnpGnmFbzijy6vZetS7OdBaRc8HjzpXTYwBA"
         }
       }
     ]
@@ -157,23 +160,23 @@
     "network_id": "humanity-test",
     "epoch": 2,
     "height": 3,
-    "block_hash": "f8535f47c0acf2e385273885efa7e01b92a8aad6354615f2dbdb974554deb493",
+    "block_hash": "fcb9b6a91eeba39c432ec064c9178f296dd07ae135f219d76973f2f26802cb8b",
     "publisher_signature": {
       "key_id": "e9f2078e7a75b6b3b394b46f9fdcca039eecb810f8b5a50126d486face8a9d47",
-      "signature": "UcllYJNEKDCn-Dg32EKh9FuyuVThXcriXkq53ZfDvt1Vu14PcspMGOdNV3mrF-RvrJ7vGRqi55jAYWx2-uZEBw"
+      "signature": "JltWGkuyyLa_ordlRxAKkeC-_ua9eHpiaw5oKta33TN7A3XP2Q6guTYlMG9sMjV0qJ1BjSCr5kIhWpStiGevDQ"
     },
     "witness_signatures": [
       {
         "key_id": "903e03cbe552b22cb48b4aebd52628cb3933c40a41fbfd0da65ed3f5a9a57912",
-        "signature": "xRr1eQLWAY5J-xsy7T0bZxncj31XBH2GYUiVKa5OEE8tS5HDPljL-FwgTW3tiMGnQuZzrqvH-YLicuMMJF6eCg"
+        "signature": "SDU-WZwlZQue0AIMn1BQghY7_IKwiyFsHA1DAIuFAwWD43mniKFFCNv4JCL7SJ8gGDbec5IRDJ6KUxfMfX75Bw"
       },
       {
         "key_id": "e28d2d30ea4113d53d6539e29d0930bb3c6b18feead6d85310c548858f466de9",
-        "signature": "qEgu8it2L51ZwvVsVWgNoDN0MeD0Y7f8ivimlUzsQ1WX3eNZpHBh3Ozq1L4mXdOVqHSRs67tLiePgdJGlpbhBg"
+        "signature": "eqQSLRD6NiPpW7araJ__f2nFVUoPGJiVtrE_StkjDx3PyEGyOJLIwyy9dmvGhNPZ6Y1hn_-hzwtcseY3gVm7BA"
       },
       {
         "key_id": "a1b36c19cc66fc9dbc1462ac7b980d332d324be0258107cf770ad56c6562e57e",
-        "signature": "620E4T_VfInd4FpskjL4xJ2hlWc_taUt3qt7yOgKYAINrEYCwAykqmByyTVpJzT4fss31foeq4G11-OELZYgDw"
+        "signature": "5rS3_9F8N0GGM_eAPU75Ibx5EdA9QKbyAJ9xQJjHsQCtZZJJv10__vUQ2RI7irxdgWdQ1BDyld43LPsFPSYrAg"
       }
     ]
   }

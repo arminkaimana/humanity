@@ -6,8 +6,8 @@
       "type": "suppression_notice",
       "network_id": "humanity-test",
       "notice_id": "0123456789abcdef0123456789abcdef",
-      "message_id": "c729f2b6e4c9449c935cdbc67748f14a057e54acf64f30f8a0e6fe407130e201",
-      "block_hash": "4853d92a9ed049220ba3babcd01292472d4b8b7f9d7123529ca5c251ecb2578d",
+      "message_id": "69c4ef81cde2fbe5ac62b2772607829398dacbdcc702beff73d992ba3b0eac97",
+      "block_hash": "794f5832ccad9b1594a1d0125dce0bfadde669e2f9c3caf719a0a32648586570",
       "scope": "distribution",
       "reason_code": "test_vector",
       "legal_basis_reference": null,
@@ -17,7 +17,7 @@
     "signatures": [
       {
         "key_id": "ea0ec3a7445adfec0c0a243259d302c974d8ed5471e9f6ecdac9f4ca2507f999",
-        "signature": "UWWOek33IhoE8rDp039r1LZ-h4M5DnSDk4Lfx8GpRDFAtEhQUNwSi4wQF32b85dHHDbEZzS9AlOdW3g3yv__Dg"
+        "signature": "W1ymfCybMKMa573i1t2qu-7dOKrBe-Arcvc5KaZituiszAD1y6gHzwRdhMsAKKD9Yjp8RmTd79ZIU5vW2ZQZBA"
       }
     ]
   },

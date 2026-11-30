@@ -90,7 +90,7 @@ export interface PublisherNodeConfig {
   /** Environment variable names; secrets never live in config files. */
   abuse_secret_env: string;
   turnstile_secret_env: string | null;
-  classifier: { provider: "anthropic"; model: string } | null;
+  classifier: { provider: "anthropic" | "workers-ai"; model?: string } | null;
   anchoring: { enabled: boolean; calendars: string[]; esplora_url: string | null; min_confirmations: number };
   tick_seconds: number;
   settings?: Record<string, unknown>;

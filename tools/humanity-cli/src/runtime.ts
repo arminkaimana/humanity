@@ -122,6 +122,14 @@ export async function startPublisherNode(configPath: string, opts: { classifier?
     const { AnthropicModerationClassifier } = await import("@humanity/moderation/anthropic");
     classifier = new AnthropicModerationClassifier({ model: c.classifier.model });
   }
+  if (!classifier && c.classifier?.provider === "workers-ai") {
+    // Llama Guard 3 through the Workers AI REST API. Credentials come from the environment, never the config file.
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const token = process.env.CLOUDFLARE_AI_TOKEN;
+    if (!accountId || !token) throw new CliError("classifier provider workers-ai needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in the environment");
+    const { WorkersAiModerationClassifier, workersAiRestRun } = await import("@humanity/moderation/workers-ai");
+    classifier = new WorkersAiModerationClassifier({ run: workersAiRestRun(accountId, token), model: c.classifier.model });
+  }
   const submissions = new SubmissionService(db, config, systemClock, moderator, classifier);
   const review = new ReviewService(db, config, systemClock, submissions);
   const isPaused = async () => (await db.first<{ value: string }>("SELECT value FROM operational_configuration WHERE key = 'publication_paused'"))?.value === "true";

@@ -12,7 +12,7 @@ It is a network built not for money, but for memory. There is no cryptocurrency,
 
 **MVP software implemented; not yet launched.** No real message has been published and no production network exists.
 
-Preview: **[humanmemoryprotocol.org](https://humanmemoryprotocol.org)** runs the preview network `humanity-preview-1`. Submissions are reviewed but not published until independent Witnesses exist.
+Preview: **[humanmemoryprotocol.org](https://humanmemoryprotocol.org)** runs the preview network `humanity-preview-2`. Submissions are checked automatically but not published until independent Witnesses exist. Moderation is in an interim, automated legal-only mode with no human review (Specification Section 48): illegal content is refused, sensitive content is accepted only as a sealed family message, everything else is accepted.
 
 - The Humanity Memory Protocol, two independent verifiers (TypeScript and Python), the publication pipeline, Witness and Guardian nodes, the HTTP API, the CLI, the Cloudflare and Cloudflare-independent deployments, and a local Genesis Test are implemented and tested.
 - Launch depends on people: independent Witness operators, legal review, moderation operators and archival institutions. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [docs/human-tracks/STATUS.md](docs/human-tracks/STATUS.md).
@@ -24,7 +24,7 @@ Preview: **[humanmemoryprotocol.org](https://humanmemoryprotocol.org)** runs the
 - **Verifiable, not just stored.** Every message has a deterministic identifier, is included in hash-linked blocks certified by independent Witnesses, and is timestamped through Bitcoin via OpenTimestamps.
 - **Many independent copies.** Guardians (anyone can run one), IPFS, Arweave, and scheduled deposits with libraries and archival institutions.
 - **Readable in a thousand years.** Plain UTF-8 text, documented JSON, an offline reader that opens from local files, and an Era Context Archive that explains our time.
-- **Letters to your descendants.** A printable family key lets a family find its own messages generations later, without accounts or the original website.
+- **Letters to your descendants.** A printable family key lets a family find its own messages generations later, without accounts or the original website. A message can also be sealed, so that only holders of the family key can read it.
 - **Careful before it is permanent.** Governed, replaceable moderation; a withdrawal window for authors; suppression that never breaks verification of history.
 
 ## Quick start
@@ -58,7 +58,7 @@ python3 -I verifiers/python/humanity_verify.py archive ARCHIVE_DIR --genesis-has
 
 | Path | What it is |
 | ---- | ---------- |
-| [docs/specification](docs/specification/SPECIFICATION.md) | Master specification (v1.1.1) |
+| [docs/specification](docs/specification/SPECIFICATION.md) | Master specification (v1.2) |
 | [PROTOCOL.md](PROTOCOL.md) | Humanity Memory Protocol v1: every format and verification rule |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system fits together; ADRs in `docs/architecture/adr` |
 | `packages/protocol` | Reference protocol implementation |

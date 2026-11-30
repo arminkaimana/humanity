@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XrH4vGppl9p7ZQiypGyrpsTLF06FSztBAWkZo9P/ehA=' 'sha256-w4pgWbUfGt3sVxoKADNJvE+AmFZcNLMGcMF6axcPdao='; style-src 'sha256-jJoh9LV7K/bOS5kFXi43GiFmBZR5uteQvvT0wLr/xls='; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rnbKRiADtdY2ksJKPS/zwVqnoMKrEironvl59H2npQI=' 'sha256-4DctoEWrLHF96x8mR/kEvbcMrWl2uJBX6t1zr8KD7N8='; style-src 'sha256-jJoh9LV7K/bOS5kFXi43GiFmBZR5uteQvvT0wLr/xls='; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -464,6 +464,22 @@ var HMP = (function () {
     });
   }
 
+  /* Sealed family messages (PROTOCOL.md Section 3.5): HKDF-SHA256 and AES-256-GCM through WebCrypto. */
+  function openSealed(secret, networkId, nonceHex, sealed) {
+    if (!subtle) return Promise.reject(new Error("this browser has no Web Crypto; sealed messages cannot be opened here"));
+    if (!sealed || sealed.scheme !== "hkdf-sha256-aes256gcm-v1") return Promise.reject(new Error("unsupported seal scheme"));
+    var salt = domainInput("HMP:FAMILY_SEAL:1", utf8(networkId)), info = fromHex(nonceHex);
+    return subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]).then(function (ikm) {
+      return subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: salt, info: info }, ikm, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    }).then(function (key) {
+      return subtle.decrypt({ name: "AES-GCM", iv: fromBase64url(sealed.iv), tagLength: 128 }, key, fromBase64url(sealed.ciphertext));
+    }).then(function (buf) {
+      var bytes = new Uint8Array(buf), text = new TextDecoder("utf-8", { fatal: true }).decode(bytes), obj = JSON.parse(text);
+      if (!obj || typeof obj.content !== "string" || canonicalize(obj) !== text) throw new Error("decrypted text is not valid");
+      return { content: obj.content, context_note: typeof obj.context_note === "string" ? obj.context_note : null };
+    });
+  }
+
   /* Ed25519 through WebCrypto where supported. Returns null when this environment cannot verify. */
   var ed25519Support = null;
   function ed25519Supported() {
@@ -493,7 +509,7 @@ var HMP = (function () {
     canonicalize: canonicalize, sha256: sha256, sha256Sync: sha256Sync, objectHash: objectHash,
     messageId: messageId, blockHash: blockHash, genesisHash: genesisHash, entryDigest: entryDigest, bodyHash: bodyHash,
     keyId: keyId, merkleRoot: merkleRoot, isTombstone: isTombstone,
-    setWordlist: setWordlist, parseFamilyKey: parseFamilyKey, lineageTag: lineageTag,
+    setWordlist: setWordlist, parseFamilyKey: parseFamilyKey, lineageTag: lineageTag, openSealed: openSealed,
     ed25519Supported: ed25519Supported, verifyDomain: verifyDomain, hasWebCrypto: function () { return !!subtle; }
   };
 })();
@@ -795,10 +811,17 @@ var HMP = (function () {
         el("span", { text: "Language: " + str(p.language) }),
         el("span", { text: "Written: " + str(p.created_at) })
       ]));
-      var content = el("p", { className: "content", dir: "auto", text: str(p.content) });
-      if (/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(str(p.language))) content.setAttribute("lang", p.language);
-      li.appendChild(content);
-      if (str(p.context_note)) li.appendChild(el("p", { className: "content small", dir: "auto", text: "Note for future readers: " + p.context_note }));
+      var sealedText = isObj(p.sealed) ? r.opened || null : null;
+      if (isObj(p.sealed) && !sealedText) {
+        li.appendChild(el("p", { className: "unavailable", text: r.openError ? "Sealed family message. It could not be opened with this key: " + r.openError : "Sealed family message. Enter its family key in section 4 to read it on this device." }));
+      } else {
+        if (sealedText) li.appendChild(el("p", { className: "small muted", text: "Sealed family message, opened on this device with the family key." }));
+        var shown = sealedText || p;
+        var content = el("p", { className: "content", dir: "auto", text: str(shown.content) });
+        if (/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(str(p.language))) content.setAttribute("lang", p.language);
+        li.appendChild(content);
+        if (str(shown.context_note)) li.appendChild(el("p", { className: "content small", dir: "auto", text: "Note for future readers: " + shown.context_note }));
+      }
       var author = a.identity_type === "anonymous" || !str(a.display_name) ? "Anonymous" : a.display_name;
       li.appendChild(el("div", { className: "meta" }, [
         el("span", { dir: "auto", text: "Author (self-declared, not verified): " + author }),
@@ -976,7 +999,18 @@ var HMP = (function () {
           return p && isObj(p.lineage) && p.lineage.tag === tag;
         });
         status.textContent = "Family tag " + tag + ": " + found.length + " message(s) found in the loaded files.";
-        found.forEach(function (id) { ul.appendChild(messageItem(state.messages[id])); });
+        found.forEach(function (id) {
+          var r = state.messages[id], p = r.payload, li = messageItem(r);
+          ul.appendChild(li);
+          if (!isObj(p.sealed)) return;
+          HMP.openSealed(secret, net, p.nonce, p.sealed).then(function (plain) {
+            var copy = Object.assign({}, r, { opened: plain });
+            ul.replaceChild(messageItem(copy), li);
+          }, function (e) {
+            var copy = Object.assign({}, r, { openError: e.message || "wrong key or damaged ciphertext" });
+            ul.replaceChild(messageItem(copy), li);
+          });
+        });
       }, function (e) { status.textContent = "Could not compute the tag: " + e.message; });
     }, 20);
   }

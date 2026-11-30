@@ -26,16 +26,17 @@
         "category": "hopes_for_the_future",
         "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Dear humanity of the future, I hope you learned to cherish life, nature and one another.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:01Z\",\"language\":\"en\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"3b7e641862dc96867f9f19e0d18fdc17\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "8ded4e7a14eaed5fc0b5379f4c1cdb1a368eec95516f644d3be57c5956eb01d5",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Dear humanity of the future, I hope you learned to cherish life, nature and one another.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:01Z\",\"language\":\"en\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"3b7e641862dc96867f9f19e0d18fdc17\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "79a0aedad367ffd0df1e224838097e7a3ac430a48a5818cac6aa738046be621a",
       "entry": {
-        "message_id": "8ded4e7a14eaed5fc0b5379f4c1cdb1a368eec95516f644d3be57c5956eb01d5",
+        "message_id": "79a0aedad367ffd0df1e224838097e7a3ac430a48a5818cac6aa738046be621a",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -60,6 +61,7 @@
           "category": "hopes_for_the_future",
           "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -73,10 +75,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "itOApLvxDUNW7t_OB5Sb_G3voGQdBFkqJqdng5RT6mWHFM5InUy1EfzplITh5IZ6M9lfhTa-Y74V3d1kwejYAQ"
+          "signature": "d6rziL0Y77dNSJwqPBTvoxdWqTEb-BKAbwfYdBUJvYQUm5Q6f5Oq-CZGLkKbMHbhil5zfyFMMdC2ExkeaM5iAg"
         }
       },
-      "entry_digest": "1840c1e352e03aae3ae43aafb3cf3aef406d44255a75924c38bbfc9ac967bd46"
+      "entry_digest": "8e44e9b3be24fca08a94a872a6bfd1fa4a2ffec5f442ddbd48abd3abfcb4ffac"
     },
     {
       "payload": {
@@ -103,16 +105,17 @@
         "category": "hopes_for_the_future",
         "content": "Дорогие люди будущего! Я не знаю, каким стал ваш мир, но надеюсь, что вы научились беречь друг друга.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":\"Хранитель\",\"identity_type\":\"pseudonym\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Дорогие люди будущего! Я не знаю, каким стал ваш мир, но надеюсь, что вы научились беречь друг друга.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:02Z\",\"language\":\"ru\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"d05ab80b9dfefef0bdd65c9ad80fea14\",\"origin\":{\"country\":\"RU\",\"region\":\"Siberia\"},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "d16d004d67e4e3c0d804d5cab7b4dc28a6ede11a9461d21afe9d85edc5de9b87",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":\"Хранитель\",\"identity_type\":\"pseudonym\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Дорогие люди будущего! Я не знаю, каким стал ваш мир, но надеюсь, что вы научились беречь друг друга.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:02Z\",\"language\":\"ru\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"d05ab80b9dfefef0bdd65c9ad80fea14\",\"origin\":{\"country\":\"RU\",\"region\":\"Siberia\"},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "45c5b4267cadc0fbdb037cf710c55fb576acd97ffe0240e4a227a4d90ef4204b",
       "entry": {
-        "message_id": "d16d004d67e4e3c0d804d5cab7b4dc28a6ede11a9461d21afe9d85edc5de9b87",
+        "message_id": "45c5b4267cadc0fbdb037cf710c55fb576acd97ffe0240e4a227a4d90ef4204b",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -137,6 +140,7 @@
           "category": "hopes_for_the_future",
           "content": "Дорогие люди будущего! Я не знаю, каким стал ваш мир, но надеюсь, что вы научились беречь друг друга.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -150,10 +154,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "71eA3VYYcPiCOgUsBkuF4MM76LOeMBQK1jSatzN4tRZmeWR-rxt7J62_tNLyu0B4h8JZnFxWrFBEcOmscfNHBw"
+          "signature": "z4L0rApvxQcREPjuydow5s8HZgC1BlBqI5WLCNEPf-28Gg6jRX6zKPq-DMeAYuG0wH_8uTfY44PeAA-F55f0CA"
         }
       },
-      "entry_digest": "b966ef9d03110e62a3bae043994718dfdeacf83fe6f4250b0d788f1c19288bb4"
+      "entry_digest": "5d88f6c1862120a3f2626368d2fd9be21e175c68bdf4e6507ae96b40e43d0345"
     },
     {
       "payload": {
@@ -180,6 +184,7 @@
         "category": "hopes_for_the_future",
         "content": "إلى أهل المستقبل: نتمنى لكم السلام والمعرفة والرحمة، وأن تتذكروا من سبقوكم.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": {
           "algorithm": "ed25519",
@@ -189,10 +194,10 @@
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":{\"algorithm\":\"ed25519\",\"public_key\":\"36aSQI7vBgybbr8kE6OjMJU9MtCPpQ9NIVsrrC5vmG0\"},\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"إلى أهل المستقبل: نتمنى لكم السلام والمعرفة والرحمة، وأن تتذكروا من سبقوكم.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:03Z\",\"language\":\"ar\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"7daa65bf15e751c246bb1b2307571494\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "c72e507b331dd9b6a18785e32a69ecc54471b44cf747431a080202bfd580b75e",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":{\"algorithm\":\"ed25519\",\"public_key\":\"36aSQI7vBgybbr8kE6OjMJU9MtCPpQ9NIVsrrC5vmG0\"},\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"إلى أهل المستقبل: نتمنى لكم السلام والمعرفة والرحمة، وأن تتذكروا من سبقوكم.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:03Z\",\"language\":\"ar\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"7daa65bf15e751c246bb1b2307571494\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "c4a298180ef32740a8f05d9c29fcd331de514da9a6edcda683aab3edf6322243",
       "entry": {
-        "message_id": "c72e507b331dd9b6a18785e32a69ecc54471b44cf747431a080202bfd580b75e",
+        "message_id": "c4a298180ef32740a8f05d9c29fcd331de514da9a6edcda683aab3edf6322243",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -217,6 +222,7 @@
           "category": "hopes_for_the_future",
           "content": "إلى أهل المستقبل: نتمنى لكم السلام والمعرفة والرحمة، وأن تتذكروا من سبقوكم.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": {
             "algorithm": "ed25519",
@@ -226,17 +232,17 @@
           "consent_version": "1.0",
           "moderation_policy_version": "1.0"
         },
-        "author_signature": "qZnT_KV-WLh_dcFydJ8qTrj9XC4HJ7HdDlCyMJzhWUHvOTFz2dNkSTni5ITFiDWQQyuGui_hj5-SWyH3MLWaCA",
+        "author_signature": "7xADhGIxVUPk0IxuR26O2oy05IdPaWERBU2etrvhyoNBpnu_-v765iGgZToBQxQbd2MuIt2I7RJBu8SSRDbkBw",
         "moderation": {
           "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
           "policy_version": "1.0",
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "f-WEh5PXaQ0Qael-4IGjzfIAbEYfMgZ2iGmg9J_nxCSEa6icLNSQcX5rL-jCUOGTGTpc9hlmbLsOK-jZpSanCg"
+          "signature": "vpVFSNJ60xgwXFBg48ywCqctzz_k2Q6Sgh6ZobI0ptC2idpZl9i0waYSeVibcE5L4TYVwzx9HK8sngeew8CdDg"
         }
       },
-      "entry_digest": "27a28642d2588db4244c162cf52cb6d85c8611c59d6150398c9e247a22689566"
+      "entry_digest": "5b7cb826b5e72736d1c8bff9eec66cc06dbbffe42d13e965fc204dbcb647fb58"
     },
     {
       "payload": {
@@ -263,6 +269,7 @@
         "category": "hopes_for_the_future",
         "content": "致未来的人们：愿你们拥有和平、智慧与善良，也请记得我们曾经努力过。",
         "context_note": null,
+        "sealed": null,
         "lineage": {
           "scheme": "pbkdf2-sha256-v1",
           "iterations": 600000,
@@ -274,10 +281,10 @@
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"致未来的人们：愿你们拥有和平、智慧与善良，也请记得我们曾经努力过。\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:04Z\",\"language\":\"zh\",\"lineage\":{\"iterations\":600000,\"public_label\":\"The Example family, Earth\",\"scheme\":\"pbkdf2-sha256-v1\",\"tag\":\"95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c\"},\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"14c75241989d02c14ed7e53e54886147\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"next_generation\",\"year\":null},\"type\":\"message\",\"version\":1}",
-      "message_id": "61fced613acb82020c5c755110f02917bdfdce913a044bbdfe957b28a2c76386",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"致未来的人们：愿你们拥有和平、智慧与善良，也请记得我们曾经努力过。\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:04Z\",\"language\":\"zh\",\"lineage\":{\"iterations\":600000,\"public_label\":\"The Example family, Earth\",\"scheme\":\"pbkdf2-sha256-v1\",\"tag\":\"95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c\"},\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"14c75241989d02c14ed7e53e54886147\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"next_generation\",\"year\":null},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "94513a23474e076da7427ca4f358dcb1808c0d6001dc72d9c5acfd4e898cf267",
       "entry": {
-        "message_id": "61fced613acb82020c5c755110f02917bdfdce913a044bbdfe957b28a2c76386",
+        "message_id": "94513a23474e076da7427ca4f358dcb1808c0d6001dc72d9c5acfd4e898cf267",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -302,6 +309,7 @@
           "category": "hopes_for_the_future",
           "content": "致未来的人们：愿你们拥有和平、智慧与善良，也请记得我们曾经努力过。",
           "context_note": null,
+          "sealed": null,
           "lineage": {
             "scheme": "pbkdf2-sha256-v1",
             "iterations": 600000,
@@ -320,10 +328,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "bKXQPSW46vQ_GwYpzWecARYODj7hDISwHZk-El8fMVyYviJ8Am0RivPfkd1hOUl81tfCIpjjE55N55wt9kb_AA"
+          "signature": "RdE0c6a-mNC3GnhNMqaru2G6o-CnilETmEp-f8QAaBI1RmmNnGDrPjEHJtVFO5Tr31fuLSaXMdw-h7Kyo8kJDQ"
         }
       },
-      "entry_digest": "80200533d0cbeca532b040e385aabb7ddcaf7f36e38cda7177e93609f32ad732"
+      "entry_digest": "ba6d349535e576989e805ed2ae3e4be57c96a2da1e880700b7758ef1a8379b0f"
     },
     {
       "payload": {
@@ -350,16 +358,17 @@
         "category": "hopes_for_the_future",
         "content": "未来の人々へ。平和と知恵と優しさがありますように。私たちのことを覚えていてください。",
         "context_note": "Written during the early years of widespread artificial intelligence.",
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"未来の人々へ。平和と知恵と優しさがありますように。私たちのことを覚えていてください。\",\"context_note\":\"Written during the early years of widespread artificial intelligence.\",\"created_at\":\"2026-11-29T18:00:05Z\",\"language\":\"ja\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"ca09c3acd8b559ae5d57db2368557b10\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"all_future_generations\",\"year\":null},\"type\":\"message\",\"version\":1}",
-      "message_id": "cbc87e952f7ef8856b635ce073afdd7f6a137b6520084117f381ba7077055125",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"未来の人々へ。平和と知恵と優しさがありますように。私たちのことを覚えていてください。\",\"context_note\":\"Written during the early years of widespread artificial intelligence.\",\"created_at\":\"2026-11-29T18:00:05Z\",\"language\":\"ja\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"ca09c3acd8b559ae5d57db2368557b10\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"all_future_generations\",\"year\":null},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "4bda82bd99fdc7a3642f7001338aa9bcdb964204926278e23d690d673d7fc8e9",
       "entry": {
-        "message_id": "cbc87e952f7ef8856b635ce073afdd7f6a137b6520084117f381ba7077055125",
+        "message_id": "4bda82bd99fdc7a3642f7001338aa9bcdb964204926278e23d690d673d7fc8e9",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -384,6 +393,7 @@
           "category": "hopes_for_the_future",
           "content": "未来の人々へ。平和と知恵と優しさがありますように。私たちのことを覚えていてください。",
           "context_note": "Written during the early years of widespread artificial intelligence.",
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -397,10 +407,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "wx1hghBc7FL8nUPaDldbwMf1XXvAeTKn1pHa8dyWYtYPG04FwwPeTjXAeMNCoKjbVB-v4aDdq92sXDOsib9dAw"
+          "signature": "kj_2YdhKY5pYrcMxQvNWx_LU2bG4C_mCMSr7C6s3FmNg9AzZZC9Hma9B-4PgmXU88zTNEpKrknz-QY46oh6LCQ"
         }
       },
-      "entry_digest": "a5aa8dd20c0e73ede30c40e2fdaae0332691cd508c3474f4a56b35aa85a53e21"
+      "entry_digest": "ac486d9bc89854708653d215c02f0980fa4df4086b01a71706683b8a9bbf3f25"
     },
     {
       "payload": {
@@ -427,6 +437,7 @@
         "category": "hopes_for_the_future",
         "content": "미래의 사람들에게, 평화와 지혜와 친절이 함께하기를 바랍니다. 우리를 기억해 주세요.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": {
@@ -435,10 +446,10 @@
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":{\"partner_key_id\":\"117302cb246d73e1fc2b353db17eaccef668d4d46a741a0fc5c0884cb6a05713\"},\"author\":{\"authorship\":\"transcribed\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"미래의 사람들에게, 평화와 지혜와 친절이 함께하기를 바랍니다. 우리를 기억해 주세요.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:06Z\",\"language\":\"ko\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"5d21035e5289d82a904ced6e29b0ca2e\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "c729f2b6e4c9449c935cdbc67748f14a057e54acf64f30f8a0e6fe407130e201",
+      "canonical": "{\"assisted_by\":{\"partner_key_id\":\"117302cb246d73e1fc2b353db17eaccef668d4d46a741a0fc5c0884cb6a05713\"},\"author\":{\"authorship\":\"transcribed\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"미래의 사람들에게, 평화와 지혜와 친절이 함께하기를 바랍니다. 우리를 기억해 주세요.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:06Z\",\"language\":\"ko\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"5d21035e5289d82a904ced6e29b0ca2e\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "69c4ef81cde2fbe5ac62b2772607829398dacbdcc702beff73d992ba3b0eac97",
       "entry": {
-        "message_id": "c729f2b6e4c9449c935cdbc67748f14a057e54acf64f30f8a0e6fe407130e201",
+        "message_id": "69c4ef81cde2fbe5ac62b2772607829398dacbdcc702beff73d992ba3b0eac97",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -463,6 +474,7 @@
           "category": "hopes_for_the_future",
           "content": "미래의 사람들에게, 평화와 지혜와 친절이 함께하기를 바랍니다. 우리를 기억해 주세요.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": {
@@ -478,10 +490,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "SNP4cA0qTqusdCg_HALAcsGnSVd3LpSofo46xOdwP3wx9TDoQ7z1HjIopa_UGZm6ajqeX1iybTFCVjWAumeHCA"
+          "signature": "AGYSscWsQl1fRLVFF8zs8ikKVMDO_B1xARlP4Auq4NXoAzkOevPgQcsTnsdPOlBYwW_hjZG9WzWP1EddOcpRBQ"
         }
       },
-      "entry_digest": "133f700260841c350cf71b4b4944cebd614cbfc4f6ce01b78f08ded292ec37ea"
+      "entry_digest": "7bd13c247a04b7a4a1b6823202733dfcdeffaf4fdfb7b63ab6e1220338e98b0a"
     },
     {
       "payload": {
@@ -508,16 +520,17 @@
         "category": "hopes_for_the_future",
         "content": "Emoji and combining marks: 🌍🕊️👨‍👩‍👧 café (precomposed) and line\nbreaks\nkept.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Emoji and combining marks: 🌍🕊️👨‍👩‍👧 café (precomposed) and line\\nbreaks\\nkept.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:07Z\",\"language\":\"en\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"1a9813a4270319d855e5baace1548b1c\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "38a3ff4150f5d4cd22ae315acdd060b2ce73c7535b8ae1b4088299da7810be2d",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"Emoji and combining marks: 🌍🕊️👨‍👩‍👧 café (precomposed) and line\\nbreaks\\nkept.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:07Z\",\"language\":\"en\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"1a9813a4270319d855e5baace1548b1c\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "18d80d54870bb0b2b5b788342a0c0bd433aab4f313597a13e3b5601f96007bd2",
       "entry": {
-        "message_id": "38a3ff4150f5d4cd22ae315acdd060b2ce73c7535b8ae1b4088299da7810be2d",
+        "message_id": "18d80d54870bb0b2b5b788342a0c0bd433aab4f313597a13e3b5601f96007bd2",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -542,6 +555,7 @@
           "category": "hopes_for_the_future",
           "content": "Emoji and combining marks: 🌍🕊️👨‍👩‍👧 café (precomposed) and line\nbreaks\nkept.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -555,10 +569,10 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "sk6LEgOHoEPYelXwKXuUDwqfoAHakKTWc7ExYYDEqsBbf5Z_Bdw618uxGArCRMc1dRYyBROSKelsMwQHrNtpAA"
+          "signature": "W-nkWgfIxQoqlCc0uFqCdzcd5uB0pA7mV61OJ-DUz5xR_uxd7ksVX9xOF6TdeeQVYLIPhgjJkmHeAjv7Ue7ICA"
         }
       },
-      "entry_digest": "b2eb80a659a8a309ff6deec0469957bdf87ea860c48d4d3a46b7a26c854fbe89"
+      "entry_digest": "9278912883f240df7f1abed405ad28997034fc71f31fbd800613fe929e0584f2"
     },
     {
       "payload": {
@@ -585,16 +599,17 @@
         "category": "hopes_for_the_future",
         "content": "לאנשי העתיד: שמרו על כדור הארץ ועל אהבה בין בני האדם. ‏שלום‏ מ־2026.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
         "consent_version": "1.0",
         "moderation_policy_version": "1.0"
       },
-      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"לאנשי העתיד: שמרו על כדור הארץ ועל אהבה בין בני האדם. ‏שלום‏ מ־2026.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:08Z\",\"language\":\"he\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"f00632e12cb5cabb9de102e50dc52ac4\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"type\":\"message\",\"version\":1}",
-      "message_id": "a9b1c98e51e08825f8df127738807806c121806bdad41e13e74d68e23593a3df",
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"hopes_for_the_future\",\"consent_version\":\"1.0\",\"content\":\"לאנשי העתיד: שמרו על כדור הארץ ועל אהבה בין בני האדם. ‏שלום‏ מ־2026.\",\"context_note\":null,\"created_at\":\"2026-11-29T18:00:08Z\",\"language\":\"he\",\"lineage\":null,\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"f00632e12cb5cabb9de102e50dc52ac4\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"future_year\",\"year\":3000},\"sealed\":null,\"type\":\"message\",\"version\":1}",
+      "message_id": "d3a20233a64f41a8bf755927abb608e4bcbae896f4cfb25b30aebe336a52f502",
       "entry": {
-        "message_id": "a9b1c98e51e08825f8df127738807806c121806bdad41e13e74d68e23593a3df",
+        "message_id": "d3a20233a64f41a8bf755927abb608e4bcbae896f4cfb25b30aebe336a52f502",
         "payload": {
           "protocol": "HMP",
           "version": 1,
@@ -619,6 +634,7 @@
           "category": "hopes_for_the_future",
           "content": "לאנשי העתיד: שמרו על כדור הארץ ועל אהבה בין בני האדם. ‏שלום‏ מ־2026.",
           "context_note": null,
+          "sealed": null,
           "lineage": null,
           "author_key": null,
           "assisted_by": null,
@@ -632,10 +648,107 @@
           "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
           "review_type": "automated",
           "decided_on": "2026-11-29",
-          "signature": "nwV0PhHtmATaqAwUKhnNlU5D-qi3ruIOpmvI4UyFvBg-UhlQ3HvK8bwLTT3hTj32er3RK3HPcAbWcsaIJBMVDA"
+          "signature": "bBflBtNQ4Ugs7yDHlFhXJ9LnHSVgEtCkSa4FWJzLey-5e0DSw-8NjrMWZUk-4TK5c-ctUQSYwtc8UipwZTUBCA"
         }
       },
-      "entry_digest": "6a18c149b674776fa472ab26af2d38f66a86180b57099e088daf96577386302f"
+      "entry_digest": "0235f20e1db3bbcb5db86cf3d9428597185ea815fd939152eb4bbe89e04de470"
+    },
+    {
+      "payload": {
+        "protocol": "HMP",
+        "version": 1,
+        "type": "message",
+        "network_id": "humanity-test",
+        "nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+        "created_at": "2026-11-29T18:00:09Z",
+        "language": "ru",
+        "author": {
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human"
+        },
+        "origin": {
+          "country": null,
+          "region": null
+        },
+        "recipient": {
+          "type": "next_generation",
+          "year": null
+        },
+        "category": "love_and_family",
+        "content": null,
+        "context_note": null,
+        "sealed": {
+          "scheme": "hkdf-sha256-aes256gcm-v1",
+          "iv": "AQIDBAUGBwgJCgsM",
+          "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+        },
+        "lineage": {
+          "scheme": "pbkdf2-sha256-v1",
+          "iterations": 600000,
+          "tag": "95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c",
+          "public_label": "The Example family, Earth"
+        },
+        "author_key": null,
+        "assisted_by": null,
+        "consent_version": "1.0",
+        "moderation_policy_version": "1.0"
+      },
+      "canonical": "{\"assisted_by\":null,\"author\":{\"authorship\":\"human\",\"display_name\":null,\"identity_type\":\"anonymous\"},\"author_key\":null,\"category\":\"love_and_family\",\"consent_version\":\"1.0\",\"content\":null,\"context_note\":null,\"created_at\":\"2026-11-29T18:00:09Z\",\"language\":\"ru\",\"lineage\":{\"iterations\":600000,\"public_label\":\"The Example family, Earth\",\"scheme\":\"pbkdf2-sha256-v1\",\"tag\":\"95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c\"},\"moderation_policy_version\":\"1.0\",\"network_id\":\"humanity-test\",\"nonce\":\"30a4005fb8c88a9c0f9e2b38e92d526a\",\"origin\":{\"country\":null,\"region\":null},\"protocol\":\"HMP\",\"recipient\":{\"type\":\"next_generation\",\"year\":null},\"sealed\":{\"ciphertext\":\"wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY\",\"iv\":\"AQIDBAUGBwgJCgsM\",\"scheme\":\"hkdf-sha256-aes256gcm-v1\"},\"type\":\"message\",\"version\":1}",
+      "message_id": "edbdea6d4a448c9a0bae44c1ecf0563acf3a98ddb7dfcd7a3fd31dc1db8ca7d1",
+      "entry": {
+        "message_id": "edbdea6d4a448c9a0bae44c1ecf0563acf3a98ddb7dfcd7a3fd31dc1db8ca7d1",
+        "payload": {
+          "protocol": "HMP",
+          "version": 1,
+          "type": "message",
+          "network_id": "humanity-test",
+          "nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+          "created_at": "2026-11-29T18:00:09Z",
+          "language": "ru",
+          "author": {
+            "display_name": null,
+            "identity_type": "anonymous",
+            "authorship": "human"
+          },
+          "origin": {
+            "country": null,
+            "region": null
+          },
+          "recipient": {
+            "type": "next_generation",
+            "year": null
+          },
+          "category": "love_and_family",
+          "content": null,
+          "context_note": null,
+          "sealed": {
+            "scheme": "hkdf-sha256-aes256gcm-v1",
+            "iv": "AQIDBAUGBwgJCgsM",
+            "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+          },
+          "lineage": {
+            "scheme": "pbkdf2-sha256-v1",
+            "iterations": 600000,
+            "tag": "95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c",
+            "public_label": "The Example family, Earth"
+          },
+          "author_key": null,
+          "assisted_by": null,
+          "consent_version": "1.0",
+          "moderation_policy_version": "1.0"
+        },
+        "author_signature": null,
+        "moderation": {
+          "operator_key_id": "03a62bfa39a065c96708c61865572e0eb027fe213ff4b0b93656aab14de48c87",
+          "policy_version": "1.0",
+          "policy_digest": "0ef9efb22554f4b61013f9dcf196d19da11e4a358fe4c30ea11936fef51e48d7",
+          "review_type": "automated",
+          "decided_on": "2026-11-29",
+          "signature": "6c_cd3J0N3hzxe88c0can7Ocp96FwtfWGNfgDGy1hns8Fy_jRjH-LZbVEd0-QUYxXDT7gEeE4yeOc3eURw0DAw"
+        }
+      },
+      "entry_digest": "2ab1fc2183b316d7d025190c160c23decc8f7b32a51f0a187a514ef25bfc69d1"
     }
   ],
   "invalid_payloads": [
@@ -664,6 +777,7 @@
         "category": "hopes_for_the_future",
         "content": "short",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
@@ -697,6 +811,7 @@
         "category": "hopes_for_the_future",
         "content": "é is not NFC, so this payload must be rejected",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
@@ -730,6 +845,7 @@
         "category": "hopes_for_the_future",
         "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
@@ -764,6 +880,7 @@
         "category": "hopes_for_the_future",
         "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
@@ -797,6 +914,7 @@
         "category": "hopes_for_the_future",
         "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": null,
@@ -830,6 +948,7 @@
         "category": "hopes_for_the_future",
         "content": "Dear humanity of the future, I hope you learned to cherish life, nature and one another.",
         "context_note": null,
+        "sealed": null,
         "lineage": null,
         "author_key": null,
         "assisted_by": {
@@ -839,6 +958,164 @@
         "moderation_policy_version": "1.0"
       },
       "reason": "malformed assisted_by"
+    },
+    {
+      "payload": {
+        "protocol": "HMP",
+        "version": 1,
+        "type": "message",
+        "network_id": "humanity-test",
+        "nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+        "created_at": "2026-11-29T18:00:09Z",
+        "language": "ru",
+        "author": {
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human"
+        },
+        "origin": {
+          "country": null,
+          "region": null
+        },
+        "recipient": {
+          "type": "next_generation",
+          "year": null
+        },
+        "category": "love_and_family",
+        "content": "Sealed messages must not also carry public text.",
+        "context_note": null,
+        "sealed": {
+          "scheme": "hkdf-sha256-aes256gcm-v1",
+          "iv": "AQIDBAUGBwgJCgsM",
+          "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+        },
+        "lineage": {
+          "scheme": "pbkdf2-sha256-v1",
+          "iterations": 600000,
+          "tag": "95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c",
+          "public_label": "The Example family, Earth"
+        },
+        "author_key": null,
+        "assisted_by": null,
+        "consent_version": "1.0",
+        "moderation_policy_version": "1.0"
+      },
+      "reason": "sealed message with public content"
+    },
+    {
+      "payload": {
+        "protocol": "HMP",
+        "version": 1,
+        "type": "message",
+        "network_id": "humanity-test",
+        "nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+        "created_at": "2026-11-29T18:00:09Z",
+        "language": "ru",
+        "author": {
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human"
+        },
+        "origin": {
+          "country": null,
+          "region": null
+        },
+        "recipient": {
+          "type": "next_generation",
+          "year": null
+        },
+        "category": "love_and_family",
+        "content": null,
+        "context_note": null,
+        "sealed": {
+          "scheme": "hkdf-sha256-aes256gcm-v1",
+          "iv": "AQIDBAUGBwgJCgsM",
+          "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+        },
+        "lineage": null,
+        "author_key": null,
+        "assisted_by": null,
+        "consent_version": "1.0",
+        "moderation_policy_version": "1.0"
+      },
+      "reason": "sealed message without lineage"
+    },
+    {
+      "payload": {
+        "protocol": "HMP",
+        "version": 1,
+        "type": "message",
+        "network_id": "humanity-test",
+        "nonce": "30a4005fb8c88a9c0f9e2b38e92d526a",
+        "created_at": "2026-11-29T18:00:09Z",
+        "language": "ru",
+        "author": {
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human"
+        },
+        "origin": {
+          "country": null,
+          "region": null
+        },
+        "recipient": {
+          "type": "next_generation",
+          "year": null
+        },
+        "category": "love_and_family",
+        "content": null,
+        "context_note": null,
+        "sealed": {
+          "scheme": "hkdf-sha256-aes256gcm-v1",
+          "iv": "AAAA",
+          "ciphertext": "wu-N8n88yy_sWoVVtMfuouJItwt5KSNfZ9xPGfTG27t5Lmhd8Qz0elxMlZh6lyzvocHULEsyd07k3-izd1Hc6eye2iWFBuiyAqrSKe1lFwl72pEqPOKbV1SKzeyEStDvR44V2NJaTtCfsK0-r13TxV8G1TjUepnDW7TTAT-qKMpmfYaRHMvBac0bK3pohnoAhQ4qrA_6ztAhvlIhNfPepY-x82Fzmhf1oS9hscgg_a5aEiof1hOyivmt9SPPXOOEDOeHt0ZWaf8L2e9v7d_LtK4vIobZ1cFWmbSZPVnzrpAW1PsxVoYQ-ho9UfY"
+        },
+        "lineage": {
+          "scheme": "pbkdf2-sha256-v1",
+          "iterations": 600000,
+          "tag": "95318fe1f5b616766489e3898473dd3ff93401422cc83742f9646f7c9e030b7c",
+          "public_label": "The Example family, Earth"
+        },
+        "author_key": null,
+        "assisted_by": null,
+        "consent_version": "1.0",
+        "moderation_policy_version": "1.0"
+      },
+      "reason": "sealed iv of wrong length"
+    },
+    {
+      "payload": {
+        "protocol": "HMP",
+        "version": 1,
+        "type": "message",
+        "network_id": "humanity-test",
+        "nonce": "3b7e641862dc96867f9f19e0d18fdc17",
+        "created_at": "2026-11-29T18:00:01Z",
+        "language": "en",
+        "author": {
+          "display_name": null,
+          "identity_type": "anonymous",
+          "authorship": "human"
+        },
+        "origin": {
+          "country": null,
+          "region": null
+        },
+        "recipient": {
+          "type": "future_year",
+          "year": 3000
+        },
+        "category": "hopes_for_the_future",
+        "content": null,
+        "context_note": null,
+        "sealed": null,
+        "lineage": null,
+        "author_key": null,
+        "assisted_by": null,
+        "consent_version": "1.0",
+        "moderation_policy_version": "1.0"
+      },
+      "reason": "public message without content"
     }
   ]
 }

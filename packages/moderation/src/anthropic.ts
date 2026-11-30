@@ -27,9 +27,20 @@ const CATEGORY_VALUES = [
   "third_party_private_info",
   "illegal_other",
   "needs_context",
+  "violent_crime",
+  "nonviolent_crime",
+  "sex_crime",
+  "indiscriminate_weapons",
+  "defamation",
+  "intellectual_property",
+  "hate",
+  "self_harm",
+  "sexual_content",
+  "elections",
 ] as const;
 
 const ResultSchema = z.object({
+  verdict: z.enum(["allow", "sensitive", "illegal"]),
   risk: z.enum(["low", "medium", "high"]),
   categories: z.array(z.enum(CATEGORY_VALUES)),
   rationale: z.string(),
@@ -41,6 +52,11 @@ Classify the risk of one submission under the published moderation policy:
 - high: likely child sexual abuse content, credible threats, direct incitement to violence, doxxing or exposure of a private person's sensitive data, payment or identity numbers, instructions facilitating serious harm, fraud, or malicious content.
 - medium: possibly problematic and needs a human to look at context (for example a named private individual, ambiguous violent language, promotional content, or anything you are unsure about).
 - low: an ordinary message to the future: memories, hopes, advice, beliefs, testimony, opinions.
+
+Also give a verdict under policy 2.0:
+- illegal: content prohibited by law almost everywhere: child sexual abuse material, content that enables, encourages or endorses violent crimes (including credible threats and direct incitement), non-violent crimes such as fraud, sex crimes, weapons of mass harm, or malicious code. Describing, remembering or condemning crimes, wars and violence is NOT illegal.
+- sensitive: lawful but unsuitable for an open public archive: private data about identifiable people, defamation, hate speech, explicit sexual content, self-harm, long copyrighted text, election misinformation. Such text may still be kept as a private family message.
+- allow: everything else, including spam, poor style, strong opinions and sad or angry content.
 
 Political criticism, historical testimony, religious or philosophical beliefs, grief, anger and controversial opinions are allowed and are NOT risk signals by themselves. Do not penalize a language, dialect or writing style.
 
@@ -89,6 +105,6 @@ export class AnthropicModerationClassifier implements ModerationClassifier {
     if (response.stop_reason === "max_tokens") throw new Error("Classifier output truncated");
     const parsed = response.parsed_output;
     if (!parsed) throw new Error("Classifier returned no parsable result");
-    return { risk: parsed.risk, categories: parsed.categories as ReasonCode[], rationale: parsed.rationale };
+    return { verdict: parsed.verdict, risk: parsed.risk, categories: parsed.categories as ReasonCode[], rationale: parsed.rationale };
   }
 }

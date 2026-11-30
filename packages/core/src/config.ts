@@ -24,6 +24,11 @@ export interface AbuseSettings {
 }
 
 export interface ModerationSettings {
+  /**
+   * "legal_only" (Section 48): automated check, refuses only illegal content, sensitive content only sealed, no human review.
+   * "human_review" (Sections 14 and 37): uncertain submissions go to human reviewers.
+   */
+  mode: "legal_only" | "human_review";
   policy: PolicyReference;
   allowAutoApprove: boolean;
   requireClassifierForAutoApprove: boolean;
@@ -63,7 +68,7 @@ export function defaultSettings(policy: PolicyReference, abuseSecret: string): O
       humanQueueCapacity: 2_000,
       maxClockSkewSeconds: 600,
     },
-    moderation: { policy, allowAutoApprove: true, requireClassifierForAutoApprove: true, appealWindowDays: 14 },
+    moderation: { mode: "human_review", policy, allowAutoApprove: true, requireClassifierForAutoApprove: true, appealWindowDays: 14 },
     retention: { rejectedDays: 7, incompleteDays: 14, rateLimitHours: 48 },
   };
 }
