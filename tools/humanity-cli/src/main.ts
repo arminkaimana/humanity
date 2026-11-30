@@ -26,6 +26,7 @@ import {
   acceptTransition,
   verifyAuthorAttestation,
   verifyMessageCertificate,
+  verifyEnrollment,
   type BlockEntry,
   type GenesisManifest,
   type GovernanceTransition,
@@ -35,11 +36,12 @@ import {
 import { FilesystemStore } from "@humanity/storage/fs";
 import { getJson } from "@humanity/storage";
 import { exportArchive, writeTar } from "./export.js";
-import { CliError, readJsonFile, readKeyFile, resolveFrom, writeJsonFile, writeKeyFile, type PublisherNodeConfig, type WitnessNodeConfig } from "./files.js";
+import { CliError, readJsonFile, readKeyFile, resolveFrom, writeJsonFile, writeKeyFile, type GuardianNodeConfig, type PublisherNodeConfig, type WitnessNodeConfig } from "./files.js";
 import { runLocalGenesisTest, saveReport } from "./genesis-test.js";
 import { addSignature, buildCollection, buildContextRelease, recordDeposit, verifyDepositCopy, verifyRecordFile } from "./records.js";
 import { createDevnet, createGenesis, type GenesisInput } from "./network.js";
-import { importTransitions, runGuardian, startPublisherNode, startWitnessNode } from "./runtime.js";
+import { importTransitions, postEnrollment, runGuardian, startPublisherNode, startWitnessNode } from "./runtime.js";
+import { announceGuardian, checkWitness, joinGuardian, joinWitness, planWitnessSet, resignEnrollment } from "./join.js";
 
 type Flags = Record<string, string | boolean>;
 
@@ -85,6 +87,23 @@ const out = (v: unknown) => console.log(typeof v === "string" ? v : JSON.stringi
 
 const HELP = `humanity — Humanity Memory Protocol tool
 
+Joining a network (docs/participants/README.md)
+  join witness --network URL --genesis-hash HEX --dir DIR --endpoint https://HOST
+       --jurisdiction CC --provider NAME --organization-type TYPE --conflicts TEXT
+       [--name NAME --contact TEXT --fingerprint-urls URL,URL --key FILE --port 8811 --docker --submit]
+                                                  Prepare a Witness node and a signed candidacy
+  join guardian --network URL --genesis-hash HEX --dir DIR [--kind full|mirror|offline
+       --endpoint https://HOST --label TEXT --region TEXT --port 8850 --docker --announce]
+                                                  Prepare a Guardian node (private unless --announce)
+  witness check --config witness.json --endpoint URL   Check a Witness from outside
+  guardian announce --config guardian.json --network URL [--kind --endpoint URL --label T --region T]
+                                                  List a private Guardian publicly and enable receipts
+  guardian report --config guardian.json --network URL  Send a signed availability receipt now
+  enrollment submit --network URL --file RECORD.json   Send a candidacy, announcement or receipt
+  enrollment verify --file RECORD.json [--network ID]  Verify an enrollment record offline
+  enrollment resign --file RECORD.json --key FILE [--withdraw --endpoint URL --fingerprint-urls URL,URL]
+  enrollment list --network URL [--guardians]     List published candidacies (or Guardians)
+
 Keys and networks
   key generate --out FILE [--label TEXT]          Create an Ed25519 key file (mode 0600)
   key show-public --key FILE                      Print public key and key id
@@ -120,6 +139,8 @@ Governance
   governance assemble --transition FILE --signatures FILE... --out FILE
   governance verify-transition --genesis FILE --transitions FILE
   governance import --config FILE --certificate FILE
+  governance plan-witnesses --network URL --genesis-hash HEX --add CANDIDACY|KEYID,... [--remove KEYID,... --quorum N] --out FILE
+  admin request --network URL --key FILE --method POST --path /v1/admin/... [--body FILE]   Signed administrative request
 
 Families and authors
   lineage new-key                                 Create a family key (printed once)
@@ -215,6 +236,11 @@ async function main(argv: string[]): Promise<number> {
         await startWitnessNode(resolve(str(flags, "config")));
         return new Promise(() => undefined);
       }
+      if (sub === "check") {
+        const r = await checkWitness(resolve(str(flags, "config")), str(flags, "endpoint"));
+        out(r);
+        return r.ok ? 0 : 1;
+      }
       if (sub === "status") {
         const path = resolve(str(flags, "config"));
         const c = readJsonFile<WitnessNodeConfig>(path);
@@ -234,7 +260,111 @@ async function main(argv: string[]): Promise<number> {
         await runGuardian(resolve(str(flags, "config")));
         return new Promise(() => undefined);
       }
+      if (sub === "announce") {
+        out(
+          await announceGuardian({
+            config: str(flags, "config"),
+            network: str(flags, "network"),
+            kind: typeof flags.kind === "string" ? flags.kind : undefined,
+            endpoint: typeof flags.endpoint === "string" ? flags.endpoint : null,
+            label: typeof flags.label === "string" ? flags.label : null,
+            region: typeof flags.region === "string" ? flags.region : null,
+          }),
+        );
+        return 0;
+      }
+      if (sub === "report") {
+        const path = resolve(str(flags, "config"));
+        const c = readJsonFile<GuardianNodeConfig>(path);
+        if (!c.guardian_key_file) throw new CliError("This Guardian has no key (guardian_key_file). Private Guardians do not send receipts.");
+        const store = new FilesystemStore(join(resolveFrom(path, c.data_dir), "archive"));
+        const genesis = await getJson<GenesisManifest>(store, "genesis/genesis.json");
+        if (!genesis) throw new CliError("The Guardian has not synced yet. Run `humanity sync --config ...` first.");
+        const receipt = await new GuardianNode(store, c.pinned_genesis_hash, readKeyFile(resolveFrom(path, c.guardian_key_file))).availabilityReceipt(genesis.network_id, new Date());
+        const result = await postEnrollment(str(flags, "network"), receipt);
+        out({ receipt: receipt.record, result });
+        return result.consistent === false ? 1 : 0;
+      }
       break;
+
+    case "join": {
+      const csv = (k: string) => (typeof flags[k] === "string" ? (flags[k] as string).split(",").map((x) => x.trim()).filter(Boolean) : []);
+      const opt = (k: string) => (typeof flags[k] === "string" ? (flags[k] as string) : null);
+      const common = {
+        network: opt("network") ?? undefined,
+        genesisFile: opt("genesis-file") ?? undefined,
+        transitionsFile: opt("transitions-file") ?? undefined,
+        genesisHash: str(flags, "genesis-hash"),
+        dir: str(flags, "dir"),
+        docker: flags.docker === true,
+      };
+      if (sub === "witness") {
+        out(
+          await joinWitness({
+            ...common,
+            endpoint: str(flags, "endpoint"),
+            jurisdiction: str(flags, "jurisdiction"),
+            provider: str(flags, "provider"),
+            organizationType: str(flags, "organization-type"),
+            name: opt("name"),
+            contact: opt("contact"),
+            conflicts: str(flags, "conflicts"),
+            fingerprintUrls: csv("fingerprint-urls"),
+            keyFile: opt("key") ?? undefined,
+            port: num(flags, "port", 8811),
+            submit: flags.submit === true,
+          }),
+        );
+        return 0;
+      }
+      if (sub === "guardian") {
+        out(
+          await joinGuardian({
+            ...common,
+            kind: str(flags, "kind", "full"),
+            endpoint: opt("endpoint"),
+            label: opt("label"),
+            region: opt("region"),
+            port: num(flags, "port", 8850),
+            announce: flags.announce === true,
+          }),
+        );
+        return 0;
+      }
+      break;
+    }
+
+    case "enrollment": {
+      if (sub === "submit") {
+        out(await postEnrollment(str(flags, "network"), readJsonFile(str(flags, "file"))));
+        return 0;
+      }
+      if (sub === "verify") {
+        const r = verifyEnrollment(readJsonFile(str(flags, "file")), typeof flags.network === "string" ? flags.network : undefined);
+        out(r.ok ? { ok: true, type: r.record.type, key_id: r.key_id, network_id: r.record.network_id, note: "A valid signature proves possession of the key, not identity, independence or authority." } : r);
+        return r.ok ? 0 : 1;
+      }
+      if (sub === "resign") {
+        const r = resignEnrollment(resolve(str(flags, "file")), resolve(str(flags, "key")), {
+          withdraw: flags.withdraw === true,
+          endpoint: typeof flags.endpoint === "string" ? flags.endpoint : undefined,
+          fingerprintUrls: typeof flags["fingerprint-urls"] === "string" ? flags["fingerprint-urls"].split(",").map((x) => x.trim()).filter(Boolean) : undefined,
+          contact: typeof flags.contact === "string" ? flags.contact : undefined,
+          label: typeof flags.label === "string" ? flags.label : undefined,
+          region: typeof flags.region === "string" ? flags.region : undefined,
+        });
+        out({ file: str(flags, "file"), record: r.record, next: "Send it with `humanity enrollment submit`." });
+        return 0;
+      }
+      if (sub === "list") {
+        const base = str(flags, "network").replace(/\/$/, "");
+        const res = await fetch(`${base}${flags.guardians === true ? "/v1/enrollment/guardians" : "/v1/enrollment/witness-candidacies"}`);
+        if (!res.ok) throw new CliError(`${base} answered HTTP ${res.status}`, 1);
+        out(await res.json());
+        return 0;
+      }
+      break;
+    }
 
     case "peers": {
       if (sub === "export") {
@@ -253,6 +383,19 @@ async function main(argv: string[]): Promise<number> {
     }
 
     case "admin": {
+      if (sub === "request") {
+        const { signAdminRequest } = await import("@humanity/sdk");
+        const { randomBytes, toHex } = await import("@humanity/protocol");
+        const k = readKeyFile(str(flags, "key"));
+        const method = str(flags, "method", "GET").toUpperCase();
+        const path = str(flags, "path");
+        const body = typeof flags.body === "string" ? readFileSync(flags.body, "utf8") : "";
+        const header = signAdminRequest(k.secretKey, k.publicKey, method, path.split("?")[0]!, body, Math.floor(Date.now() / 1000), toHex(randomBytes(16)));
+        const res = await fetch(`${str(flags, "network").replace(/\/$/, "")}${path}`, { method, body: body || undefined, headers: { authorization: header, "content-type": "application/json" } });
+        const text = await res.text();
+        out({ status: res.status, body: (() => { try { return JSON.parse(text); } catch { return text; } })() });
+        return res.ok ? 0 : 1;
+      }
       if (sub === "add-user") {
         const path = resolve(str(flags, "config"));
         const c = readJsonFile<PublisherNodeConfig>(path);
@@ -397,6 +540,33 @@ async function main(argv: string[]): Promise<number> {
         const cert: GovernanceTransitionCertificate = { transition: t, witness_signatures: sigs, acceptance_signatures: acceptances };
         writeJsonFile(str(flags, "out"), cert);
         out({ file: str(flags, "out"), witness_signatures: sigs.length, acceptance_signatures: acceptances.length });
+        return 0;
+      }
+      if (sub === "plan-witnesses") {
+        const csv = (k: string) => (typeof flags[k] === "string" ? (flags[k] as string).split(",").map((x) => x.trim()).filter(Boolean) : []);
+        const plan = await planWitnessSet({
+          network: typeof flags.network === "string" ? flags.network : undefined,
+          genesisFile: typeof flags.genesis === "string" ? flags.genesis : undefined,
+          transitionsFile: typeof flags.transitions === "string" ? flags.transitions : undefined,
+          genesisHash: str(flags, "genesis-hash"),
+          add: csv("add"),
+          remove: csv("remove"),
+          quorum: flags.quorum === undefined ? undefined : num(flags, "quorum", 0),
+        });
+        writeJsonFile(str(flags, "out"), plan.new_config);
+        out({
+          ...plan.summary,
+          warnings: plan.warnings,
+          new_config: str(flags, "out"),
+          next: [
+            "1. Publish the plan and the warnings for review.",
+            "2. governance propose-transition --genesis genesis.json --transitions epochs.json --new-config " + str(flags, "out") + " --last-height N --last-hash HEX --reason TEXT --out transition.json",
+            "3. Each current Witness verifies it independently and runs governance sign-transition (this seals its epoch).",
+            "4. Each new Witness runs governance accept-transition with its own key.",
+            "5. governance assemble ... --acceptances a.json,b.json --out certificate.json",
+            "6. Import the certificate everywhere: governance import (Node.js nodes) or POST /v1/admin/governance/transitions (admin request).",
+          ],
+        });
         return 0;
       }
       if (sub === "verify-transition") {

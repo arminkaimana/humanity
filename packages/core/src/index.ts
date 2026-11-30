@@ -9,3 +9,4 @@ export * from "./read.js";
 export * from "./ots.js";
 export * from "./anchoring.js";
 export * from "./guardian.js";
+export * from "./enrollment.js";

@@ -70,7 +70,7 @@ export default function Network() {
               <dl className="details">
                 <Row label={t("net.guardiansFull")} kind="self">{n(s.guardians?.full_self_reported)}</Row>
                 <Row label={t("net.guardiansPartial")} kind="self">{n(s.guardians?.partial_self_reported)}</Row>
-                <Row label={t("net.guardiansVerified")} kind="verified">{n(s.guardians?.with_verified_receipts)}</Row>
+                <Row label={t("net.guardiansVerified")} kind="verified">{n(s.guardians?.with_consistent_receipts)}</Row>
                 <Row label={t("net.deposit")} kind="verified">
                   {s.latest_verified_deposit ? `${s.latest_verified_deposit.institution ?? ""} · ${formatDate(s.latest_verified_deposit.verified_at ?? s.latest_verified_deposit.deposited_at, locale)}` : t("common.none")}
                 </Row>

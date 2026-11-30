@@ -25,6 +25,8 @@ ENVIRONMENT = "staging"
 # It replaces "humanity-preview-1" (nothing was ever published there) because protocol 1.2 added sealed family
 # messages and the network adopted moderation policy 2.0 (Specification Sections 47 and 48).
 PINNED_GENESIS_HASH = "f6bd0a8fc1dd3a392fb5d7e9a809a6dd04fc5fe99e8ef713ca8dcb221c5f8296"
+# Empty: the publisher reaches Witnesses through the candidacy endpoints of keys authorized in the current epoch
+# (Specification 49.3). Set WITNESS_DISCOVERY = "off" to use only explicit WITNESS_URLS.
 WITNESS_URLS = ""
 ALLOWED_ORIGINS = ""
 CANONICAL_HOST = "humanmemoryprotocol.org"

@@ -91,7 +91,7 @@ export default function Home() {
                 {stat(t("stat.blocks"), status.value.certified_blocks)}
                 {stat(t("stat.languages"), status.value.languages)}
                 {stat(t("stat.countries"), status.value.countries_disclosed)}
-                {stat(t("stat.guardiansVerified"), status.value.guardians?.with_verified_receipts)}
+                {stat(t("stat.guardiansVerified"), status.value.guardians?.with_consistent_receipts)}
                 {stat(
                   t("stat.guardiansSelf"),
                   status.value.guardians ? (status.value.guardians.full_self_reported ?? 0) + (status.value.guardians.partial_self_reported ?? 0) : undefined,
@@ -116,7 +116,7 @@ export default function Home() {
             <h2 id="guardian">{t("home.guardian.title")}</h2>
             <p>{t("home.guardian.body")}</p>
             <p>
-              <Link href="/guardians">{t("home.guardian.link")}</Link>
+              <Link href="/join">{t("home.guardian.link")}</Link>
             </p>
           </section>
           <section className="section" aria-labelledby="open">

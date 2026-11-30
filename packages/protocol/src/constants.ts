@@ -36,6 +36,7 @@ export const SEP = {
   SUPPRESSION_RETRACTION: "HMP:SUPPRESSION_RETRACTION:1",
   KEY_COMPROMISE: "HMP:KEY_COMPROMISE:1",
   FAMILY_SEAL: "HMP:FAMILY_SEAL:1",
+  ENROLLMENT: "HMP:ENROLLMENT:1",
 } as const;
 
 export type DomainSeparator = (typeof SEP)[keyof typeof SEP];

@@ -13,6 +13,7 @@ const Lineage = lazy(() => import("./pages/Lineage"));
 const Network = lazy(() => import("./pages/Network"));
 const Verify = lazy(() => import("./pages/Verify"));
 const Info = lazy(() => import("./pages/Info"));
+const Join = lazy(() => import("./pages/Join"));
 const Admin = lazy(() => import("./pages/Admin"));
 
 type Theme = "system" | "light" | "dark";
@@ -47,7 +48,8 @@ const routes: Route[] = [
   { pattern: "/family", render: () => <Lineage /> },
   { pattern: "/network", render: () => <Network /> },
   { pattern: "/verify", render: () => <Verify /> },
-  { pattern: "/guardians", render: () => <Info page="guardians" /> },
+  { pattern: "/join", render: () => <Join /> },
+  { pattern: "/guardians", render: () => <Join /> },
   { pattern: "/about", render: () => <Info page="about" /> },
   { pattern: "/privacy", render: () => <Info page="privacy" /> },
   { pattern: "/admin", render: () => <Admin /> },
@@ -72,7 +74,7 @@ const NAV: { href: string; key: Parameters<ReturnType<typeof useI18n>["t"]>[0] }
   { href: "/family", key: "nav.family" },
   { href: "/network", key: "nav.network" },
   { href: "/verify", key: "nav.verify" },
-  { href: "/guardians", key: "nav.guardians" },
+  { href: "/join", key: "nav.join" },
   { href: "/about", key: "nav.about" },
 ];
 
@@ -173,7 +175,7 @@ export default function App() {
             <Link href="/receipt">{t("nav.receipt")}</Link>
           </li>
           <li>
-            <Link href="/guardians">{t("nav.guardians")}</Link>
+            <Link href="/join#guardian">{t("nav.guardians")}</Link>
           </li>
           {config.repositoryUrl && (
             <li>

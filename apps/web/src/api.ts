@@ -63,7 +63,7 @@ export interface NetworkStatus {
   countries_disclosed?: number;
   head?: { height?: number; block_hash?: string; created_at?: string | null };
   latest_bitcoin_timestamp?: { date?: string; status?: string; bitcoin_block_height?: number | null } | null;
-  guardians?: { full_self_reported?: number; partial_self_reported?: number; with_verified_receipts?: number };
+  guardians?: { full_self_reported?: number; partial_self_reported?: number; with_consistent_receipts?: number };
   latest_verified_deposit?: { institution?: string; deposited_at?: string; verified_at?: string } | null;
   withdrawal_window_hours?: number;
   publication_paused?: boolean;
@@ -100,7 +100,7 @@ export function parseStatus(raw: Record<string, unknown>): NetworkStatus {
     countries_disclosed: num(raw.countries_disclosed),
     head: head ? { height: num(head.height), block_hash: str(head.block_hash), created_at: str(head.created_at) ?? null } : undefined,
     latest_bitcoin_timestamp: btc ? { date: str(btc.date), status: str(btc.status), bitcoin_block_height: num(btc.bitcoin_block_height) ?? null } : null,
-    guardians: g ? { full_self_reported: num(g.full_self_reported), partial_self_reported: num(g.partial_self_reported), with_verified_receipts: num(g.with_verified_receipts) } : undefined,
+    guardians: g ? { full_self_reported: num(g.full_self_reported), partial_self_reported: num(g.partial_self_reported), with_consistent_receipts: num(g.with_consistent_receipts) } : undefined,
     latest_verified_deposit: dep ? { institution: str(dep.institution), deposited_at: str(dep.deposited_at), verified_at: str(dep.verified_at) } : null,
     withdrawal_window_hours: num(raw.withdrawal_window_hours),
     publication_paused: typeof raw.publication_paused === "boolean" ? raw.publication_paused : undefined,

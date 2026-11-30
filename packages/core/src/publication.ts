@@ -38,6 +38,8 @@ import { AppError, iso, parseJsonColumn, randomId, type Clock } from "./util.js"
 
 export interface WitnessEndpoint {
   name: string;
+  /** Base URL when known; used to avoid contacting the same Witness twice. */
+  url?: string;
   client: WitnessApi;
 }
 
@@ -47,6 +49,11 @@ export interface CoordinatorDeps {
   clock: Clock;
   publisher: KeyPair | null;
   witnesses: WitnessEndpoint[];
+  /**
+   * Additional Witnesses found at run time, for example from the candidacies of keys authorized in the current
+   * epoch (Section 49.3). Endpoints are transport only: signatures are verified against the epoch configuration.
+   */
+  discoverWitnesses?: () => Promise<WitnessEndpoint[]>;
   /** Archive stores written by this operator (primary first). */
   archiveStores: ObjectStore[];
   transitions: () => Promise<GovernanceTransitionCertificate[]>;
@@ -223,6 +230,18 @@ export class PublicationCoordinator {
     return { action: "created", height };
   }
 
+  private async witnessEndpoints(): Promise<WitnessEndpoint[]> {
+    const list = [...this.d.witnesses];
+    if (!this.d.discoverWitnesses) return list;
+    const known = new Set(list.map((w) => w.url?.replace(/\/$/, "")).filter(Boolean));
+    try {
+      for (const w of await this.d.discoverWitnesses()) if (!w.url || !known.has(w.url)) list.push(w);
+    } catch {
+      // Discovery is best effort; configured Witnesses still work.
+    }
+    return list;
+  }
+
   private async certifiedHistory(fromHeight: number, toHeight: number) {
     const rows = await this.d.db.all<BlockRow>("SELECT * FROM publication_blocks WHERE height > ? AND height < ? AND certificate_json IS NOT NULL ORDER BY height", [fromHeight, toHeight]);
     return rows.map((r) => ({ header: parseJsonColumn<BlockHeader>(r.header_json), body: parseJsonColumn<BlockBody>(r.body_json), certificate: parseJsonColumn<BlockCertificate>(r.certificate_json) }));
@@ -236,7 +255,7 @@ export class PublicationCoordinator {
     const signatures = new Map(parseJsonColumn<KeySignature[]>(row.witness_signatures_json).map((s) => [s.key_id, s]));
     const errors: string[] = [];
     await Promise.all(
-      this.d.witnesses.map(async (w) => {
+      (await this.witnessEndpoints()).map(async (w) => {
         try {
           const status = await w.client.status();
           const catch_up = status.head_height < header.height - 1 ? await this.certifiedHistory(status.head_height, header.height) : undefined;
@@ -289,7 +308,7 @@ export class PublicationCoordinator {
         errors.push(`${store.name}: ${(error as Error).message}`);
       }
     }
-    for (const w of this.d.witnesses) {
+    for (const w of await this.witnessEndpoints()) {
       try {
         await w.client.deliverCertificate(block.certificate);
       } catch (error) {

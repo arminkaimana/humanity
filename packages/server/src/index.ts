@@ -6,6 +6,7 @@ import {
   AppError,
   type AdminAuth,
   type AnchoringService,
+  type EnrollmentService,
   type NodeConfig,
   type PublicationCoordinator,
   type ReadService,
@@ -24,6 +25,7 @@ import {
   verifyKeyCompromiseNotice,
   verifySuppressionNotice,
   replayGovernance,
+  computeTransitionHash,
   type CollectionManifest,
   type PartnerAuthorization,
   type SuppressionRetraction,
@@ -80,6 +82,8 @@ export interface ServerDeps {
   transitions: () => Promise<GovernanceTransitionCertificate[]>;
   coordinator?: PublicationCoordinator | null;
   anchoring?: AnchoringService | null;
+  /** Participant enrollment (Section 49). */
+  enrollment?: EnrollmentService | null;
   /** Present when this process is a Witness. */
   witness?: WitnessService | null;
   allowedOrigins: string[];
@@ -266,6 +270,22 @@ export function createApp(d: ServerDeps): Hono {
     return c.json({ ok: true }, 202);
   });
 
+  // ---- Participant enrollment (Section 49) --------------------------------------------------------------------
+  if (d.enrollment) {
+    const e = d.enrollment;
+    app.get("/v1/enrollment/invitation", async (c) => {
+      c.header("cache-control", "no-store");
+      return c.json(await e.invitation());
+    });
+    app.get("/v1/enrollment/witness-candidacies", async (c) => c.json(await e.candidacies()));
+    app.get("/v1/enrollment/guardians", async (c) => c.json(await e.guardians()));
+    app.post("/v1/enrollment/records", async (c) => {
+      const { value } = await readJson(c, 16 * 1024);
+      c.header("cache-control", "no-store");
+      return c.json(await e.submit(value, d.clientIdentifier(c)), 201);
+    });
+  }
+
   // ---- Witness -----------------------------------------------------------------------------------------------
   if (d.witness) {
     const w = d.witness;
@@ -362,6 +382,24 @@ export function createApp(d: ServerDeps): Hono {
     await d.adminAuth.audit(keyId, "suppression:retract", signed.record.notice_id);
     return c.json({ ok: true });
   });
+  // Imports a governance transition certificate that the current Witness quorum signed (Section 13). The operator
+  // only relays it: the certificate is verified against the full governance history, so the operator cannot forge one.
+  app.post("/v1/admin/governance/transitions", async (c) => {
+    const { keyId, body } = await admin(c, "operator_admin");
+    const cert = parseStrictJson(body) as unknown as GovernanceTransitionCertificate;
+    const existing = await d.transitions();
+    try {
+      replayGovernance(d.config.genesis, [...existing, cert]);
+    } catch (error) {
+      throw new AppError(422, "invalid_transition", (error as Error).message);
+    }
+    const hash = computeTransitionHash(cert.transition);
+    await d.db.run("INSERT INTO governance_transitions (to_epoch, transition_hash, certificate_json, created_at) VALUES (?, ?, ?, ?)", [cert.transition.to_epoch, hash, JSON.stringify(cert), new Date().toISOString()]);
+    await d.store.putImmutable(`governance/${cert.transition.to_epoch}/transition.json`, jsonBytes(cert));
+    await d.adminAuth.audit(keyId, "governance:import", hash);
+    return c.json({ ok: true, transition_hash: hash, epoch: cert.transition.to_epoch });
+  });
+
   app.post("/v1/admin/key-compromise", async (c) => {
     const { keyId, body } = await admin(c, "operator_admin");
     const signed = parseStrictJson(body) as unknown as SignedRecord<KeyCompromiseNotice>;

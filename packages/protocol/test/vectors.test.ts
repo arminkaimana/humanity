@@ -21,6 +21,7 @@ import {
   verifySuppressionNotice,
   verifySuppressionRetraction,
   verifyKeyCompromiseNotice,
+  verifyEnrollment,
   type ArchiveBlock,
 } from "../src/index.js";
 
@@ -85,6 +86,16 @@ describe("published protocol vectors", () => {
     expect(verifySuppressionRetraction(r.retraction, r.retraction_signer_keys, r.retraction_threshold)).toBe(true);
     expect(verifyKeyCompromiseNotice(r.key_compromise, r.witness_keys, r.witness_quorum)).toBe(true);
     expect(verifyKeyCompromiseNotice(r.key_compromise, r.witness_keys, r.witness_quorum + 1)).toBe(false);
+  });
+  it("participant enrollment records", () => {
+    const v = load("enrollment.json");
+    for (const c of v.valid) {
+      const r = verifyEnrollment(c.signed, v.network_id);
+      expect(r.ok, c.name).toBe(true);
+      if (r.ok) expect(r.key_id, c.name).toBe(c.key_id);
+    }
+    for (const c of v.invalid) expect(verifyEnrollment(c.signed, v.network_id).ok, c.name).toBe(false);
+    expect(verifyEnrollment(v.valid[0].signed, "another-network").ok).toBe(false);
   });
   it("message certificate and suppression notice", () => {
     const c = load("certificate.json");

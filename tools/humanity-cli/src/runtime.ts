@@ -11,6 +11,7 @@ import {
   AdminAuth,
   AnchoringService,
   DEFAULT_CALENDARS,
+  EnrollmentService,
   EsploraHeaderSource,
   GuardianNode,
   HttpPeerSource,
@@ -133,12 +134,14 @@ export async function startPublisherNode(configPath: string, opts: { classifier?
   const submissions = new SubmissionService(db, config, systemClock, moderator, classifier);
   const review = new ReviewService(db, config, systemClock, submissions);
   const isPaused = async () => (await db.first<{ value: string }>("SELECT value FROM operational_configuration WHERE key = 'publication_paused'"))?.value === "true";
+  const enrollment = new EnrollmentService(db, config, systemClock, transitions);
   const coordinator = new PublicationCoordinator({
     db,
     config,
     clock: systemClock,
     publisher,
-    witnesses: c.witnesses.map((w) => ({ name: w.name, client: new HttpWitnessClient(w.url) })),
+    witnesses: c.witnesses.map((w) => ({ name: w.name, url: w.url.replace(/\/$/, ""), client: new HttpWitnessClient(w.url.replace(/\/$/, "")) })),
+    discoverWitnesses: c.witness_discovery === false ? undefined : () => enrollment.witnessEndpoints(),
     archiveStores: [store],
     transitions,
     isPaused,
@@ -166,6 +169,7 @@ export async function startPublisherNode(configPath: string, opts: { classifier?
     transitions,
     coordinator,
     anchoring,
+    enrollment,
     allowedOrigins: c.allowed_origins,
     clientIdentifier: (ctx) => ctx.req.header("x-forwarded-for")?.split(",")[0]?.trim() || (ctx.env as { incoming?: { socket?: { remoteAddress?: string } } })?.incoming?.socket?.remoteAddress || "unknown",
     publicationPaused: isPaused,
@@ -257,6 +261,14 @@ export async function runGuardian(configPath: string, opts: { once?: boolean; qu
     const genesis = await getJson<GenesisManifest>(store, "genesis/genesis.json");
     if (genesis && report.ok) await rebuildIndex(db, store, genesis);
     if (!opts.quiet) console.log(JSON.stringify({ level: report.ok ? "info" : "warn", guardian_sync: report }));
+    if (genesis && report.ok && key && c.report_to?.length) {
+      // Signed availability receipts (Section 49.4): optional, and only after a fully verified sync.
+      const receipt = await guardian.availabilityReceipt(genesis.network_id, new Date());
+      for (const url of c.report_to) {
+        const result = await postEnrollment(url, receipt).catch((error: Error) => ({ error: error.message }));
+        if (!opts.quiet) console.log(JSON.stringify({ level: "error" in result ? "warn" : "info", availability_receipt: { to: url, ...result } }));
+      }
+    }
     return report;
   };
   const first = await syncOnce();
@@ -276,4 +288,12 @@ export async function runGuardian(configPath: string, opts: { once?: boolean; qu
   }
   const timer = setInterval(() => void syncOnce().catch(() => undefined), Math.max(1, c.sync_minutes) * 60_000);
   return { report: first, running, stop: async () => (clearInterval(timer), await running?.stop(), db.close()) };
+}
+
+/** Sends a signed enrollment record (candidacy, announcement or receipt) to a network's enrollment endpoint. */
+export async function postEnrollment(networkUrl: string, signed: unknown, fetchFn: typeof fetch = fetch): Promise<Record<string, unknown>> {
+  const res = await fetchFn(`${networkUrl.replace(/\/$/, "")}/v1/enrollment/records`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(signed) });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { code?: string; message?: string; details?: unknown } };
+  if (!res.ok) throw new CliError(`${networkUrl} refused the record (HTTP ${res.status}): ${body.error?.code ?? ""} ${body.error?.message ?? ""}${body.error?.details ? " " + JSON.stringify(body.error.details) : ""}`.trim(), 1);
+  return body;
 }

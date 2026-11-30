@@ -8,12 +8,16 @@
 
 import {
   ChainVerifier,
+  PROTOCOL,
+  PROTOCOL_VERSION,
   SEP,
   computeGenesisHash,
-  keyIdOf,
+  formatTimestamp,
+  isTombstone,
   objectHash,
-  signDomain,
-  fromHex,
+  signEnrollment,
+  type AvailabilityReceipt,
+  type SignedRecord,
   type ArchiveBlock,
   type GenesisManifest,
   type GovernanceTransitionCertificate,
@@ -195,11 +199,27 @@ export class GuardianNode {
     return { ...report, ok: report.errors.filter((e) => e.startsWith("No peer")).length === 0, head_height: final.head_height, head_hash: final.head_hash };
   }
 
-  /** Signed availability receipt (Section 12.1): states what this Guardian verified, not who operates it. */
-  async availabilityReceipt(networkId: string, now: Date) {
+  /**
+   * Signed availability receipt (Sections 12.1 and 49.4): states what this Guardian holds and verified, not who
+   * operates it. `complete` is false when the local copy holds tombstones in place of some content.
+   */
+  async availabilityReceipt(networkId: string, now: Date): Promise<SignedRecord<AvailabilityReceipt>> {
     if (!this.key) throw new Error("Guardian has no signing key");
     const local = await this.verifyLocal();
-    const receipt = { type: "availability_receipt", network_id: networkId, guardian_key_id: this.key.keyId, head_height: local.height, head_hash: local.hash, verified: local.ok, checked_at: now.toISOString().replace(/\.\d{3}Z$/, "Z") };
-    return { receipt, public_key: this.key.publicKey, signature: signDomain(this.key.secretKey, SEP.AVAILABILITY, fromHex(objectHash(SEP.AVAILABILITY, receipt), 32)), key_id: keyIdOf(this.key.publicKey) };
+    if (!local.ok) throw new Error(`Local archive does not verify: ${local.issues.slice(0, 3).join("; ")}`);
+    let complete = true;
+    for await (const b of iterateBlocks(this.store)) if (b.body.entries.some(isTombstone)) complete = false;
+    const record: AvailabilityReceipt = {
+      protocol: PROTOCOL,
+      version: PROTOCOL_VERSION,
+      type: "availability_receipt",
+      network_id: networkId,
+      public_key: this.key.publicKey,
+      head_height: local.height,
+      head_hash: local.hash,
+      complete,
+      checked_at: formatTimestamp(now),
+    };
+    return signEnrollment(record, this.key.secretKey);
   }
 }

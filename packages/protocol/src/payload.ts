@@ -104,7 +104,7 @@ const VERSION_PATTERN = /^[0-9]+\.[0-9]+(?:\.[0-9]+)?$/;
  */
 // eslint-disable-next-line no-control-regex
 const FORBIDDEN_TEXT = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\uFDD0-\uFDEF\uFFFE\uFFFF]/u;
-const FORBIDDEN_LINE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/u;
+export const FORBIDDEN_LINE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/u;
 
 export function isRfc3339Utc(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -132,7 +132,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-class Issues {
+export class Issues {
   readonly list: ValidationIssue[] = [];
   add(path: string, code: string, message: string): void {
     this.list.push({ path, code, message });
@@ -146,7 +146,7 @@ class Issues {
   }
 }
 
-function checkText(
+export function checkText(
   issues: Issues,
   path: string,
   value: unknown,

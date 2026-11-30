@@ -5,6 +5,7 @@ import {
   acceptTransition,
   computeGenesisHash,
   testing,
+  verifyEnrollment,
   verifyMessageCertificate,
   type GovernanceTransition,
 } from "@humanity/protocol";
@@ -164,7 +165,9 @@ describe("Guardians, recovery and succession", () => {
     expect(r.rejected.map((x) => x.peer)).toContain("tampered-mirror");
     expect((await guardian.verifyLocal()).ok).toBe(true);
     const receipt = await guardian.availabilityReceipt(node.net.networkId, node.clock.now());
-    expect(receipt.receipt.head_height).toBe(1);
+    expect(receipt.record.head_height).toBe(1);
+    expect(receipt.record.complete).toBe(true);
+    expect(verifyEnrollment(receipt, node.net.networkId).ok).toBe(true);
 
     // A Guardian with a different pinned genesis refuses everything.
     const wrong = new GuardianNode(new MemoryStore("g2"), "0".repeat(64));

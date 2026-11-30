@@ -85,6 +85,8 @@ export interface PublisherNodeConfig {
   publisher_key_file: string | null;
   moderator_key_file: string | null;
   witnesses: { name: string; url: string }[];
+  /** Use the candidacy endpoints of authorized Witnesses (Section 49.3). Default true. */
+  witness_discovery?: boolean;
   allowed_origins: string[];
   web_root: string | null;
   /** Environment variable names; secrets never live in config files. */
@@ -117,4 +119,6 @@ export interface GuardianNodeConfig {
   listen: { host: string; port: number } | null;
   guardian_key_file: string | null;
   sync_minutes: number;
+  /** Networks to send signed availability receipts to after each verified sync (Section 49.4). Needs guardian_key_file. */
+  report_to?: string[];
 }

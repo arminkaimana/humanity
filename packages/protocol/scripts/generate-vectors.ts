@@ -34,6 +34,7 @@ import {
   makeTombstone,
   merkleRoot,
   signDomain,
+  signEnrollment,
   signRecord,
   signTransition,
   toHex,
@@ -313,6 +314,80 @@ write("records.json", {
   key_compromise: { record: compromise, signatures: net.witnesses.slice(0, 3).map((w) => signRecord(SEP.KEY_COMPROMISE, compromise, w.secretKey, w.publicKey)) },
   witness_keys: net.witnesses.map((w) => w.publicKey),
   witness_quorum: 3,
+});
+
+// Participant enrollment records (Section 49): self-signed, one signature by the record's own key.
+const candidateKey = testKey("vectors:witness-candidate");
+const guardianKey = testKey("vectors:guardian");
+const candidacy = {
+  protocol: PROTOCOL,
+  version: 1 as const,
+  type: "witness_candidacy" as const,
+  network_id: net.networkId,
+  public_key: candidateKey.publicKey,
+  endpoint: "https://witness.example.org",
+  operator: { name: "Example University Library", organization_type: "library_or_archive" as const, jurisdiction: "NL", infrastructure_provider: "On-premises" },
+  fingerprint_urls: ["https://library.example.org/humanity-witness", "https://git.example.net/library/humanity-witness-key"],
+  contact: "https://library.example.org/contact",
+  conflicts: "none",
+  status: "active" as const,
+  created_at: "2026-12-01T00:00:00Z",
+};
+const announcement = {
+  protocol: PROTOCOL,
+  version: 1 as const,
+  type: "guardian_announcement" as const,
+  network_id: net.networkId,
+  public_key: guardianKey.publicKey,
+  kind: "full" as const,
+  endpoint: "https://mirror.example.net/humanity",
+  label: "Example mirror",
+  region: "Europe",
+  status: "active" as const,
+  created_at: "2026-12-01T00:00:00Z",
+};
+const availability = {
+  protocol: PROTOCOL,
+  version: 1 as const,
+  type: "availability_receipt" as const,
+  network_id: net.networkId,
+  public_key: guardianKey.publicKey,
+  head_height: 0,
+  head_hash: computeGenesisHash(net.genesis),
+  complete: true,
+  checked_at: "2026-12-01T01:00:00Z",
+};
+const signedCandidacy = signEnrollment(candidacy, candidateKey.secretKey);
+const signedAnnouncement = signEnrollment(announcement, guardianKey.secretKey);
+const signedAvailability = signEnrollment(availability, guardianKey.secretKey);
+const resign = <T extends { public_key: string }>(r: T, k = candidateKey) => signEnrollment(r as never, k.secretKey);
+write("enrollment.json", {
+  description:
+    "Participant enrollment records (PROTOCOL.md Section 8.1): witness_candidacy and guardian_announcement are signed with HMP:ENROLLMENT:1, availability_receipt with HMP:AVAILABILITY:1, each by the record's own public_key over JCS(record). Every invalid case must be rejected.",
+  network_id: net.networkId,
+  valid: [
+    { name: "witness candidacy", key_id: candidateKey.keyId, signed: signedCandidacy },
+    { name: "guardian announcement", key_id: guardianKey.keyId, signed: signedAnnouncement },
+    { name: "availability receipt", key_id: guardianKey.keyId, signed: signedAvailability },
+    { name: "offline guardian without endpoint", key_id: guardianKey.keyId, signed: signEnrollment({ ...announcement, kind: "offline" as const, endpoint: null, label: null, region: null }, guardianKey.secretKey) },
+    { name: "withdrawn candidacy with localhost endpoint", key_id: candidateKey.keyId, signed: resign({ ...candidacy, endpoint: "http://127.0.0.1:8811", status: "withdrawn" as const, operator: { ...candidacy.operator, name: null }, contact: null, fingerprint_urls: [] }) },
+  ],
+  invalid: [
+    { name: "tampered field", signed: { record: { ...candidacy, endpoint: "https://evil.example.com" }, signatures: signedCandidacy.signatures } },
+    { name: "signature by another key", signed: { record: candidacy, signatures: resign({ ...candidacy }, guardianKey).signatures } },
+    { name: "receipt signed with the enrollment separator", signed: { record: availability, signatures: [{ key_id: guardianKey.keyId, signature: signDomain(guardianKey.secretKey, SEP.ENROLLMENT, utf8(canonicalize(availability))) }] } },
+    { name: "two signatures", signed: { record: candidacy, signatures: [...signedCandidacy.signatures, ...signedCandidacy.signatures] } },
+    { name: "plain http endpoint", signed: resign({ ...candidacy, endpoint: "http://witness.example.org" }) },
+    { name: "endpoint with query", signed: resign({ ...candidacy, endpoint: "https://witness.example.org/?x=1" }) },
+    { name: "lower-case jurisdiction", signed: resign({ ...candidacy, operator: { ...candidacy.operator, jurisdiction: "nl" } }) },
+    { name: "unknown organization type", signed: resign({ ...candidacy, operator: { ...candidacy.operator, organization_type: "government" } }) },
+    { name: "unknown field", signed: resign({ ...candidacy, extra: true }) },
+    { name: "six fingerprint URLs", signed: resign({ ...candidacy, fingerprint_urls: [1, 2, 3, 4, 5, 6].map((i) => `https://f${i}.example.org`) }) },
+    { name: "empty conflicts declaration", signed: resign({ ...candidacy, conflicts: "" }) },
+    { name: "offline guardian with endpoint", signed: signEnrollment({ ...announcement, kind: "offline" as const }, guardianKey.secretKey) },
+    { name: "negative head height", signed: signEnrollment({ ...availability, head_height: -1 }, guardianKey.secretKey) },
+    { name: "invalid timestamp", signed: signEnrollment({ ...announcement, created_at: "2026-12-01 00:00:00" }, guardianKey.secretKey) },
+  ],
 });
 write("genesis-hash.txt", computeGenesisHash(net.genesis));
 console.log(`Vectors written to ${root}`);

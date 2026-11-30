@@ -35,6 +35,10 @@ import {
   type MessageDraft,
   type MessagePayload,
   type SealedPlaintext,
+  type SignedRecord,
+  type WitnessCandidacy,
+  type GuardianAnnouncement,
+  type AvailabilityReceipt,
 } from "@humanity/protocol";
 
 export const CONSENT_KEYS = [
@@ -113,6 +117,32 @@ export interface MessageFilters {
   order?: "asc" | "desc";
 }
 
+export interface ParticipationInvitation {
+  type: "participation_invitation";
+  network_id: string;
+  genesis_hash: string;
+  genesis_hash_warning: string;
+  environment: string;
+  generated_at: string;
+  current_epoch: { epoch: number; publisher_key_id: string; witness_key_ids: string[]; witness_quorum: number; witnesses_with_public_candidacy: number };
+  enrollment_endpoint: string;
+  witness: { what: string; candidacies: number; command: string; guide: string };
+  guardian: { what: string; announced: number; with_consistent_receipts: number; command: string; guide: string };
+}
+
+export interface EnrolledGuardian {
+  guardian_key_id: string;
+  kind: "full" | "mirror" | "offline";
+  endpoint: string | null;
+  label: string | null;
+  region: string | null;
+  announced_at: string | null;
+  last_receipt_at: string | null;
+  last_verified_height: number | null;
+  receipt_consistent: number | null;
+  receipt_complete: number | null;
+}
+
 export class HumanityClient {
   constructor(
     readonly baseUrl: string,
@@ -187,6 +217,20 @@ export class HumanityClient {
   }
   status() {
     return this.request<Record<string, unknown>>("/v1/network/status");
+  }
+  /** Participation invitation (Section 49): current epoch and how to join. The genesis hash in it is not a trust root. */
+  invitation() {
+    return this.request<ParticipationInvitation>("/v1/enrollment/invitation");
+  }
+  witnessCandidacies() {
+    return this.request<{ key_id: string; authorized_in_current_epoch: boolean; received_at: string; candidacy: SignedRecord<WitnessCandidacy> }[]>("/v1/enrollment/witness-candidacies");
+  }
+  enrolledGuardians() {
+    return this.request<EnrolledGuardian[]>("/v1/enrollment/guardians");
+  }
+  /** Sends a self-signed candidacy, Guardian announcement or availability receipt. */
+  submitEnrollment(signed: SignedRecord<WitnessCandidacy | GuardianAnnouncement | AvailabilityReceipt>) {
+    return this.request<{ type: string; key_id: string; status: string; consistent?: boolean | null; next: string }>("/v1/enrollment/records", { method: "POST", body: JSON.stringify(signed) });
   }
   report(messageId: string, reasonCode: string, details: string) {
     return this.request<{ ok: true }>("/v1/reports", { method: "POST", body: JSON.stringify({ message_id: messageId, reason_code: reasonCode, details }) });

@@ -92,6 +92,7 @@ SEP = {
     "SUPPRESSION_RETRACTION": "HMP:SUPPRESSION_RETRACTION:1",
     "KEY_COMPROMISE": "HMP:KEY_COMPROMISE:1",
     "FAMILY_SEAL": "HMP:FAMILY_SEAL:1",
+    "ENROLLMENT": "HMP:ENROLLMENT:1",
 }
 
 # Largest integer allowed in protocol JSON: 2^53 - 1 (exactly representable
@@ -1816,6 +1817,138 @@ def verify_key_compromise_notice(signed, witness_keys, quorum):
 
 
 # =============================================================================
+# 12b. Participant enrollment records (PROTOCOL.md Section 8.1)
+# =============================================================================
+
+ORGANIZATION_TYPES = ("university", "library_or_archive", "nonprofit", "technical_organization", "company",
+                      "public_institution", "individual", "other")
+GUARDIAN_KINDS = ("full", "mirror", "offline")
+ENROLLMENT_STATUSES = ("active", "withdrawn")
+ENROLLMENT_MAX_URL_LENGTH = 300
+ENROLLMENT_MAX_FINGERPRINT_URLS = 5
+RE_ENDPOINT_URL = re.compile(
+    r"(?:https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|http://(?:localhost|127\.0\.0\.1))"
+    r"(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)*", re.ASCII)
+RE_JURISDICTION = re.compile(r"[A-Z]{2}", re.ASCII)
+CANDIDACY_FIELDS = ("protocol", "version", "type", "network_id", "public_key", "endpoint", "operator",
+                    "fingerprint_urls", "contact", "conflicts", "status", "created_at")
+OPERATOR_FIELDS = ("name", "organization_type", "jurisdiction", "infrastructure_provider")
+ANNOUNCEMENT_FIELDS = ("protocol", "version", "type", "network_id", "public_key", "kind", "endpoint", "label",
+                       "region", "status", "created_at")
+RECEIPT_FIELDS = ("protocol", "version", "type", "network_id", "public_key", "head_height", "head_hash",
+                  "complete", "checked_at")
+
+
+def is_endpoint_url(value):
+    return (isinstance(value, str) and len(value) <= ENROLLMENT_MAX_URL_LENGTH
+            and RE_ENDPOINT_URL.fullmatch(value) is not None)
+
+
+def _optional_line(issues, path, value, maximum):
+    if value is not None:
+        _check_text(issues, path, value, 1, maximum, multiline=False)
+
+
+def validate_enrollment_record(r):
+    """Shape rules for witness_candidacy, guardian_announcement and availability_receipt records."""
+    issues = _Issues()
+    if not is_object(r):
+        issues.add("record", "type", "Expected object")
+        return issues.items
+    kind = r.get("type")
+    fields = {"witness_candidacy": CANDIDACY_FIELDS, "guardian_announcement": ANNOUNCEMENT_FIELDS,
+              "availability_receipt": RECEIPT_FIELDS}.get(kind) if isinstance(kind, str) else None
+    if fields is None:
+        issues.add("record.type", "invalid", "Unknown enrollment record type")
+        return issues.items
+    issues.exact_keys("record", r, fields)
+    if r.get("protocol") != PROTOCOL:
+        issues.add("record.protocol", "invalid", "Expected HMP")
+    if not int_equals(r.get("version"), PROTOCOL_VERSION):
+        issues.add("record.version", "invalid", "Expected version 1")
+    if not isinstance(r.get("network_id"), str) or RE_NETWORK_ID.fullmatch(r["network_id"]) is None:
+        issues.add("record.network_id", "invalid", "Invalid network identifier")
+    if not is_public_key(r.get("public_key")):
+        issues.add("record.public_key", "invalid", "Invalid Ed25519 public key")
+    if kind == "witness_candidacy":
+        if not is_endpoint_url(r.get("endpoint")):
+            issues.add("record.endpoint", "invalid", "Endpoint must be an https URL")
+        o = r.get("operator")
+        if not is_object(o):
+            issues.add("record.operator", "type", "Expected object")
+        else:
+            issues.exact_keys("record.operator", o, OPERATOR_FIELDS)
+            _optional_line(issues, "record.operator.name", o.get("name"), 100)
+            if o.get("organization_type") not in ORGANIZATION_TYPES:
+                issues.add("record.operator.organization_type", "invalid", "Unknown organization type")
+            if not isinstance(o.get("jurisdiction"), str) or RE_JURISDICTION.fullmatch(o["jurisdiction"]) is None:
+                issues.add("record.operator.jurisdiction", "invalid", "Expected an ISO 3166-1 alpha-2 code")
+            _check_text(issues, "record.operator.infrastructure_provider", o.get("infrastructure_provider"), 1, 100,
+                        multiline=False)
+        urls = r.get("fingerprint_urls")
+        if not isinstance(urls, list) or len(urls) > ENROLLMENT_MAX_FINGERPRINT_URLS:
+            issues.add("record.fingerprint_urls", "invalid", "Expected at most 5 URLs")
+        else:
+            for i, u in enumerate(urls):
+                if not is_endpoint_url(u):
+                    issues.add("record.fingerprint_urls[%d]" % i, "invalid", "Expected an https URL")
+            if all(isinstance(u, str) for u in urls) and len(set(urls)) != len(urls):
+                issues.add("record.fingerprint_urls", "duplicate", "Duplicate URL")
+        _optional_line(issues, "record.contact", r.get("contact"), 200)
+        _check_text(issues, "record.conflicts", r.get("conflicts"), 1, 1000, multiline=False)
+    elif kind == "guardian_announcement":
+        if r.get("kind") not in GUARDIAN_KINDS:
+            issues.add("record.kind", "invalid", "Expected full, mirror or offline")
+        endpoint = r.get("endpoint")
+        if endpoint is not None and not is_endpoint_url(endpoint):
+            issues.add("record.endpoint", "invalid", "Endpoint must be null or an https URL")
+        if r.get("kind") == "offline" and endpoint is not None:
+            issues.add("record.endpoint", "invalid", "An offline Guardian has no endpoint")
+        _optional_line(issues, "record.label", r.get("label"), 64)
+        _optional_line(issues, "record.region", r.get("region"), 100)
+    else:
+        if not is_safe_int(r.get("head_height")) or r["head_height"] < 0:
+            issues.add("record.head_height", "invalid", "Expected a non-negative safe integer")
+        if not is_sha256_hex(r.get("head_hash")):
+            issues.add("record.head_hash", "invalid", "Expected lowercase SHA-256 hex")
+        if not isinstance(r.get("complete"), bool):
+            issues.add("record.complete", "type", "Expected boolean")
+        if not is_rfc3339_utc(r.get("checked_at")):
+            issues.add("record.checked_at", "invalid", "Expected an RFC 3339 UTC timestamp")
+    if kind != "availability_receipt":
+        if r.get("status") not in ENROLLMENT_STATUSES:
+            issues.add("record.status", "invalid", "Expected active or withdrawn")
+        if not is_rfc3339_utc(r.get("created_at")):
+            issues.add("record.created_at", "invalid", "Expected an RFC 3339 UTC timestamp")
+    return issues.items
+
+
+def verify_enrollment(signed, network_id=None):
+    """
+    Returns (ok, key_id_or_issues). A valid enrollment record carries exactly one signature by its own public_key:
+    HMP:AVAILABILITY:1 for availability receipts, HMP:ENROLLMENT:1 otherwise. It proves possession of the key only.
+    """
+    if not is_object(signed) or set(signed.keys()) != {"record", "signatures"}:
+        return False, [{"path": "", "code": "invalid", "message": "Expected { record, signatures }"}]
+    issues = validate_enrollment_record(signed["record"])
+    if issues:
+        return False, issues
+    r = signed["record"]
+    if network_id is not None and r["network_id"] != network_id:
+        return False, [{"path": "record.network_id", "code": "wrong_network", "message": "Record is for another network"}]
+    sigs = signed["signatures"]
+    if (not isinstance(sigs, list) or len(sigs) != 1 or not is_object(sigs[0])
+            or set(sigs[0].keys()) != {"key_id", "signature"}):
+        return False, [{"path": "signatures", "code": "invalid", "message": "Expected exactly one signature"}]
+    key_id = key_id_of(r["public_key"])
+    separator = SEP["AVAILABILITY"] if r["type"] == "availability_receipt" else SEP["ENROLLMENT"]
+    if (sigs[0]["key_id"] != key_id or not isinstance(sigs[0]["signature"], str)
+            or not verify_domain(r["public_key"], sigs[0]["signature"], separator, canonical_bytes(r))):
+        return False, [{"path": "signatures[0]", "code": "bad_signature", "message": "Signature does not verify"}]
+    return True, key_id
+
+
+# =============================================================================
 # 13. Lineage tags and BIP-39 family keys (PROTOCOL.md Section 6)
 # =============================================================================
 
@@ -2245,6 +2378,17 @@ class VectorRunner:
         self.check("key compromise notice below quorum rejected",
                    not verify_key_compromise_notice(v["key_compromise"], v["witness_keys"], v["witness_quorum"] + 1))
 
+    def run_enrollment(self):
+        v = self.load("enrollment.json")
+        for case in v["valid"]:
+            ok, result = verify_enrollment(case["signed"], v["network_id"])
+            self.check("enrollment valid: %s" % case["name"], ok and result == case["key_id"], result)
+        for case in v["invalid"]:
+            ok, _ = verify_enrollment(case["signed"], v["network_id"])
+            self.check("enrollment invalid: %s" % case["name"], not ok)
+        ok, _ = verify_enrollment(v["valid"][0]["signed"], "another-network")
+        self.check("enrollment for another network rejected", not ok)
+
     def run_all(self):
         for name, func in (
             ("jcs.json", self.run_jcs),
@@ -2257,6 +2401,7 @@ class VectorRunner:
             ("certificate.json", self.run_certificate),
             ("suppression.json", self.run_suppression),
             ("records.json", self.run_records),
+            ("enrollment.json", self.run_enrollment),
         ):
             if self.out is not None:
                 self.out.write("== %s\n" % name)
@@ -2389,6 +2534,18 @@ def cmd_certificate(args):
     return EXIT_OK if result["ok"] else EXIT_INVALID
 
 
+def cmd_enrollment(args):
+    data = _read_json_input(args.file, "enrollment record")
+    ok, result = verify_enrollment(data, args.network)
+    if ok:
+        _print_json({"ok": True, "type": data["record"]["type"], "key_id": result,
+                     "network_id": data["record"]["network_id"],
+                     "note": "A valid signature proves possession of the key, not identity, independence or authority."})
+        return EXIT_OK
+    _print_json({"ok": False, "issues": result})
+    return EXIT_INVALID
+
+
 def cmd_lineage_tag(args):
     if RE_NETWORK_ID.fullmatch(args.network) is None:
         raise InputError("--network must be a valid network identifier")
@@ -2429,6 +2586,11 @@ def build_parser():
     p.add_argument("file", help="certificate JSON file (the certificate itself or {\"certificate\": ...})")
     p.add_argument("--genesis-hash", metavar="HEX", required=True, help="genesis hash obtained from an independent source")
     p.set_defaults(func=cmd_certificate)
+
+    p = sub.add_parser("enrollment", help="verify a Witness candidacy, Guardian announcement or availability receipt")
+    p.add_argument("file", help="signed enrollment record JSON file")
+    p.add_argument("--network", metavar="ID", help="require this network identifier")
+    p.set_defaults(func=cmd_enrollment)
 
     p = sub.add_parser("lineage-tag", help="derive a lineage tag from a family key")
     p.add_argument("--network", metavar="ID", required=True, help="network identifier, e.g. humanity-test")

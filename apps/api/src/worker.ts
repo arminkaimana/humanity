@@ -12,6 +12,7 @@ import {
   AdminAuth,
   AnchoringService,
   DEFAULT_CALENDARS,
+  EnrollmentService,
   EsploraHeaderSource,
   HttpWitnessClient,
   PublicationCoordinator,
@@ -44,6 +45,8 @@ export interface Env {
   ENVIRONMENT: "development" | "test" | "staging" | "production";
   PINNED_GENESIS_HASH: string;
   WITNESS_URLS: string;
+  /** "off" disables using the candidacy endpoints of authorized Witnesses (Section 49.3). On by default. */
+  WITNESS_DISCOVERY?: string;
   ALLOWED_ORIGINS: string;
   /** Canonical hostname; requests to "www." + this host are permanently redirected to it. */
   CANONICAL_HOST?: string;
@@ -97,12 +100,14 @@ function services(env: Env) {
   const transitions = async (): Promise<GovernanceTransitionCertificate[]> =>
     (await db.all<{ certificate_json: string }>("SELECT certificate_json FROM governance_transitions ORDER BY to_epoch")).map((r) => JSON.parse(r.certificate_json));
   const isPaused = async () => (await db.first<{ value: string }>("SELECT value FROM operational_configuration WHERE key = 'publication_paused'"))?.value === "true";
+  const enrollment = new EnrollmentService(db, config, systemClock, transitions);
   const coordinator = new PublicationCoordinator({
     db,
     config,
     clock: systemClock,
     publisher: env.PUBLISHER_SECRET_KEY ? keyPairFromSecret(env.PUBLISHER_SECRET_KEY) : null,
-    witnesses: env.WITNESS_URLS.split(",").filter(Boolean).map((u, i) => ({ name: `witness-${i + 1}`, client: new HttpWitnessClient(u.trim()) })),
+    witnesses: env.WITNESS_URLS.split(",").filter(Boolean).map((u, i) => ({ name: `witness-${i + 1}`, url: u.trim().replace(/\/$/, ""), client: new HttpWitnessClient(u.trim().replace(/\/$/, "")) })),
+    discoverWitnesses: env.WITNESS_DISCOVERY === "off" ? undefined : () => enrollment.witnessEndpoints(),
     archiveStores: [store],
     transitions,
     isPaused,
@@ -117,7 +122,7 @@ function services(env: Env) {
     headers: env.ESPLORA_URL ? new EsploraHeaderSource(env.ESPLORA_URL) : null,
     minConfirmations: 6,
   });
-  return { config, db, store, transitions, coordinator, anchoring, isPaused };
+  return { config, db, store, transitions, coordinator, anchoring, isPaused, enrollment };
 }
 
 /** Serializes publication: exactly one coordinator runs per network (Section 9.5). State lives in D1 and R2. */
@@ -170,6 +175,7 @@ export default {
       transitions: s.transitions,
       coordinator: null, // publication runs only inside the Durable Object
       anchoring: s.anchoring,
+      enrollment: s.enrollment,
       allowedOrigins: env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean),
       clientIdentifier: (c) => c.req.header("cf-connecting-ip") ?? "unknown",
       publicationPaused: s.isPaused,

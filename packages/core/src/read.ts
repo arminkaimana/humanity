@@ -228,10 +228,11 @@ export class ReadService {
     );
     const anchor = await this.db.first<Record<string, unknown>>("SELECT date, status, bitcoin_block_height FROM anchors WHERE status IN ('bitcoin_included','confirmed') ORDER BY date DESC LIMIT 1");
     const guardians = await this.db.first<{ full: number; partial: number; verified: number }>(
-      "SELECT SUM(kind = 'full') AS full, SUM(kind != 'full') AS partial, SUM(last_verified_height IS NOT NULL) AS verified FROM guardian_registry",
+      "SELECT SUM(kind = 'full') AS full, SUM(kind != 'full') AS partial, SUM(receipt_consistent = 1) AS verified FROM guardian_registry WHERE status = 'active'",
     );
     const deposit = await this.db.first<Record<string, unknown>>("SELECT institution, deposited_at, verified_at FROM deposits WHERE status = 'verified' ORDER BY deposited_at DESC LIMIT 1");
     const current = gov.epochs[gov.epochs.length - 1]!;
+    const enrolled = await this.db.all<{ public_key: string }>("SELECT public_key FROM witness_candidacies WHERE status = 'active'");
     const compromised = await this.db.all("SELECT key_id, role, compromised_since FROM key_compromise_notices ORDER BY issued_at");
     return {
       reported_key_compromises: compromised,
@@ -241,6 +242,8 @@ export class ReadService {
       governance_epoch: current.config.epoch,
       witnesses: current.config.witness_keys.length,
       witness_quorum: current.config.witness_quorum,
+      witnesses_with_public_candidacy: enrolled.filter((c) => current.config.witness_keys.includes(c.public_key)).length,
+      witness_candidacies_open: enrolled.filter((c) => !current.config.witness_keys.includes(c.public_key)).length,
       moderation_operators: current.config.moderation_operator_keys.length,
       moderation_centralization_warning: current.config.moderation_operator_keys.length < 2 ? "Only one moderation operator is authorized in this epoch (Specification Section 37.2)." : null,
       finalized_messages: counts?.messages ?? 0,
@@ -249,7 +252,7 @@ export class ReadService {
       countries_disclosed: counts?.countries ?? 0,
       head: await this.head(),
       latest_bitcoin_timestamp: anchor,
-      guardians: { full_self_reported: guardians?.full ?? 0, partial_self_reported: guardians?.partial ?? 0, with_verified_receipts: guardians?.verified ?? 0 },
+      guardians: { full_self_reported: guardians?.full ?? 0, partial_self_reported: guardians?.partial ?? 0, with_consistent_receipts: guardians?.verified ?? 0 },
       latest_verified_deposit: deposit,
       withdrawal_window_hours: this.config.publication.withdrawalWindowHours,
       consent_version: this.config.consentVersion,
