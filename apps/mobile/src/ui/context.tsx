@@ -1,0 +1,203 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+import { getLocales } from "expo-localization";
+import { systemClock, type StoreStats, type SyncReport } from "@humanity/core/portable";
+import { LOCALES, pickLocale, translator, type Locale, type Translate } from "../i18n";
+import { HeldStore } from "../logic/held";
+import { NotesStore } from "../logic/notes";
+import { DEFAULT_RELAY, RelayClient, type RelayInfo } from "../logic/relay";
+import { AUTO_SYNC_INTERVAL_MS, blockers, defaultGuardianSettings, guardianStats, syncGuardian, type Blocker, type GuardianSettings } from "../logic/guardian";
+import { preparePersonal, prepareGuardian } from "../logic/schema";
+import { SettingsStore } from "../logic/settings";
+import { ExpoSqlDatabase } from "../platform/db";
+import { readConditions } from "../platform/device";
+
+export type Load<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "error"; error: string };
+
+export interface GuardianState {
+  settings: GuardianSettings;
+  stats: StoreStats | null;
+  blockers: Blocker[];
+  syncing: boolean;
+  last: { at: string; report: SyncReport } | null;
+  error: string | null;
+}
+
+interface AppValue {
+  t: Translate;
+  locale: Locale;
+  localePref: Locale | "system";
+  setLocalePref(l: Locale | "system"): Promise<void>;
+  relayUrl: string;
+  setRelayUrl(url: string): Promise<void>;
+  relay: RelayClient;
+  info: Load<RelayInfo>;
+  reloadInfo(): void;
+  notes: NotesStore;
+  held: HeldStore;
+  guardian: GuardianState;
+  guardianDb: ExpoSqlDatabase;
+  updateGuardian(patch: Partial<GuardianSettings>): Promise<void>;
+  syncNow(opts?: { ignoreConditions?: boolean }): Promise<void>;
+  refreshGuardian(): Promise<void>;
+}
+
+const Ctx = createContext<AppValue | null>(null);
+
+export function useApp(): AppValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("AppProvider missing");
+  return v;
+}
+
+interface Opened {
+  personal: ExpoSqlDatabase;
+  guardianDb: ExpoSqlDatabase;
+  settings: SettingsStore;
+  relayUrl: string;
+  localePref: Locale | "system";
+  guardian: GuardianSettings;
+}
+
+async function openAll(): Promise<Opened> {
+  const personal = await ExpoSqlDatabase.open("humanity-personal.db");
+  await preparePersonal(personal);
+  const guardianDb = await ExpoSqlDatabase.open("humanity-guardian.db");
+  await prepareGuardian(guardianDb);
+  const settings = new SettingsStore(personal);
+  return {
+    personal,
+    guardianDb,
+    settings,
+    relayUrl: await settings.get("relay", DEFAULT_RELAY),
+    localePref: await settings.get<Locale | "system">("locale", "system"),
+    guardian: { ...defaultGuardianSettings(), ...(await settings.get<Partial<GuardianSettings>>("guardian", {})) },
+  };
+}
+
+export function AppProvider({ children, splash }: { children: ReactNode; splash: (error: string | null) => ReactNode }) {
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+  useEffect(() => {
+    openAll().then(setOpened, (e: Error) => setOpenError(e.message));
+  }, []);
+  if (!opened) return <>{splash(openError)}</>;
+  return <Ready opened={opened}>{children}</Ready>;
+}
+
+function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
+  const [localePref, setLocalePrefState] = useState(opened.localePref);
+  const [relayUrl, setRelayUrlState] = useState(opened.relayUrl);
+  const [infoTick, setInfoTick] = useState(0);
+  const [info, setInfo] = useState<Load<RelayInfo>>({ state: "loading" });
+  const locale: Locale = localePref === "system" ? pickLocale(getLocales().map((l) => l.languageTag)) : localePref;
+  const t = useMemo(() => translator(locale), [locale]);
+  const relay = useMemo(() => new RelayClient(relayUrl), [relayUrl]);
+  const notes = useMemo(() => new NotesStore(opened.personal), [opened]);
+  const held = useMemo(() => new HeldStore(opened.personal), [opened]);
+
+  useEffect(() => {
+    let live = true;
+    setInfo({ state: "loading" });
+    relay.info().then(
+      (value) => live && setInfo({ state: "ok", value }),
+      (e: Error) => live && setInfo({ state: "error", error: e.message }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [relay, infoTick]);
+
+  const [guardian, setGuardian] = useState<GuardianState>({ settings: opened.guardian, stats: null, blockers: [], syncing: false, last: null, error: null });
+  const guardianRef = useRef(guardian);
+  guardianRef.current = guardian;
+  const lastAuto = useRef(0);
+
+  const refreshGuardian = useCallback(async () => {
+    const s = guardianRef.current.settings;
+    const stats = s.network ? await guardianStats(opened.guardianDb, s.network, systemClock) : null;
+    const env = await readConditions();
+    setGuardian((g) => ({ ...g, stats, blockers: blockers(g.settings, env, stats) }));
+  }, [opened]);
+
+  const updateGuardian = useCallback(
+    async (patch: Partial<GuardianSettings>) => {
+      const next = { ...guardianRef.current.settings, ...patch };
+      await opened.settings.set("guardian", next);
+      guardianRef.current = { ...guardianRef.current, settings: next };
+      setGuardian((g) => ({ ...g, settings: next }));
+      await refreshGuardian();
+    },
+    [opened, refreshGuardian],
+  );
+
+  const syncNow = useCallback(
+    async (opts: { ignoreConditions?: boolean } = {}) => {
+      const g = guardianRef.current;
+      if (g.syncing || !g.settings.enabled || !g.settings.network) return;
+      const env = await readConditions();
+      const stats = await guardianStats(opened.guardianDb, g.settings.network, systemClock);
+      const b = blockers(g.settings, env, stats).filter((x) => !(opts.ignoreConditions && (x === "needs_wifi" || x === "needs_charging")));
+      if (b.length > 0) {
+        setGuardian((s) => ({ ...s, blockers: b, stats }));
+        return;
+      }
+      setGuardian((s) => ({ ...s, syncing: true, error: null }));
+      try {
+        const relayNetwork = (await new RelayClient(g.settings.relays[0] ?? relayUrl).info()).network;
+        if (relayNetwork !== g.settings.network) throw new Error(`network:${relayNetwork}`);
+        const run = await syncGuardian(opened.guardianDb, g.settings, g.settings.network, systemClock);
+        setGuardian((s) => ({ ...s, syncing: false, last: { at: new Date().toISOString(), report: run.report }, stats: run.report.stats }));
+      } catch (e) {
+        setGuardian((s) => ({ ...s, syncing: false, error: (e as Error).message }));
+      }
+      await refreshGuardian();
+    },
+    [opened, relayUrl, refreshGuardian],
+  );
+
+  // Automatic Guardian syncs while the app is open, only when the person's conditions are met.
+  useEffect(() => {
+    void refreshGuardian();
+    const tick = () => {
+      const g = guardianRef.current;
+      if (!g.settings.enabled || Date.now() - lastAuto.current < AUTO_SYNC_INTERVAL_MS) return;
+      lastAuto.current = Date.now();
+      void syncNow();
+    };
+    const timer = setInterval(tick, 60_000);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && tick());
+    tick();
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [refreshGuardian, syncNow]);
+
+  const value: AppValue = {
+    t,
+    locale,
+    localePref,
+    async setLocalePref(l) {
+      if (l !== "system" && !(LOCALES as readonly string[]).includes(l)) return;
+      await opened.settings.set("locale", l);
+      setLocalePrefState(l);
+    },
+    relayUrl,
+    async setRelayUrl(url) {
+      await opened.settings.set("relay", url);
+      setRelayUrlState(url);
+    },
+    relay,
+    info,
+    reloadInfo: () => setInfoTick((n) => n + 1),
+    notes,
+    held,
+    guardian,
+    guardianDb: opened.guardianDb,
+    updateGuardian,
+    syncNow,
+    refreshGuardian,
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "HUMANITY",
+    "slug": "humanity",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#080C12",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.humanmemoryprotocol.app",
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "org.humanmemoryprotocol.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#080C12",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": ["expo-sqlite", "expo-secure-store", "expo-sharing", "expo-localization"]
+  }
+}
