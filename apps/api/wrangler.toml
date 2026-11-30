@@ -35,6 +35,10 @@ SETTINGS_JSON = '{"publication":{"withdrawalWindowHours":72}}'
 # Interim automated legal-only moderation with Llama Guard 3 on Workers AI (Specification Section 48).
 MODERATION_MODE = "legal_only"
 CLASSIFIER = "workers-ai"
+# HMP 2 relay at /v2 (docs/specification/HMP-2.md Section 8). Empty: off. "humanity" is the public network;
+# any other name is a separate test network. Needs D1 migration 0007_hmp2. Memories are checked with the same
+# legal-only classifier unless HMP2_CONTENT_CHECK = "off". Policy overrides: HMP2_POLICY_JSON.
+HMP2_NETWORK = ""
 
 [[d1_databases]]
 binding = "DB"

@@ -499,3 +499,4 @@ export function createMirrorApp(d: MirrorDeps): Hono {
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found on this mirror" } }, 404));
   return app;
 }
+export * from "./relay.js";

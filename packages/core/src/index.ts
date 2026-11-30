@@ -10,3 +10,4 @@ export * from "./ots.js";
 export * from "./anchoring.js";
 export * from "./guardian.js";
 export * from "./enrollment.js";
+export * as hmp2 from "./hmp2/index.js";

@@ -87,6 +87,29 @@ const out = (v: unknown) => console.log(typeof v === "string" ? v : JSON.stringi
 
 const HELP = `humanity — Humanity Memory Protocol tool
 
+HMP 2 (docs/specification/HMP-2.md): no accounts, no permission
+  memory create --network NAME --out FILE (--content TEXT | --content-file FILE) [--key FILE | --save-key FILE]
+       [--language en --category other --name NAME --identity pseudonym|self_declared_name
+        --recipient next_generation|future_year|all_future_generations --year YYYY --country CC --region TEXT
+        --note TEXT --authorship human|ai_assisted|undisclosed --difficulty 16 --prev ID --hold-hours 24]
+                                                  Write and sign a memory; it stays on this device for the window
+  event publish --file FILE --relay URL[,URL] [--now]   Send a held event to relays (after the window)
+  event verify --file FILE [--network NAME]       Verify a signed event offline
+  event retract --key FILE --network NAME --target ID --out FILE [--reason author_withdrawal --note TEXT]
+  event rotate --key OLD --new-key NEW --network NAME --out FILE [--compromised-since TIME]
+  node init --dir DIR --network NAME --mode relay|guardian [--peers URL,URL --segments BITS:SEG,SEG
+       --quota-mb N --port P --host H --label TEXT --min-difficulty N --timestamps]
+                                                  Prepare an HMP 2 Relay or Guardian
+  node start --config node.json                   Run it (serve, sync from peers, timestamps, manifests)
+  node sync --config node.json                    Copy new events from peers once
+  node status --config node.json                  Counts, scope and timestamp commitments
+  node manifest --config node.json [--label TEXT --submit-to URL]   Sign manifests of the copy
+  node announce --config node.json --to URL[,URL] [--endpoint https://HOST --roles relay,guardian --label T --region T --withdraw]
+  node export --config node.json --out DIR        Write an HMP 2 archive and verify it
+  node import --config node.json --dir DIR        Add the valid events of an archive
+  node timestamp --config node.json               Commit to new events and submit/upgrade proofs
+  archive verify --dir DIR                        Verify an HMP 2 archive directory offline
+
 Joining a network (docs/participants/README.md)
   join witness --network URL --genesis-hash HEX --dir DIR --endpoint https://HOST
        --jurisdiction CC --provider NAME --organization-type TYPE --conflicts TEXT
@@ -170,6 +193,14 @@ async function main(argv: string[]): Promise<number> {
   const { positional, flags } = parse(argv);
   const [cmd, sub] = positional;
   switch (cmd) {
+    case "memory":
+    case "event":
+    case "node":
+    case "archive": {
+      const { runHmp2Command } = await import("./node2-commands.js");
+      return runHmp2Command(cmd, sub, flags, positional);
+    }
+
     case undefined:
     case "help":
     case "--help":

@@ -25,6 +25,34 @@ function byString<T>(key: (t: T) => string): (a: T, b: T) => number {
   return (a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
 }
 
+/**
+ * Succession through key rotations: a key's successor is its rotation target when it rotated to exactly one new key.
+ * Conflicting rotations give no successor (Section 4.3).
+ */
+export function succession(rotations: Iterable<Pick<Event, "author" | "kind" | "body">>): (key: string, later: string) => boolean {
+  const targets = new Map<string, Set<string>>();
+  for (const e of rotations) {
+    if (e.kind !== "key_rotation") continue;
+    const b = e.body as KeyRotationBody;
+    if (!targets.has(e.author)) targets.set(e.author, new Set());
+    targets.get(e.author)!.add(b.new_key);
+  }
+  const successor = (key: string): string | null => {
+    const s = targets.get(key);
+    return s && s.size === 1 ? [...s][0]! : null;
+  };
+  return (key, later) => {
+    const seen = new Set<string>();
+    let k: string | null = key;
+    while (k !== null && !seen.has(k)) {
+      if (k === later) return true;
+      seen.add(k);
+      k = successor(k);
+    }
+    return false;
+  };
+}
+
 export function interpretEvents(events: ReadonlyMap<string, Event>): Interpretation {
   const ids = [...events.keys()].sort();
 
