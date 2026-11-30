@@ -60,6 +60,7 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:PARTNER:1` | Partner authorization |
 | `HMP:SUPPRESSION_RETRACTION:1` | Retraction of a suppression notice |
 | `HMP:KEY_COMPROMISE:1` | Key compromise notice (Witness quorum) |
+| `HMP:FAMILY_SEAL:1` | HKDF salt prefix for sealed family messages (Section 3.5) |
 
 A separator MUST NOT be reused for a different purpose. A new purpose or a changed format requires a new separator (for example `HMP:MESSAGE:2`).
 
@@ -111,8 +112,9 @@ All fields are REQUIRED; optional information is expressed with `null`. Unknown 
 | `recipient.type` | string | `next_generation`, `future_year`, `all_future_generations` |
 | `recipient.year` | integer or null | Required for `future_year`, greater than the year of `created_at`, at most 99999; otherwise `null` |
 | `category` | string | One of the twelve categories in Section 3.3 |
-| `content` | string | Multiline text, 20–2000 code points, at most 8192 UTF-8 bytes |
-| `context_note` | string or null | Multiline text, 1–500 code points |
+| `content` | string or null | Multiline text, 20–2000 code points, at most 8192 UTF-8 bytes; `null` iff `sealed` is not `null` |
+| `context_note` | string or null | Multiline text, 1–500 code points; MUST be `null` when `sealed` is not `null` |
+| `sealed` | object or null | Sealed family message, Section 3.5; when present, `lineage` MUST NOT be `null` |
 | `lineage` | object or null | Section 6 |
 | `author_key` | object or null | `{"algorithm": "ed25519", "public_key": <base64url>}` |
 | `assisted_by` | object or null | `{"partner_key_id": <key_id>}` of the partner that helped record the message; REQUIRED when `authorship` is `transcribed` |
@@ -139,6 +141,29 @@ message_id = object_hash("HMP:MESSAGE:1", payload)
 ```
 
 The identifier is not part of the payload. Vectors: `tests/protocol-vectors/messages.json`.
+
+### 3.5 Sealed family messages
+
+A sealed message carries its text encrypted so that only holders of the family key (Section 6) can read it. Everything else in the payload stays public.
+
+```
+seal_key   = HKDF-SHA256(IKM = family_secret (16 bytes),
+                         salt = UTF8("HMP:FAMILY_SEAL:1") || 0x00 || UTF8(network_id),
+                         info = the 16 bytes of the payload nonce,
+                         L = 32)                                       (RFC 5869)
+plaintext  = JCS({"content": content, "context_note": context_note})  (Section 2)
+ciphertext = AES-256-GCM(key = seal_key, iv = 12 random bytes, aad = empty, plaintext) || 16-byte tag   (NIST SP 800-38D)
+```
+
+Payload field: `{"scheme": "hkdf-sha256-aes256gcm-v1", "iv": base64url(12 bytes), "ciphertext": base64url(17 to 12304 bytes)}`.
+
+- The decrypted plaintext MUST be exactly the JCS encoding of an object with the keys `content` and `context_note`, which obey the same rules as the public fields (Section 3.1 and 3.2). Plaintext is at most 12288 bytes.
+- The seal key is unique per message because the nonce is. Revealing one message's seal key reveals only that message, never the family secret or another message.
+- Archive verifiers check the structure of `sealed` but cannot and need not decrypt it: `message_id`, entry digests, Merkle proofs and certificates cover the ciphertext.
+- Readers with the family key derive the lineage tag, find the family's messages, derive each seal key and decrypt locally.
+- Nothing in this scheme is promised to stay confidential for centuries. Future readers are warned that sealed text may become readable to anyone if AES-256 or HKDF-SHA256 is ever broken.
+
+Vectors: `tests/protocol-vectors/seal.json` and the sealed entry in `messages.json`.
 
 ---
 

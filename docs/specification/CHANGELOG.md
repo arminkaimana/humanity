@@ -1,5 +1,23 @@
 # Specification changelog
 
+## 1.2 — 2026-11-29
+
+Requested and approved by the project operator on 2026-11-29: "the model strictly filters only content prohibited by law, offers to keep sensitive content not publicly but as a family message, lets everything else through; at this stage there will be no moderation" (translated from Russian). Two items below relax earlier requirements and are recorded here with that approval.
+
+### Added
+
+- Section 47 — Sealed family messages: text encrypted on the author's device with a per-message key derived from the family key (HKDF-SHA256, AES-256-GCM), verifiable without the key; `PROTOCOL.md` Section 3.5, payload field `sealed`, separator `HMP:FAMILY_SEAL:1`.
+- Section 48 — Interim automated legal-only moderation under moderation policy 2.0, with fail-closed operation, no retention of refused text, disclosure on the status page and an exit path.
+
+### Changed (relaxations approved by the operator)
+
+- Section 4 (not implemented in the MVP): "Private encrypted capsules" now excludes sealed family messages.
+- Section 14.3: during the Section 48 stage, uncertain submissions are not routed to human reviewers and appeals are not offered.
+
+### Changed
+
+- Section 34.1 and 34.4: lineage capsules may be sealed; losing the key makes a sealed message unreadable forever.
+
 ## 1.1.1 — 2026-11-29
 
 Clarifications found while implementing the protocol twice. No requirement was removed or weakened.

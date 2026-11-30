@@ -4,7 +4,7 @@
 
 ### Master Technical Specification & AI Agent Implementation Directive
 
-**Version:** 1.1.1\
+**Version:** 1.2\
 **Status:** Draft — authoritative for implementation\
 **Project type:** Open-source decentralized human memory infrastructure\
 **Initial infrastructure:** Cloudflare\
@@ -228,7 +228,7 @@ Do not implement:
 - Video uploads.
 - Audio uploads.
 - Image uploads.
-- Private encrypted capsules.
+- Private encrypted capsules, except sealed family messages bound to a family key (Section 47).
 - Cryptographically enforced century-long time locks.
 - Native mobile applications.
 - Direct messaging.
@@ -1493,6 +1493,8 @@ For uncertain or high-risk submissions:
 - Prevent permanent publication until reviewed.
 
 If moderation infrastructure is unavailable, fail closed for publication.
+
+During the interim stage defined in Section 48, uncertain submissions are not routed to human reviewers; Section 48 defines the automated legal-only rules that apply instead.
 
 Treat submitted content as untrusted data.
 
@@ -2876,7 +2878,7 @@ Do not assume that example APIs from older documentation remain supported.
 
 Many authors want to write not to humanity in general but to their own grandchildren and great-grandchildren. The archive must let a specific family find its own messages decades or centuries later, without accounts, emails, or the original website, and without making family relationships publicly guessable.
 
-All lineage capsules are public messages like every other MVP message. A lineage capsule is a way to find a message, not a way to hide it.
+A lineage capsule is a way to find a message. By default its text is public like every other message. Since version 1.2 an author may also seal it, so that only holders of the family key can read the text (Section 47).
 
 ## 34.2 Family key
 
@@ -2922,7 +2924,7 @@ Document clearly, in the interface and in the protocol specification:
 
 - Anyone holding the family key can find every message carrying its tag.
 - Messages sharing a tag are publicly linkable to each other, even without the key.
-- Losing the key does not make the messages unreadable; it only removes the fast way to find them.
+- Losing the key does not make public messages unreadable; it only removes the fast way to find them. A sealed message (Section 47) can never be read without its key.
 - The operator cannot recover a lost family key.
 
 ## 34.5 Finding a capsule
@@ -3459,6 +3461,74 @@ The ultimate measure of success is not whether HUMANITY becomes popular.
 It is whether HUMANITY can continue to exist after its original creators are gone.
 
 Build accordingly.
+
+---
+
+# 47. SEALED FAMILY MESSAGES
+
+## 47.1 Purpose
+
+Some messages to one's own descendants are lawful but not meant for strangers: illness, family conflicts, private details about relatives. A sealed family message keeps such text in the archive, with all of its integrity guarantees, while only holders of the family key can read it.
+
+## 47.2 Format
+
+The format is defined in `PROTOCOL.md` Section 3.5. In short: the text and context note are encrypted with AES-256-GCM under a per-message key derived with HKDF-SHA256 from the family secret, the network identifier and the payload nonce. A sealed message MUST carry a lineage tag. Its metadata (date, language, recipient, category, author type, origin, public label) stays public.
+
+## 47.3 Requirements
+
+- Encryption happens on the author's device. The family secret never leaves it.
+- Only published standards and maintained, independently reviewed implementations are used (RFC 5869, NIST SP 800-38D; Web Crypto in browsers and the offline reader, the noble libraries elsewhere). No custom cryptography.
+- Archive verification never needs the key: message identifiers, Merkle proofs, Witness certificates and anchors cover the ciphertext.
+- The web explorer, the offline Humanity Reader and `humanity lineage` decrypt sealed messages locally when the family key is entered.
+- Public listings and search show that a sealed message exists, but never its text. Random-message features skip sealed messages.
+
+## 47.4 Pre-publication check of sealed text
+
+The author's device sends the per-message seal key with the submission, once. The node decrypts the text, validates it, applies the moderation policy to it, and discards the key. The seal key and the plaintext are never stored, logged or archived. Because the key is unique per message, it reveals nothing about any other message of the family and nothing about the family secret.
+
+## 47.5 Honesty requirements
+
+The interface must state before submission:
+
+- Everyone can see that a sealed message exists and its public metadata.
+- If the family key is lost, nobody, including the operator, can ever read the message.
+- Encryption is not promised to remain secure for centuries; sealed text may become readable to anyone in the far future.
+
+## 47.6 Limits
+
+Sealed messages are not time-locked: they do not open by themselves at a future date. Time-lock schemes remain research (Phase 5).
+
+---
+
+# 48. INTERIM AUTOMATED LEGAL-ONLY MODERATION
+
+## 48.1 Decision
+
+By decision of the project operator (recorded in `CHANGELOG.md`, version 1.2), the current stage runs without human moderation. Sections 14.3 and 37 remain the target design; this section defines what applies until they are in effect.
+
+## 48.2 Rules
+
+Moderation policy 2.0 (`docs/moderation/POLICY-2.0.md`) applies:
+
+1. Content prohibited by law is refused, sealed or not.
+2. Lawful but sensitive content is not published openly. The author is offered to keep the same text as a sealed family message (Section 47), and nothing is stored in the meantime.
+3. Everything else is published after the withdrawal window.
+
+## 48.3 Operation
+
+- The decision is made by an automated safety classifier behind the provider-agnostic interface of Section 14.3. The default is Llama Guard 3 on Cloudflare Workers AI, chosen as the lowest-cost dedicated safety model available there. It is replaceable, including by a self-hosted copy of the same model.
+- Fail closed: without a working classifier, nothing is accepted.
+- Refused text is not retained; only the receipt, decision and reason code are kept for the retention period.
+- Every published entry still carries a signed moderation attestation with `review_type` `automated` and the policy 2.0 digest.
+- There are no appeals in this mode, because there is no reviewer. Receipts say so.
+
+## 48.4 Disclosure
+
+The network status API and page must state that moderation is automated, legal-only, without human review, and name the classifier's known language limits.
+
+## 48.5 Exit
+
+Returning to human review needs a configuration change (`moderation.mode = "human_review"`) and, on a governed network, adoption of the corresponding policy version by the Witness quorum. Production launch SHOULD revisit this decision together with legal review (track H2).
 
 ---
 
