@@ -2,19 +2,17 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { LOCALES, LOCALE_NAMES, useI18n, type Locale } from "./i18n";
 import { Link, match, useLocation } from "./router";
 import { Loading } from "./components/common";
-import { config } from "./api";
+import { config } from "./relay";
 import Home from "./pages/Home";
 
 const Write = lazy(() => import("./pages/Write"));
-const Receipt = lazy(() => import("./pages/Receipt"));
+const Mine = lazy(() => import("./pages/Mine"));
 const Explore = lazy(() => import("./pages/Explore"));
-const Message = lazy(() => import("./pages/Message"));
-const Lineage = lazy(() => import("./pages/Lineage"));
+const Memory = lazy(() => import("./pages/Memory"));
 const Network = lazy(() => import("./pages/Network"));
 const Verify = lazy(() => import("./pages/Verify"));
 const Info = lazy(() => import("./pages/Info"));
-const Join = lazy(() => import("./pages/Join"));
-const Admin = lazy(() => import("./pages/Admin"));
+const Keep = lazy(() => import("./pages/Keep"));
 
 type Theme = "system" | "light" | "dark";
 const THEME_KEY = "humanity.theme";
@@ -42,17 +40,16 @@ interface Route {
 const routes: Route[] = [
   { pattern: "/", render: () => <Home /> },
   { pattern: "/write", render: () => <Write /> },
-  { pattern: "/receipt", render: () => <Receipt /> },
+  { pattern: "/mine", render: () => <Mine /> },
   { pattern: "/explore", render: () => <Explore /> },
-  { pattern: "/message/:id", render: (p) => <Message id={p.id!} /> },
-  { pattern: "/family", render: () => <Lineage /> },
+  { pattern: "/m/:id", render: (p) => <Memory id={p.id!} /> },
   { pattern: "/network", render: () => <Network /> },
   { pattern: "/verify", render: () => <Verify /> },
-  { pattern: "/join", render: () => <Join /> },
-  { pattern: "/guardians", render: () => <Join /> },
+  { pattern: "/keep", render: () => <Keep /> },
+  { pattern: "/join", render: () => <Keep /> },
+  { pattern: "/guardians", render: () => <Keep /> },
   { pattern: "/about", render: () => <Info page="about" /> },
   { pattern: "/privacy", render: () => <Info page="privacy" /> },
-  { pattern: "/admin", render: () => <Admin /> },
 ];
 
 function NotFound() {
@@ -70,11 +67,11 @@ function NotFound() {
 
 const NAV: { href: string; key: Parameters<ReturnType<typeof useI18n>["t"]>[0] }[] = [
   { href: "/write", key: "nav.write" },
+  { href: "/mine", key: "nav.mine" },
   { href: "/explore", key: "nav.explore" },
-  { href: "/family", key: "nav.family" },
-  { href: "/network", key: "nav.network" },
+  { href: "/keep", key: "nav.keep" },
   { href: "/verify", key: "nav.verify" },
-  { href: "/join", key: "nav.join" },
+  { href: "/network", key: "nav.network" },
   { href: "/about", key: "nav.about" },
 ];
 
@@ -172,10 +169,7 @@ export default function App() {
             <Link href="/privacy">{t("nav.privacy")}</Link>
           </li>
           <li>
-            <Link href="/receipt">{t("nav.receipt")}</Link>
-          </li>
-          <li>
-            <Link href="/join#guardian">{t("nav.guardians")}</Link>
+            <Link href="/keep#guardian">{t("nav.keep")}</Link>
           </li>
           {config.repositoryUrl && (
             <li>

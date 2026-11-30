@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, CONSENT_KEYS } from "@humanity/sdk";
+import { CATEGORIES } from "@humanity/sdk";
 import { en } from "../src/i18n/en";
 import { ru } from "../src/i18n/ru";
 import { es } from "../src/i18n/es";
@@ -24,9 +24,8 @@ describe("locale completeness", () => {
       expect(same.length).toBeLessThan(keys.length * 0.03);
     });
   }
-  it("covers every protocol category and consent", () => {
+  it("covers every protocol category", () => {
     for (const c of CATEGORIES) expect(en).toHaveProperty(`category.${c}`);
-    for (const c of CONSENT_KEYS) expect(en).toHaveProperty(`consent.${c}`);
   });
   it("keeps the homepage headings exactly as Specification Section 5.3", () => {
     expect(en["home.title"]).toBe("Leave something for those who have not yet been born.");

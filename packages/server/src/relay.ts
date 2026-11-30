@@ -76,7 +76,8 @@ export function mountRelayRoutes(app: Hono, d: RelayRouteDeps): void {
     return c.json({ id: r.id, status: r.status === 202 ? "accepted" : "already_held" }, r.status);
   });
   app.get("/v2/events/:id", async (c) => {
-    c.header("cache-control", "public, max-age=86400, immutable");
+    // Short: an event can be withheld later (retraction, filter list), so responses must not be cached for long.
+    c.header("cache-control", "public, max-age=60");
     return c.json(await d.relay.event(c.req.param("id")));
   });
   app.get("/v2/events", async (c) => {
