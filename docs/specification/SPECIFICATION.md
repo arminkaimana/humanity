@@ -4,7 +4,7 @@
 
 ### Master Technical Specification & AI Agent Implementation Directive
 
-**Version:** 1.2\
+**Version:** 1.3\
 **Status:** Draft — authoritative for implementation\
 **Project type:** Open-source decentralized human memory infrastructure\
 **Initial infrastructure:** Cloudflare\
@@ -16,7 +16,7 @@
 ## Document conventions
 
 - The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted as described in RFC 2119 and RFC 8174 when written in capitals.
-- Sections 1–33 define the original baseline. Version 1.1 amends several of them in place and adds Sections 34–45. Sections 34–45 strengthen the baseline; they do not remove, postpone, or weaken any baseline requirement.
+- Sections 1–33 define the original baseline. Version 1.1 amends several of them in place and adds Sections 34–45; versions 1.2 and 1.3 add Sections 47–49. Sections 34–45 strengthen the baseline; they do not remove, postpone, or weaken any baseline requirement.
 - Where an amended baseline section and a new section overlap, the more protective requirement applies.
 - The change history of this document is kept in `docs/specification/CHANGELOG.md`.
 - All repository content, including code, comments, commit messages, and documentation, MUST be written in English. Translations of user-facing documentation MAY be added under clearly labeled locale directories.
@@ -1663,6 +1663,15 @@ The lineage endpoint receives only the derived tag, never the family secret. Res
 Private submission status access must require an unguessable receipt secret.
 
 Do not expose unreviewed submissions through public identifiers.
+
+## Enrollment endpoints (Section 49)
+
+```
+GET  /v1/enrollment/invitation
+GET  /v1/enrollment/witness-candidacies
+GET  /v1/enrollment/guardians
+POST /v1/enrollment/records
+```
 
 ## Witness endpoints
 
@@ -3529,6 +3538,59 @@ The network status API and page must state that moderation is automated, legal-o
 ## 48.5 Exit
 
 Returning to human review needs a configuration change (`moderation.mode = "human_review"`) and, on a governed network, adoption of the corresponding policy version by the Witness quorum. Production launch SHOULD revisit this decision together with legal review (track H2).
+
+---
+
+# 49. PARTICIPANT ENROLLMENT
+
+Independence of Witnesses and Guardians is the network's main protection (Sections 9.1, 12 and 13). Joining must therefore be open, cheap, verifiable and impossible for the operator to fake. This section adds the entry points; it does not change who holds authority.
+
+## 49.1 Principles
+
+- Enrollment is self-service. Applying as a Witness, running a Guardian and announcing a Guardian need no account, invitation code, payment or approval by the founder or operator.
+- Enrollment grants no protocol authority. A Witness key becomes authorized only through a governance transition signed by the current Witness quorum and accepted by the new key (Section 13.2). The operator relays transitions; it cannot create or alter them.
+- Every enrollment record is signed by the participant's own key. The signature proves possession of the key, not identity, independence or good faith. Interfaces must say so.
+- Participation must not require disclosing legal identity, a home address, a precise location or a personal IP address (Section 12.4). Every public field is optional or chosen by the participant, except a jurisdiction code and infrastructure provider for Witness candidates, which the independence review needs.
+- The project does not contact candidates on anyone's behalf. Invitations are sent by people, using the published template, with the operator's authorization (AGENTS.md).
+
+## 49.2 Records
+
+Three self-signed records are defined in `PROTOCOL.md` Section 8.1, each with test vectors that pass in the TypeScript implementation and the Python reference verifier:
+
+- `witness_candidacy` (`HMP:ENROLLMENT:1`): the candidate's Witness public key, HTTPS endpoint, public operator description (optional name, organization type, ISO 3166-1 jurisdiction, infrastructure provider), up to five URLs where the operator published the key fingerprint, an optional public contact channel, a declaration of conflicts of interest, a status (`active` or `withdrawn`) and a timestamp.
+- `guardian_announcement` (`HMP:ENROLLMENT:1`): the Guardian's public key, kind (`full`, `mirror`, `offline`), optional mirror endpoint, optional label and coarse region, status and timestamp.
+- `availability_receipt` (`HMP:AVAILABILITY:1`): the head height and hash a Guardian holds and verified from genesis, whether its copy is complete or redacted, and the time of the check.
+
+A newer record for the same key replaces an older one. Nodes MUST refuse records older than the one they hold, records dated more than 10 minutes in the future, and records older than 7 days, so that old records cannot be replayed. Staging and production nodes MUST accept only `https` endpoints.
+
+## 49.3 Witness admission
+
+1. The candidate runs `humanity join witness`, which pins the genesis hash the candidate obtained independently, creates the key locally (or uses one made in a key ceremony), writes a ready-to-run node with an HTTPS reverse proxy, and signs the candidacy.
+2. The candidate checks the node from outside (`humanity witness check`), publishes the key fingerprint in channels it controls, and submits the candidacy to `POST /v1/enrollment/records`. Candidacies are public.
+3. The current Witnesses review candidacies against `docs/human-tracks/WITNESS_ONBOARDING.md`. `humanity governance plan-witnesses` builds the new epoch configuration and reports independence warnings (fewer than four Witnesses, quorum below `2f + 1`, fewer than three jurisdictions or providers, missing fingerprint publications, keys without a public candidacy).
+4. The transition is proposed, signed by the current quorum, accepted by every new key, and imported by every node (`governance import`, or `POST /v1/admin/governance/transitions`, which verifies the certificate against the full governance history).
+5. Once a candidate's key is authorized in the current epoch, publishers SHOULD use its candidacy endpoint as a transport address for proposals and certificates, in addition to configured Witnesses. Endpoints are never trusted: every signature is verified against the epoch configuration, so a wrong endpoint can only fail to answer.
+
+## 49.4 Guardian participation
+
+- `humanity join guardian` creates a private Guardian by default: it sends nothing to anyone.
+- With `--announce`, the Guardian publishes a `guardian_announcement` and, after each fully verified sync, an `availability_receipt`.
+- A node compares each receipt with its own history and reports one of: consistent (the node holds the same block at that height), inconsistent (kept as evidence of a fork or a false claim), or not comparable (the Guardian is ahead). Dashboards count only consistent receipts as verified (Section 21) and label everything else self-reported.
+- Announced mirrors with consistent receipts are offered to new Guardians as additional peers. They remain discovery hints (Section 12.5).
+
+## 49.5 API
+
+```
+GET  /v1/enrollment/invitation           Current epoch, counts and join commands (genesis hash is not a trust root)
+GET  /v1/enrollment/witness-candidacies  Public candidacies with their authorization state
+GET  /v1/enrollment/guardians            Announced Guardians with their latest receipt comparison
+POST /v1/enrollment/records              Submit a candidacy, announcement or receipt (rate limited)
+POST /v1/admin/governance/transitions    Import a quorum-signed transition certificate (operator administrator)
+```
+
+## 49.6 Documentation
+
+`docs/participants/` holds the overview, the Witness and Guardian guides, the admission procedure for current Witnesses, and an invitation template. The website has a participation page that shows the invitation, the candidacies and the announced Guardians.
 
 ---
 

@@ -1,5 +1,14 @@
 # Specification changelog
 
+## 1.3 — 2026-11-29
+
+Requested by the project operator on 2026-11-29: prepare the complete infrastructure for inviting Witnesses and Guardians, with full documentation and an easy programmatic way to join (translated from Russian). This version only adds requirements; nothing was removed or weakened.
+
+### Added
+
+- Section 49 — Participant enrollment: self-signed Witness candidacies, Guardian announcements and availability receipts (`PROTOCOL.md` Section 8.1, new separator `HMP:ENROLLMENT:1`; `HMP:AVAILABILITY:1` now has a defined format), replay and freshness rules, Witness admission through governance transitions only, use of authorized Witnesses' candidacy endpoints as untrusted transport, receipt comparison for dashboards, enrollment API and participant documentation.
+- API section: enrollment endpoints.
+
 ## 1.2 — 2026-11-29
 
 Requested and approved by the project operator on 2026-11-29: "the model strictly filters only content prohibited by law, offers to keep sensitive content not publicly but as a family message, lets everything else through; at this stage there will be no moderation" (translated from Russian). Two items below relax earlier requirements and are recorded here with that approval.

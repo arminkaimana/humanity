@@ -56,11 +56,12 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:ANCHOR:1` | Daily anchor commitment digest |
 | `HMP:KEY_ID:1` | Key identifier |
 | `HMP:SNAPSHOT:1` | Archive snapshot manifest |
-| `HMP:AVAILABILITY:1` | Guardian availability receipt |
+| `HMP:AVAILABILITY:1` | Guardian availability receipt (Section 8.1) |
 | `HMP:PARTNER:1` | Partner authorization |
 | `HMP:SUPPRESSION_RETRACTION:1` | Retraction of a suppression notice |
 | `HMP:KEY_COMPROMISE:1` | Key compromise notice (Witness quorum) |
 | `HMP:FAMILY_SEAL:1` | HKDF salt prefix for sealed family messages (Section 3.5) |
+| `HMP:ENROLLMENT:1` | Witness candidacy and Guardian announcement (Section 8.1) |
 
 A separator MUST NOT be reused for a different purpose. A new purpose or a changed format requires a new separator (for example `HMP:MESSAGE:2`).
 
@@ -359,6 +360,70 @@ A **suppression retraction** `{protocol, version, type: "suppression_retraction"
 A **key compromise notice** `{protocol, version, type: "key_compromise_notice", network_id, key_id, role, compromised_since, issued_at, epoch}` is signed by the Witness quorum of the current epoch with `HMP:KEY_COMPROMISE:1`. It changes no history; verifiers and interfaces use it to flag objects signed with that key after `compromised_since`, and governance replaces the key.
 
 Suppression notices never change history. They tell holders which content the issuing authority asks them not to distribute; each holder decides under its own policy. See `tests/protocol-vectors/suppression.json`.
+
+### 8.1 Participant enrollment records
+
+Enrollment records let independent operators offer to serve a network (Specification Section 49). They are `{ "record": {...}, "signatures": [ { "key_id", "signature" } ] }` with **exactly one** signature, made by the record's own `public_key`, over `JCS(record)`: `HMP:AVAILABILITY:1` for availability receipts and `HMP:ENROLLMENT:1` for the other two types. `key_id` MUST equal the key identifier of `public_key`. The signature proves possession of the key and nothing else; enrollment never grants authority.
+
+Common rules: exact field sets (unknown or missing fields are invalid), `protocol` `"HMP"`, `version` 1, a valid `network_id`, a valid Ed25519 `public_key`, RFC 3339 UTC timestamps. Text fields follow the single-line text rules of Section 3.2 (NFC, no control characters, trimmed) with the code-point limits given below. An **endpoint URL** is at most 300 characters and matches
+
+```
+^(?:https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|http://(?:localhost|127\.0\.0\.1))(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)*$
+```
+
+(no query, fragment or credentials; plain `http` only for local development).
+
+**Witness candidacy**
+
+```
+{
+  "protocol": "HMP", "version": 1, "type": "witness_candidacy", "network_id",
+  "public_key",                          // the candidate's Witness key
+  "endpoint",                            // endpoint URL serving /v1/witness/*
+  "operator": {
+    "name": text 1..100 | null,
+    "organization_type": "university" | "library_or_archive" | "nonprofit" | "technical_organization"
+                       | "company" | "public_institution" | "individual" | "other",
+    "jurisdiction": ISO 3166-1 alpha-2, upper case,
+    "infrastructure_provider": text 1..100
+  },
+  "fingerprint_urls": [endpoint URL, ...],   // 0..5, distinct: where the operator published key_id
+  "contact": text 1..200 | null,
+  "conflicts": text 1..1000,             // "none" when there are none
+  "status": "active" | "withdrawn",
+  "created_at"
+}
+```
+
+**Guardian announcement**
+
+```
+{
+  "protocol": "HMP", "version": 1, "type": "guardian_announcement", "network_id",
+  "public_key",
+  "kind": "full" | "mirror" | "offline",
+  "endpoint": endpoint URL | null,       // MUST be null when kind is "offline"
+  "label": text 1..64 | null,
+  "region": text 1..100 | null,          // coarse, chosen by the operator
+  "status": "active" | "withdrawn",
+  "created_at"
+}
+```
+
+**Availability receipt**
+
+```
+{
+  "protocol": "HMP", "version": 1, "type": "availability_receipt", "network_id",
+  "public_key",
+  "head_height": integer ≥ 0,            // highest height held and verified from genesis
+  "head_hash": hex,                      // block hash at head_height, or the genesis hash at 0
+  "complete": boolean,                   // false when tombstones replace some content
+  "checked_at"
+}
+```
+
+Receivers keep only the newest record per key and refuse older ones. A receipt is evidence of a claim: a node compares `head_hash` with the block it holds at `head_height` and reports the result. See `tests/protocol-vectors/enrollment.json`.
 
 ---
 
