@@ -6,6 +6,7 @@ import {
   claimedTimeAfterProof,
   computeEventId,
   createEvent,
+  createEventAsync,
   interpretEvents,
   isSortedIdSet,
   leadingZeroBits,
@@ -115,6 +116,15 @@ describe("HMP 2 behavior", () => {
     expect(leadingZeroBits(r.id)).toBeGreaterThanOrEqual(10);
     expect(verifySignedEvent(r.signed).ok).toBe(true);
     expect(computeEventId(r.signed.event)).toBe(r.id);
+  });
+  it("mines in chunks with the same result as createEvent", async () => {
+    const draft = { network: "humanity-test", kind: "memory" as const, body, difficulty: 8, createdAt: "2026-11-30T12:00:00Z", nonce: "00000000000000000000000000000000" };
+    let pauses = 0;
+    const r = await createEventAsync(draft, key.secretKey, key.publicKey, { chunk: 16, pause: async () => void pauses++ });
+    expect(r).toEqual(createEvent(draft, key.secretKey, key.publicKey));
+    expect(verifySignedEvent(r.signed).ok).toBe(true);
+    expect(pauses).toBeGreaterThan(0);
+    await expect(createEventAsync({ ...draft, difficulty: 30 }, key.secretKey, key.publicKey, { chunk: 4, pause: async () => {}, signal: { aborted: true } })).rejects.toThrow("aborted");
   });
   it("never throws on hostile input", () => {
     for (const x of [null, 1, "x", [], {}, { event: {}, sig: "" }, { event: { body: [] }, sig: 1 }]) expect(verifySignedEvent(x).ok).toBe(false);

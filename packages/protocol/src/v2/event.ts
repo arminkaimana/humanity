@@ -460,6 +460,49 @@ export function createEvent<B>(draft: EventDraft<B>, secretKey: string, publicKe
   return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32)) } };
 }
 
+export interface MiningOptions {
+  /** Hash attempts between pauses. */
+  chunk?: number;
+  /** Called between chunks so that a single-threaded runtime (for example a phone app) stays responsive. */
+  pause?: (attempts: number) => Promise<void>;
+  /** Mining stops with an error when this signal is aborted. */
+  signal?: { readonly aborted: boolean };
+}
+
+/**
+ * Same result as createEvent (same draft and nonce give the same event), but mines in chunks and awaits `pause`
+ * between them. It changes no protocol rule; it only lets clients without background threads compute proof of work.
+ */
+export async function createEventAsync<B>(draft: EventDraft<B>, secretKey: string, publicKey: string, options: MiningOptions = {}): Promise<{ id: string; signed: SignedEvent<B> }> {
+  const chunk = Math.max(1, Math.floor(options.chunk ?? 2000));
+  const pause = options.pause ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+  const difficulty = draft.difficulty ?? 0;
+  const event: Event<B> = {
+    protocol: PROTOCOL,
+    version: V2_VERSION,
+    network: draft.network,
+    kind: draft.kind,
+    author: publicKey,
+    created_at: draft.createdAt ?? new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    nonce: draft.nonce ?? toHex(randomBytes(16)),
+    difficulty,
+    prev: draft.prev ?? null,
+    body: draft.body,
+  };
+  let id = computeEventId(event);
+  let attempts = 1;
+  while (leadingZeroBits(id) < difficulty) {
+    if (attempts % chunk === 0) {
+      await pause(attempts);
+      if (options.signal?.aborted) throw new Error("mining aborted");
+    }
+    event.nonce = incrementNonce(event.nonce);
+    id = computeEventId(event);
+    attempts++;
+  }
+  return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32)) } };
+}
+
 /** Exact JCS bytes of a signed event, as stored in archives (Section 9.2). */
 export function signedEventBytes(signed: SignedEvent): Uint8Array {
   return canonicalBytes(signed);
