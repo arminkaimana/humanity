@@ -1,13 +1,13 @@
 /**
  * Merkle trees following RFC 9162 Section 2.1.
  *
- * leaf_hash     = SHA256(0x00 || message_id_bytes)
+ * leaf_hash     = SHA256(0x00 || id_bytes)
  * internal_hash = SHA256(0x01 || left || right)
  * MTH of n > 1 leaves splits at k, the largest power of two smaller than n.
  * The empty tree hash is SHA256 of the empty string.
  */
 
-import { BLOCK_LIMITS } from "./constants.js";
+import { MAX_PROOF_LENGTH } from "./constants.js";
 import { ProtocolError, concatBytes, equalBytes, fromHex, isSha256Hex, toHex } from "./encoding.js";
 import { sha256 } from "./hash.js";
 
@@ -73,7 +73,7 @@ export function verifyInclusion(idHex: string, proof: InclusionProof, rootHex: s
   const { leaf_index: index, tree_size: size, path } = proof;
   if (!isSha256Hex(idHex) || !isSha256Hex(rootHex)) return false;
   if (!Number.isSafeInteger(index) || !Number.isSafeInteger(size) || index < 0 || index >= size) return false;
-  if (!Array.isArray(path) || path.length > BLOCK_LIMITS.maxProofLength || !path.every(isSha256Hex)) return false;
+  if (!Array.isArray(path) || path.length > MAX_PROOF_LENGTH || !path.every(isSha256Hex)) return false;
   let fn = index;
   let sn = size - 1;
   let r = leafHash(idHex);

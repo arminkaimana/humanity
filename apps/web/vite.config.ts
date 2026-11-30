@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), contentSecurityPolicy(env.VITE_API_BASE ?? "")],
     // Workspace packages export TypeScript sources directly; let Vite transform them instead of pre-bundling.
-    optimizeDeps: { exclude: ["@humanity/sdk", "@humanity/protocol"] },
+    optimizeDeps: { exclude: ["@humanity/protocol"] },
     server: { fs: { allow: [repoRoot] } },
     build: {
       target: "es2020",

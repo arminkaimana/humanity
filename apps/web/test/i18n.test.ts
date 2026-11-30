@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "@humanity/sdk";
+import { CATEGORIES } from "@humanity/protocol";
 import { en } from "../src/i18n/en";
 import { ru } from "../src/i18n/ru";
 import { es } from "../src/i18n/es";

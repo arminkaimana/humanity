@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck",
     "vectors": "pnpm --filter @humanity/protocol run vectors",
-    "verify:python": "python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors && python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2"
+    "verify:python": "python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2"
   },
   "devDependencies": {
     "@types/node": "20.19.43",

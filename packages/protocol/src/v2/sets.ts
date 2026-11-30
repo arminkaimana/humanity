@@ -7,7 +7,7 @@ import { fromHex, isSha256Hex, toHex } from "../encoding.js";
 import { domainHash } from "../hash.js";
 import { canonicalBytes } from "../jcs.js";
 import { inclusionPath, merkleRoot, verifyInclusion, type InclusionProof } from "../merkle.js";
-import { NETWORK_ID_PATTERN } from "../payload.js";
+import { NETWORK_ID_PATTERN } from "../text.js";
 import { V2_LIMITS, V2_VERSION } from "./constants.js";
 import type { Event, ManifestBody } from "./event.js";
 

@@ -12,7 +12,7 @@ import { fromHex, isSha256Hex, randomBytes, toHex } from "../encoding.js";
 import { objectHash } from "../hash.js";
 import { canonicalBytes } from "../jcs.js";
 import { isPublicKey, keyIdOf, signDomain, verifyDomain } from "../keys.js";
-import { Issues, NETWORK_ID_PATTERN, checkText, isRfc3339Utc, type ValidationIssue } from "../payload.js";
+import { Issues, NETWORK_ID_PATTERN, checkText, isRfc3339Utc, type ValidationIssue } from "../text.js";
 import {
   ATTESTATION_CLAIMS,
   EMPTY_SET_ROOT,

@@ -1,29 +1,23 @@
-# Local development network: 1 publisher, 4 Witnesses, 1 Guardian — all on one machine.
-# This is NOT an independent network; it is for development and Genesis Test rehearsals only.
+# A local HMP 2 test setup: one Relay and one Guardian that copies from it. For development only.
 #
-# 1. Generate the network (keys, genesis, configs) into ./network:
-#      docker run --rm -v "$PWD/network:/network" humanity-node devnet create --dir /network --docker
-# 2. Start it:
-#      HUMANITY_ABUSE_SECRET=$(openssl rand -hex 32) docker compose -f infrastructure/docker/docker-compose.yml up
+# 1. Prepare the two node directories (keys are written there, mode 0600):
+#      docker run --rm -v "$PWD/nodes:/nodes" humanity-node node init --dir /nodes/relay --network humanity-local --mode relay --host 0.0.0.0 --min-difficulty 8
+#      docker run --rm -v "$PWD/nodes:/nodes" humanity-node node init --dir /nodes/guardian --network humanity-local --mode guardian --host 0.0.0.0 --peers http://relay:8870
+# 2. Start them:
+#      docker compose -f infrastructure/docker/docker-compose.yml up
 x-node: &node
   image: humanity-node
   build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile }
-  volumes: ["../../network:/network"]
+  volumes: ["../../nodes:/nodes"]
   restart: unless-stopped
 
 services:
-  witness-1: { <<: *node, command: ["witness", "start", "--config", "/network/witness-1.json"] }
-  witness-2: { <<: *node, command: ["witness", "start", "--config", "/network/witness-2.json"] }
-  witness-3: { <<: *node, command: ["witness", "start", "--config", "/network/witness-3.json"] }
-  witness-4: { <<: *node, command: ["witness", "start", "--config", "/network/witness-4.json"] }
-  publisher:
+  relay:
     <<: *node
-    command: ["serve", "--config", "/network/publisher.json"]
-    environment: [HUMANITY_ABUSE_SECRET]
-    ports: ["127.0.0.1:8800:8800"]
-    depends_on: [witness-1, witness-2, witness-3, witness-4]
+    command: ["node", "start", "--config", "/nodes/relay/node.json"]
+    ports: ["127.0.0.1:8870:8870"]
   guardian:
     <<: *node
-    command: ["guardian", "start", "--config", "/network/guardian.json"]
-    ports: ["127.0.0.1:8850:8850"]
-    depends_on: [publisher]
+    command: ["node", "start", "--config", "/nodes/guardian/node.json"]
+    ports: ["127.0.0.1:8871:8871"]
+    depends_on: [relay]

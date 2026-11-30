@@ -16,7 +16,7 @@ import { PROTOCOL } from "../constants.js";
 import { equalBytes, fromUtf8, isSha256Hex } from "../encoding.js";
 import { canonicalBytes, parseStrictJson } from "../jcs.js";
 import { merkleRoot } from "../merkle.js";
-import { NETWORK_ID_PATTERN } from "../payload.js";
+import { NETWORK_ID_PATTERN } from "../text.js";
 import { TOMBSTONE_REASONS, V2_VERSION } from "./constants.js";
 import { verifySignedEvent, type Event, type ManifestBody, type SignedEvent } from "./event.js";
 import { interpretEvents, type Interpretation } from "./interpret.js";

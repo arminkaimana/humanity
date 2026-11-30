@@ -9,16 +9,15 @@ WHAT THIS IS
     docs/specification/HMP-2.md as a second, independent implementation next
     to the TypeScript reference in packages/protocol/src/v2.
 
-    It reuses the building blocks of humanity_verify.py that HMP 2 shares with
-    HMP 1 unchanged: strict JSON parsing, canonical JSON (JCS), SHA-256 with
-    domain separation, strict Ed25519 verification, text rules, RFC 3339
-    timestamps and RFC 9162 Merkle trees. When HMP 1 is removed from the
-    repository, those sections move into this file.
+    Everything is in this one file: strict JSON parsing, canonical JSON (JCS),
+    SHA-256 with domain separation, strict Ed25519 verification, text rules,
+    RFC 3339 timestamps, RFC 9162 Merkle trees and the HMP 2 rules.
 
 HOW TO RUN (from the repository root)
     python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
     python3 -I verifiers/python/hmp2_verify.py event FILE [--network NAME]
     python3 -I verifiers/python/hmp2_verify.py archive DIRECTORY
+    python3 -I verifiers/python/hmp2_verify.py read DIRECTORY
 
 EXIT CODES
     0  everything that was checked is valid
@@ -40,8 +39,706 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import humanity_verify as hv  # noqa: E402  (shared HMP primitives, same directory)
+import hmac
+import unicodedata
+
+# =============================================================================
+# 0. Shared building blocks (identical in HMP 1 and HMP 2)
+# =============================================================================
+#
+# Strict JSON, canonical JSON (RFC 8785, HMP integer profile), SHA-256 with domain
+# separation, base64url, strict Ed25519 (RFC 8032), text rules and RFC 9162 Merkle
+# trees. Written out in full so that this file needs only the Python standard library.
+
+
+# Largest integer allowed in protocol JSON: 2^53 - 1 (exactly representable
+# as an IEEE 754 double, so every language can handle it).
+MAX_SAFE_INTEGER = 2 ** 53 - 1
+
+# Nesting limit for JSON values. Protocol objects are shallow; this limit only
+# protects the verifier against maliciously deep input. It matches the
+# TypeScript reference implementation.
+MAX_JSON_DEPTH = 64
+
+MAX_PROOF_LENGTH = 64
+
+# Separators shared with HMP 1 and kept unchanged (HMP-2.md Section 1.2).
+SEP = {"KEY_ID": "HMP:KEY_ID:1"}
+
+IDENTITY_TYPES = ("anonymous", "pseudonym", "self_declared_name")
+AUTHORSHIP_TYPES = ("human", "ai_assisted", "undisclosed", "transcribed")
+RECIPIENT_TYPES = ("next_generation", "future_year", "all_future_generations")
+
+CATEGORIES = (
+    "personal_memories",
+    "life_lessons",
+    "love_and_family",
+    "hopes_for_the_future",
+    "warnings",
+    "philosophy",
+    "culture_and_traditions",
+    "scientific_knowledge",
+    "everyday_life",
+    "historical_observations",
+    "questions_for_future_generations",
+    "other",
+)
+
+RE_NETWORK_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}[a-z0-9]", re.ASCII)
+
+RE_TIMESTAMP = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z", re.ASCII)
+
+RE_SHA256_HEX = re.compile(r"[0-9a-f]{64}", re.ASCII)
+
+RE_HEX = re.compile(r"(?:[0-9a-f]{2})*", re.ASCII)
+
+RE_BASE64URL = re.compile(r"[A-Za-z0-9_-]*", re.ASCII)
+
+RE_PUBLIC_KEY_TEXT = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
+
+class HmpError(Exception):
+    """A protocol-level error with a short machine-readable code."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+def is_int(value):
+    """True for JSON integers. In Python, True and False are also ints; exclude them."""
+    return type(value) is int
+
+
+def is_safe_int(value):
+    return is_int(value) and -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER
+
+
+def int_equals(value, expected):
+    """Integer equality that does not treat the boolean true as the number 1."""
+    return is_int(value) and value == expected
+
+
+def is_object(value):
+    return isinstance(value, dict)
+
+
+def is_sha256_hex(value):
+    return isinstance(value, str) and RE_SHA256_HEX.fullmatch(value) is not None
+
+
+def utf16_length(text):
+    """Length in UTF-16 code units (what JavaScript calls string.length)."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+
+# =============================================================================
+# 3. Strict JSON parsing (PROTOCOL.md Section 2)
+# =============================================================================
+#
+# The standard json module is used for tokenizing, with hooks that enforce the
+# HMP profile:
+#   - object_pairs_hook rejects duplicate keys,
+#   - parse_float rejects fractions and exponents,
+#   - parse_int rejects -0 and integers beyond 2^53 - 1,
+#   - parse_constant rejects NaN and Infinity (which are not JSON anyway).
+# After parsing, every string (keys included) is checked for surrogate code
+# points. Python decodes an escaped lone surrogate such as "\ud800" into a
+# string containing U+D800; a properly paired escape becomes one scalar value.
+# Literal surrogates cannot occur because the bytes are decoded as strict UTF-8.
+# json.loads already rejects trailing data ("Extra data") and unescaped control
+# characters in strings (strict mode), and a leading byte order mark.
+
+def _reject_float(text):
+    raise HmpError("json_number", "Only integers are allowed (found %r)" % text)
+
+
+def _reject_constant(text):
+    raise HmpError("json_number", "Non-finite numbers are not allowed (found %s)" % text)
+
+
+def _parse_int(text):
+    if text == "-0":
+        raise HmpError("json_number", "Negative zero is not allowed")
+    # Reject absurdly long literals before converting (cheap, and avoids
+    # Python's own digit limit error).
+    if len(text.lstrip("-")) > 16:
+        raise HmpError("json_number", "Integer out of supported range")
+    value = int(text)
+    if not -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
+        raise HmpError("json_number", "Integer out of supported range")
+    return value
+
+
+def _object_pairs(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise HmpError("json_duplicate_key", "Duplicate key %r" % key)
+        out[key] = value
+    return out
+
+
+def _has_surrogate(text):
+    for ch in text:
+        if 0xD800 <= ord(ch) <= 0xDFFF:
+            return True
+    return False
+
+
+def _check_parsed(value):
+    """Iteratively check depth and Unicode well-formedness of a parsed value."""
+    stack = [(value, 0)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise HmpError("json_too_deep", "JSON nesting exceeds limit")
+        if isinstance(item, str):
+            if _has_surrogate(item):
+                raise HmpError("invalid_unicode", "String contains an unpaired surrogate")
+        elif isinstance(item, list):
+            for child in item:
+                stack.append((child, depth + 1))
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                if _has_surrogate(key):
+                    raise HmpError("invalid_unicode", "Key contains an unpaired surrogate")
+                stack.append((child, depth + 1))
+
+
+def parse_strict_json(text):
+    """Parse JSON text under the HMP profile. Raises HmpError on any violation."""
+    if not isinstance(text, str):
+        raise HmpError("json_parse", "Expected text")
+    try:
+        value = json.loads(
+            text,
+            object_pairs_hook=_object_pairs,
+            parse_float=_reject_float,
+            parse_int=_parse_int,
+            parse_constant=_reject_constant,
+        )
+    except HmpError:
+        raise
+    except RecursionError:
+        raise HmpError("json_too_deep", "JSON nesting exceeds limit")
+    except ValueError as exc:  # json.JSONDecodeError is a ValueError
+        raise HmpError("json_parse", str(exc))
+    _check_parsed(value)
+    return value
+
+
+def parse_strict_json_bytes(data):
+    """Decode bytes as strict UTF-8 (no byte order mark), then parse strictly."""
+    try:
+        text = data.decode("utf-8")  # 'strict' error handling: rejects invalid UTF-8
+    except UnicodeDecodeError as exc:
+        raise HmpError("invalid_utf8", "Invalid UTF-8: %s" % exc)
+    return parse_strict_json(text)
+
+
+def load_json_file(path):
+    with open(path, "rb") as handle:
+        return parse_strict_json_bytes(handle.read())
+
+
+# =============================================================================
+# 4. Canonical JSON: RFC 8785 (JCS), HMP integer profile (PROTOCOL.md Section 2)
+# =============================================================================
+#
+# Python's json.dumps is NOT used for canonicalization: its escaping and key
+# ordering differ from RFC 8785. The serializer below is written out in full.
+
+_SHORT_ESCAPES = {
+    0x22: '\\"',
+    0x5C: "\\\\",
+    0x08: "\\b",
+    0x09: "\\t",
+    0x0A: "\\n",
+    0x0C: "\\f",
+    0x0D: "\\r",
+}
+
+
+def _canonical_string(text):
+    if _has_surrogate(text):
+        raise HmpError("invalid_unicode", "String contains an unpaired surrogate")
+    parts = ['"']
+    for ch in text:
+        code = ord(ch)
+        if code in _SHORT_ESCAPES:
+            parts.append(_SHORT_ESCAPES[code])
+        elif code < 0x20:
+            parts.append("\\u%04x" % code)  # lowercase hex, as RFC 8785 requires
+        else:
+            parts.append(ch)  # every other character is written literally
+    parts.append('"')
+    return "".join(parts)
+
+
+def _utf16_sort_key(key):
+    # RFC 8785 Section 3.2.3: compare keys as sequences of UTF-16 code units.
+    # Big-endian UTF-16 bytes compare in exactly that order.
+    return key.encode("utf-16-be")
+
+
+def canonicalize(value, _depth=0):
+    """Return the canonical JSON text of a value."""
+    if _depth > MAX_JSON_DEPTH:
+        raise HmpError("json_too_deep", "JSON nesting exceeds limit")
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if is_int(value):
+        if not -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
+            raise HmpError("json_number", "Integer out of supported range")
+        return str(value)
+    if isinstance(value, str):
+        return _canonical_string(value)
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(canonicalize(v, _depth + 1) for v in value) + "]"
+    if isinstance(value, dict):
+        parts = []
+        for key in sorted(value.keys(), key=_utf16_sort_key):
+            if not isinstance(key, str):
+                raise HmpError("json_type", "Object keys must be strings")
+            parts.append(_canonical_string(key) + ":" + canonicalize(value[key], _depth + 1))
+        return "{" + ",".join(parts) + "}"
+    raise HmpError("json_type", "Unsupported value type %s" % type(value).__name__)
+
+
+def canonical_bytes(value):
+    return canonicalize(value).encode("utf-8")
+
+
+# =============================================================================
+# 5. Hashing and byte encodings (PROTOCOL.md Sections 1, 1.1)
+# =============================================================================
+
+def sha256(data):
+    return hashlib.sha256(data).digest()
+
+
+def domain_input(separator, data):
+    """UTF8(separator) || 0x00 || data"""
+    return separator.encode("utf-8") + b"\x00" + data
+
+
+def domain_hash(separator, data):
+    return sha256(domain_input(separator, data))
+
+
+def object_hash(separator, value):
+    """Lowercase hex of SHA-256(UTF8(separator) || 0x00 || JCS(value))."""
+    return domain_hash(separator, canonical_bytes(value)).hex()
+
+
+def from_hex(text, expected_length=None):
+    """Strict lowercase hexadecimal decoding."""
+    if not isinstance(text, str) or RE_HEX.fullmatch(text) is None:
+        raise HmpError("invalid_hex", "Expected lowercase hexadecimal")
+    data = bytes.fromhex(text)
+    if expected_length is not None and len(data) != expected_length:
+        raise HmpError("invalid_length", "Expected %d bytes, got %d" % (expected_length, len(data)))
+    return data
+
+
+_B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def to_base64url(data):
+    """Base64url without padding (RFC 4648 Section 5)."""
+    out = []
+    for i in range(0, len(data), 3):
+        chunk = data[i:i + 3]
+        n = int.from_bytes(chunk + b"\x00" * (3 - len(chunk)), "big")
+        chars = [_B64URL_ALPHABET[(n >> shift) & 63] for shift in (18, 12, 6, 0)]
+        out.append("".join(chars[:len(chunk) + 1]))
+    return "".join(out)
+
+
+def from_base64url(text, expected_length=None):
+    """
+    Strict base64url decoding without padding: rejects '=', characters outside
+    the URL-safe alphabet, impossible lengths and non-zero unused trailing bits
+    (so every byte string has exactly one accepted encoding).
+    """
+    if not isinstance(text, str) or RE_BASE64URL.fullmatch(text) is None or len(text) % 4 == 1:
+        raise HmpError("invalid_base64url", "Invalid base64url string")
+    bits = 0
+    value = 0
+    out = bytearray()
+    for ch in text:
+        value = (value << 6) | _B64URL_ALPHABET.index(ch)
+        bits += 6
+        if bits >= 8:
+            bits -= 8
+            out.append((value >> bits) & 0xFF)
+    if bits > 0 and (value & ((1 << bits) - 1)) != 0:
+        raise HmpError("invalid_base64url", "Non-canonical base64url encoding")
+    data = bytes(out)
+    if expected_length is not None and len(data) != expected_length:
+        raise HmpError("invalid_length", "Expected %d bytes, got %d" % (expected_length, len(data)))
+    return data
+
+
+# =============================================================================
+# 6. Ed25519 signature verification (RFC 8032)
+# =============================================================================
+#
+# Adapted from the Python reference code in RFC 8032 Section 6
+# ("Ed25519 Python Illustration"), by S. Josefsson and I. Liusvaara.
+# That code is an IETF Code Component: Copyright (c) 2017 IETF Trust and the
+# persons identified as the document authors. All rights reserved. It is
+# licensed under the Simplified BSD License as described in Section 4.e of the
+# IETF Trust's Legal Provisions Relating to IETF Documents.
+#
+# Only verification (and public-key derivation, used by the test vector
+# runner) is implemented; this program never signs anything.
+#
+# Verification is STRICT (RFC 8032 Section 5.1.7, no ZIP-215 relaxations):
+#   - the public key and R must be canonical point encodings (y < p, and
+#     x = 0 with the sign bit set is rejected),
+#   - S must be canonical (S < L),
+#   - the equation checked is the cofactored [8][S]B == [8]R + [8][k]A, the
+#     form RFC 8032 Section 5.1.7 specifies and PROTOCOL.md Section 1.3 requires
+#     (it matches the TypeScript reference implementation exactly),
+#   - public keys of small order (the 8 torsion points) are rejected, as
+#     PROTOCOL.md Section 1.3 requires.
+#
+# This code is not constant time. That is acceptable: verification handles
+# only public data. Never use it to sign.
+
+ED_P = 2 ** 255 - 19                                        # field prime
+ED_L = 2 ** 252 + 27742317777372353535851937790883648493    # group order
+
+
+def _inv(x):
+    return pow(x, ED_P - 2, ED_P)
+
+
+ED_D = -121665 * _inv(121666) % ED_P                        # curve constant d
+ED_SQRT_M1 = pow(2, (ED_P - 1) // 4, ED_P)                  # square root of -1
+
+# Points are kept in extended homogeneous coordinates (X, Y, Z, T) with
+# x = X/Z, y = Y/Z, x*y = T/Z.
+ED_IDENTITY = (0, 1, 1, 0)
+
+
+def _point_add(P, Q):
+    A = (P[1] - P[0]) * (Q[1] - Q[0]) % ED_P
+    B = (P[1] + P[0]) * (Q[1] + Q[0]) % ED_P
+    C = 2 * P[3] * Q[3] * ED_D % ED_P
+    D = 2 * P[2] * Q[2] % ED_P
+    E, F, G, H = B - A, D - C, D + C, B + A
+    return (E * F % ED_P, G * H % ED_P, F * G % ED_P, E * H % ED_P)
+
+
+def _point_mul(s, P):
+    Q = ED_IDENTITY
+    while s > 0:
+        if s & 1:
+            Q = _point_add(Q, P)
+        P = _point_add(P, P)
+        s >>= 1
+    return Q
+
+
+def _point_equal(P, Q):
+    # x1/z1 == x2/z2  <=>  x1*z2 == x2*z1 (and likewise for y)
+    if (P[0] * Q[2] - Q[0] * P[2]) % ED_P != 0:
+        return False
+    if (P[1] * Q[2] - Q[1] * P[2]) % ED_P != 0:
+        return False
+    return True
+
+
+def _recover_x(y, sign):
+    """RFC 8032 Section 5.1.3, steps 2-4. Returns None if no valid x exists."""
+    if y >= ED_P:
+        return None                      # non-canonical y
+    x2 = (y * y - 1) * _inv(ED_D * y * y + 1)
+    if x2 == 0:
+        if sign:
+            return None                  # x = 0 with sign bit 1 is non-canonical
+        return 0
+    x = pow(x2, (ED_P + 3) // 8, ED_P)
+    if (x * x - x2) % ED_P != 0:
+        x = x * ED_SQRT_M1 % ED_P
+    if (x * x - x2) % ED_P != 0:
+        return None                      # not a point on the curve
+    if (x & 1) != sign:
+        x = ED_P - x
+    return x
+
+
+_G_Y = 4 * _inv(5) % ED_P
+_G_X = _recover_x(_G_Y, 0)
+ED_BASE = (_G_X, _G_Y, 1, _G_X * _G_Y % ED_P)
+
+
+def _point_compress(P):
+    zinv = _inv(P[2])
+    x = P[0] * zinv % ED_P
+    y = P[1] * zinv % ED_P
+    return int.to_bytes(y | ((x & 1) << 255), 32, "little")
+
+
+def _point_decompress(data):
+    """Strict decoding of a 32-byte point encoding; None if invalid."""
+    if len(data) != 32:
+        return None
+    y = int.from_bytes(data, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    x = _recover_x(y, sign)
+    if x is None:
+        return None
+    return (x, y, 1, x * y % ED_P)
+
+
+def _is_small_order(P):
+    return _point_equal(_point_mul(8, P), ED_IDENTITY)
+
+
+def ed25519_public_key_from_seed(seed):
+    """Derive the 32-byte public key from a 32-byte secret seed (RFC 8032 Section 5.1.5)."""
+    if len(seed) != 32:
+        raise HmpError("invalid_length", "Secret seed must be 32 bytes")
+    h = hashlib.sha512(seed).digest()
+    a = int.from_bytes(h[:32], "little")
+    a &= (1 << 254) - 8
+    a |= 1 << 254
+    return _point_compress(_point_mul(a, ED_BASE))
+
+
+def ed25519_is_valid_public_key(public_key):
+    """Canonical encoding of a curve point that is not of small order."""
+    point = _point_decompress(public_key)
+    return point is not None and not _is_small_order(point)
+
+
+def ed25519_verify(public_key, message, signature):
+    """Strict RFC 8032 Ed25519 verification. Returns True or False, never raises."""
+    if len(public_key) != 32 or len(signature) != 64:
+        return False
+    A = _point_decompress(public_key)
+    if A is None or _is_small_order(A):
+        return False
+    R_bytes = signature[:32]
+    R = _point_decompress(R_bytes)
+    if R is None:
+        return False
+    s = int.from_bytes(signature[32:], "little")
+    if s >= ED_L:
+        return False                      # non-canonical S (signature malleability)
+    k = int.from_bytes(hashlib.sha512(R_bytes + public_key + message).digest(), "little") % ED_L
+    left = _point_mul(8, _point_mul(s, ED_BASE))
+    right = _point_mul(8, _point_add(R, _point_mul(k, A)))
+    return _point_equal(left, right)
+
+
+# --- HMP key helpers (PROTOCOL.md Section 1.3) -------------------------------
+
+_public_key_cache = {}
+
+
+def is_public_key(value):
+    """A base64url (43 characters) canonical Ed25519 point that is not of small order."""
+    if not isinstance(value, str) or RE_PUBLIC_KEY_TEXT.fullmatch(value) is None:
+        return False
+    if value in _public_key_cache:
+        return _public_key_cache[value]
+    try:
+        result = ed25519_is_valid_public_key(from_base64url(value, 32))
+    except HmpError:
+        result = False
+    _public_key_cache[value] = result
+    return result
+
+
+def key_id_of(public_key):
+    """key_id = HEX(SHA256("HMP:KEY_ID:1" || 0x00 || public_key_bytes))"""
+    return domain_hash(SEP["KEY_ID"], from_base64url(public_key, 32)).hex()
+
+
+def verify_domain(public_key, signature, separator, data):
+    """Verify sign(separator, data) made by public_key. Never raises."""
+    try:
+        sig = from_base64url(signature, 64)
+        pub = from_base64url(public_key, 32)
+    except HmpError:
+        return False
+    return ed25519_verify(pub, domain_input(separator, data), sig)
+
+
+
+# ECMAScript), which the reference implementation uses. It differs from
+# Python's str.isspace() mainly in U+FEFF (included here) and some control
+# characters (which are forbidden in text anyway).
+TRIM_WHITESPACE = frozenset(
+    "\u0009\u000a\u000b\u000c\u000d   "
+    "           "
+    "    　﻿"
+)
+
+
+def _forbidden_multiline(code):
+    return (
+        code <= 0x09
+        or 0x0B <= code <= 0x1F
+        or 0x7F <= code <= 0x9F
+        or 0xFDD0 <= code <= 0xFDEF
+        or code in (0xFFFE, 0xFFFF)
+    )
+
+
+def _forbidden_single_line(code):
+    return code <= 0x1F or 0x7F <= code <= 0x9F or code in (0x2028, 0x2029)
+
+
+def is_rfc3339_utc(value):
+    """Exactly YYYY-MM-DDTHH:MM:SSZ and a real calendar time (no leap seconds)."""
+    if not isinstance(value, str):
+        return False
+    m = RE_TIMESTAMP.fullmatch(value)
+    if m is None:
+        return False
+    year, month, day, hour, minute, second = (int(g) for g in m.groups())
+    if not 1 <= month <= 12:
+        return False
+    leap = (year % 4 == 0 and year % 100 != 0) or year % 400 == 0
+    days_in_month = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+    if not 1 <= day <= days_in_month:
+        return False
+    return hour <= 23 and minute <= 59 and second <= 59
+
+
+class _Issues:
+    def __init__(self):
+        self.items = []
+
+    def add(self, path, code, message):
+        self.items.append({"path": path, "code": code, "message": message})
+
+    def exact_keys(self, path, obj, keys):
+        for k in obj:
+            if k not in keys:
+                self.add("%s.%s" % (path, k), "unknown_field", "Unknown field")
+        for k in keys:
+            if k not in obj:
+                self.add("%s.%s" % (path, k), "missing_field", "Missing field")
+
+def _check_text(issues, path, value, minimum, maximum, multiline, max_bytes=None):
+    """Text rules of PROTOCOL.md Section 3.2. Verifiers check text; they never normalize it."""
+    if not isinstance(value, str):
+        issues.add(path, "type", "Expected string")
+        return
+    if not unicodedata.is_normalized("NFC", value):
+        issues.add(path, "not_nfc", "Text must be NFC-normalized")
+    forbidden = _forbidden_multiline if multiline else _forbidden_single_line
+    if any(forbidden(ord(ch)) for ch in value):
+        issues.add(path, "forbidden_character", "Text contains forbidden control characters")
+    if value and (value[0] in TRIM_WHITESPACE or value[-1] in TRIM_WHITESPACE):
+        issues.add(path, "untrimmed", "Text must not start or end with whitespace")
+    n = len(value)  # Python string length is the number of code points
+    if n < minimum:
+        issues.add(path, "too_short", "Minimum %d characters" % minimum)
+    if n > maximum:
+        issues.add(path, "too_long", "Maximum %d characters" % maximum)
+    if max_bytes is not None and len(value.encode("utf-8")) > max_bytes:
+        issues.add(path, "too_large", "Maximum %d UTF-8 bytes" % max_bytes)
+
+def merkle_leaf_hash(id_hex):
+    return sha256(b"\x00" + from_hex(id_hex, 32))
+
+
+def merkle_node_hash(left, right):
+    return sha256(b"\x01" + left + right)
+
+
+def _largest_power_of_two_below(n):
+    k = 1
+    while k * 2 < n:
+        k *= 2
+    return k
+
+
+def _mth(leaves):
+    n = len(leaves)
+    if n == 0:
+        return sha256(b"")
+    if n == 1:
+        return leaves[0]
+    k = _largest_power_of_two_below(n)
+    return merkle_node_hash(_mth(leaves[:k]), _mth(leaves[k:]))
+
+
+def merkle_root(ids):
+    """Merkle Tree Hash over a list of hex identifiers, as lowercase hex."""
+    return _mth([merkle_leaf_hash(i) for i in ids]).hex()
+
+
+def verify_inclusion(id_hex, proof, root_hex):
+    """RFC 9162 Section 2.1.3.2 inclusion proof verification. Never raises."""
+    if not is_sha256_hex(id_hex) or not is_sha256_hex(root_hex) or not is_object(proof):
+        return False
+    index = proof.get("leaf_index")
+    size = proof.get("tree_size")
+    path = proof.get("path")
+    if not is_safe_int(index) or not is_safe_int(size) or index < 0 or index >= size:
+        return False
+    if not isinstance(path, list) or len(path) > MAX_PROOF_LENGTH or not all(is_sha256_hex(p) for p in path):
+        return False
+    fn = index
+    sn = size - 1
+    r = merkle_leaf_hash(id_hex)
+    for p in path:
+        sibling = bytes.fromhex(p)
+        if sn == 0:
+            return False
+        if fn % 2 == 1 or fn == sn:
+            r = merkle_node_hash(sibling, r)
+            if fn % 2 == 0:
+                while fn % 2 == 0 and fn != 0:
+                    fn >>= 1
+                    sn >>= 1
+        else:
+            r = merkle_node_hash(r, sibling)
+        fn >>= 1
+        sn >>= 1
+    return sn == 0 and r == bytes.fromhex(root_hex)
+
+class InputError(Exception):
+    """The input could not be read (exit code 2)."""
+
+
+class BaseVectorRunner:
+    """Runs published vectors and records each check as passed or failed."""
+
+    def __init__(self, directory, out=None):
+        self.dir = directory
+        self.out = out
+        self.results = []  # (name, ok, detail)
+
+    def check(self, name, ok, detail=""):
+        self.results.append((name, bool(ok), detail))
+        if self.out is not None:
+            self.out.write("%s  %s%s\n" % ("PASS" if ok else "FAIL", name, (" -- " + detail) if (detail and not ok) else ""))
+
+    def load(self, relative):
+        return load_json_file(os.path.join(self.dir, relative))
+
+    def guarded(self, name, func):
+        try:
+            func()
+        except Exception as exc:  # any crash is a failed check, reported by name
+            self.check(name, False, "%s: %s" % (type(exc).__name__, exc))
+
+
 
 # =============================================================================
 # 1. Constants (HMP-2.md Sections 1.2, 3, 4)
@@ -100,7 +797,7 @@ EXIT_OK, EXIT_INVALID, EXIT_USAGE = 0, 1, 2
 # =============================================================================
 
 def is_int_in(value, minimum, maximum):
-    return hv.is_safe_int(value) and minimum <= value <= maximum
+    return is_safe_int(value) and minimum <= value <= maximum
 
 
 def strictly_ascending(values):
@@ -110,13 +807,13 @@ def strictly_ascending(values):
 def _line(issues, path, value, maximum, nullable):
     if nullable and value is None:
         return
-    hv._check_text(issues, path, value, 1, maximum, multiline=False)
+    _check_text(issues, path, value, 1, maximum, multiline=False)
 
 
 def leading_zero_bits(id_hex):
     """Leading zero bits of a 32-byte digest, most significant bit of the first byte first."""
     n = 0
-    for b in hv.from_hex(id_hex, 32):
+    for b in from_hex(id_hex, 32):
         if b == 0:
             n += 8
             continue
@@ -127,7 +824,7 @@ def leading_zero_bits(id_hex):
 
 def compute_event_id(event):
     """event_id = HEX(SHA256("HMP:EVENT:2" || 0x00 || JCS(event)))"""
-    return hv.object_hash(SEP_EVENT, event)
+    return object_hash(SEP_EVENT, event)
 
 
 def segment_of(id_hex, bits):
@@ -136,7 +833,7 @@ def segment_of(id_hex, bits):
         raise ValueError("segment bits must be 0..16")
     if bits == 0:
         return 0
-    h = hv.domain_hash(SEP_SEGMENT, hv.from_hex(id_hex, 32))
+    h = domain_hash(SEP_SEGMENT, from_hex(id_hex, 32))
     return int.from_bytes(h[:3], "big") >> (24 - bits)
 
 
@@ -149,7 +846,7 @@ def is_endpoint(value, network):
 
 
 def derive_lineage_tag(secret, network, iterations=LINEAGE_ITERATIONS):
-    salt = hv.domain_input(SEP_LINEAGE, network.encode("utf-8"))
+    salt = domain_input(SEP_LINEAGE, network.encode("utf-8"))
     return hashlib.pbkdf2_hmac("sha256", secret, salt, iterations, 32).hex()
 
 
@@ -163,23 +860,23 @@ def _check_memory(issues, b, created_at):
     lang = b.get("language")
     if not isinstance(lang, str) or len(lang) > 35 or RE_LANGUAGE.fullmatch(lang) is None:
         issues.add("$.body.language", "format", "Expected BCP 47 language tag")
-    if b.get("identity_type") not in hv.IDENTITY_TYPES:
+    if b.get("identity_type") not in IDENTITY_TYPES:
         issues.add("$.body.identity_type", "value", "Invalid identity type")
     if b.get("identity_type") == "anonymous":
         if b.get("display_name") is not None:
             issues.add("$.body.display_name", "value", "Anonymous memories have no display name")
     else:
         _line(issues, "$.body.display_name", b.get("display_name"), 64, False)
-    if b.get("authorship") not in hv.AUTHORSHIP_TYPES:
+    if b.get("authorship") not in AUTHORSHIP_TYPES:
         issues.add("$.body.authorship", "value", "Invalid authorship")
-    if b.get("assisted_by") is not None and not hv.is_public_key(b.get("assisted_by")):
+    if b.get("assisted_by") is not None and not is_public_key(b.get("assisted_by")):
         issues.add("$.body.assisted_by", "format", "Expected Ed25519 public key or null")
     if b.get("authorship") == "transcribed" and b.get("assisted_by") is None:
         issues.add("$.body.assisted_by", "value", "Transcribed memories name who assisted")
 
     origin = b.get("origin")
     if origin is not None:
-        if not hv.is_object(origin):
+        if not is_object(origin):
             issues.add("$.body.origin", "type", "Expected object or null")
         else:
             issues.exact_keys("$.body.origin", origin, ("country", "region"))
@@ -191,11 +888,11 @@ def _check_memory(issues, b, created_at):
                 issues.add("$.body.origin", "value", "Use null instead of an empty origin")
 
     recipient = b.get("recipient")
-    if not hv.is_object(recipient):
+    if not is_object(recipient):
         issues.add("$.body.recipient", "type", "Expected object")
     else:
         issues.exact_keys("$.body.recipient", recipient, ("type", "year"))
-        if recipient.get("type") not in hv.RECIPIENT_TYPES:
+        if recipient.get("type") not in RECIPIENT_TYPES:
             issues.add("$.body.recipient.type", "value", "Invalid recipient type")
         year = recipient.get("year")
         if recipient.get("type") == "future_year":
@@ -209,30 +906,30 @@ def _check_memory(issues, b, created_at):
         elif year is not None:
             issues.add("$.body.recipient.year", "value", "Year must be null for this recipient type")
 
-    if b.get("category") not in hv.CATEGORIES:
+    if b.get("category") not in CATEGORIES:
         issues.add("$.body.category", "value", "Invalid category")
-    hv._check_text(issues, "$.body.content", b.get("content"), 20, 2000, multiline=True, max_bytes=8192)
+    _check_text(issues, "$.body.content", b.get("content"), 20, 2000, multiline=True, max_bytes=8192)
     if b.get("context_note") is not None:
-        hv._check_text(issues, "$.body.context_note", b.get("context_note"), 1, 500, multiline=True)
+        _check_text(issues, "$.body.context_note", b.get("context_note"), 1, 500, multiline=True)
 
     lineage = b.get("lineage")
     if lineage is not None:
-        if not hv.is_object(lineage):
+        if not is_object(lineage):
             issues.add("$.body.lineage", "type", "Expected object or null")
         else:
             issues.exact_keys("$.body.lineage", lineage, ("scheme", "iterations", "tag", "public_label"))
             if lineage.get("scheme") != LINEAGE_SCHEME:
                 issues.add("$.body.lineage.scheme", "value", "Unsupported lineage scheme")
-            if not hv.int_equals(lineage.get("iterations"), LINEAGE_ITERATIONS):
+            if not int_equals(lineage.get("iterations"), LINEAGE_ITERATIONS):
                 issues.add("$.body.lineage.iterations", "value", "Expected 600000")
-            if not hv.is_sha256_hex(lineage.get("tag")):
+            if not is_sha256_hex(lineage.get("tag")):
                 issues.add("$.body.lineage.tag", "format", "Expected 64 lowercase hex characters")
             _line(issues, "$.body.lineage.public_label", lineage.get("public_label"), 64, True)
 
 
 def _check_retraction(issues, b):
     issues.exact_keys("$.body", b, ("target", "reason", "note"))
-    if not hv.is_sha256_hex(b.get("target")):
+    if not is_sha256_hex(b.get("target")):
         issues.add("$.body.target", "format", "Expected event identifier")
     if b.get("reason") not in RETRACTION_REASONS:
         issues.add("$.body.reason", "value", "Invalid reason")
@@ -242,22 +939,22 @@ def _check_retraction(issues, b):
 def _check_key_rotation(issues, b, author):
     issues.exact_keys("$.body", b, ("new_key", "reason", "compromised_since", "new_key_sig"))
     new_key = b.get("new_key")
-    if not hv.is_public_key(new_key):
+    if not is_public_key(new_key):
         issues.add("$.body.new_key", "format", "Invalid Ed25519 public key")
     elif new_key == author:
         issues.add("$.body.new_key", "value", "The new key must differ from the author key")
     if b.get("reason") not in ROTATION_REASONS:
         issues.add("$.body.reason", "value", "Invalid reason")
     if b.get("reason") == "compromise":
-        if not hv.is_rfc3339_utc(b.get("compromised_since")):
+        if not is_rfc3339_utc(b.get("compromised_since")):
             issues.add("$.body.compromised_since", "format", "Required for a compromise")
     elif b.get("compromised_since") is not None:
         issues.add("$.body.compromised_since", "value", "Must be null unless the reason is compromise")
     sig = b.get("new_key_sig")
     if not isinstance(sig, str) or RE_SIGNATURE.fullmatch(sig) is None:
         issues.add("$.body.new_key_sig", "format", "Expected base64url signature")
-    elif hv.is_public_key(new_key) and hv.is_public_key(author):
-        if not hv.verify_domain(new_key, sig, SEP_KEY_LINK, hv.from_hex(hv.key_id_of(author), 32)):
+    elif is_public_key(new_key) and is_public_key(author):
+        if not verify_domain(new_key, sig, SEP_KEY_LINK, from_hex(key_id_of(author), 32)):
             issues.add("$.body.new_key_sig", "signature", "The new key did not accept the link")
 
 
@@ -274,7 +971,7 @@ def _check_manifest(issues, b):
     issues.exact_keys("$.body", b, ("label", "scope", "count", "merkle_root", "as_of"))
     _line(issues, "$.body.label", b.get("label"), 100, True)
     scope = b.get("scope")
-    if not hv.is_object(scope):
+    if not is_object(scope):
         issues.add("$.body.scope", "type", "Expected object")
     else:
         issues.exact_keys("$.body.scope", scope, ("kinds", "segment_bits", "segment"))
@@ -284,20 +981,20 @@ def _check_manifest(issues, b):
             issues.add("$.body.scope.segment_bits", "value", "Expected 0..16")
         elif not is_int_in(scope.get("segment"), 0, 2 ** bits - 1):
             issues.add("$.body.scope.segment", "value", "Segment out of range")
-    if not is_int_in(b.get("count"), 0, hv.MAX_SAFE_INTEGER):
+    if not is_int_in(b.get("count"), 0, MAX_SAFE_INTEGER):
         issues.add("$.body.count", "value", "Expected a non-negative integer")
     root = b.get("merkle_root")
-    if not hv.is_sha256_hex(root):
+    if not is_sha256_hex(root):
         issues.add("$.body.merkle_root", "format", "Expected 64 lowercase hex characters")
-    elif hv.int_equals(b.get("count"), 0) and root != EMPTY_SET_ROOT:
+    elif int_equals(b.get("count"), 0) and root != EMPTY_SET_ROOT:
         issues.add("$.body.merkle_root", "value", "An empty set has the empty-tree root")
-    if not hv.is_rfc3339_utc(b.get("as_of")):
+    if not is_rfc3339_utc(b.get("as_of")):
         issues.add("$.body.as_of", "format", "Expected RFC 3339 UTC timestamp")
 
 
 def _check_attestation(issues, b):
     issues.exact_keys("$.body", b, ("subject", "claim"))
-    if not hv.is_sha256_hex(b.get("subject")):
+    if not is_sha256_hex(b.get("subject")):
         issues.add("$.body.subject", "format", "Expected identifier")
     if b.get("claim") not in ATTESTATION_CLAIMS:
         issues.add("$.body.claim", "value", "Invalid claim")
@@ -306,7 +1003,7 @@ def _check_attestation(issues, b):
 def _check_filter_list(issues, b):
     issues.exact_keys("$.body", b, ("label", "policy", "entries", "replaces"))
     _line(issues, "$.body.label", b.get("label"), 100, False)
-    hv._check_text(issues, "$.body.policy", b.get("policy"), 1, 2000, multiline=True)
+    _check_text(issues, "$.body.policy", b.get("policy"), 1, 2000, multiline=True)
     entries = b.get("entries")
     if not isinstance(entries, list) or len(entries) > MAX_FILTER_ENTRIES:
         issues.add("$.body.entries", "type", "Expected an array of at most 2000 entries")
@@ -314,11 +1011,11 @@ def _check_filter_list(issues, b):
         ids = []
         for i, e in enumerate(entries):
             p = "$.body.entries[%d]" % i
-            if not hv.is_object(e):
+            if not is_object(e):
                 issues.add(p, "type", "Expected object")
                 continue
             issues.exact_keys(p, e, ("id", "reason"))
-            if not hv.is_sha256_hex(e.get("id")):
+            if not is_sha256_hex(e.get("id")):
                 issues.add(p + ".id", "format", "Expected identifier")
             else:
                 ids.append(e.get("id"))
@@ -326,7 +1023,7 @@ def _check_filter_list(issues, b):
                 issues.add(p + ".reason", "value", "Invalid reason")
         if len(ids) == len(entries) and not strictly_ascending(ids):
             issues.add("$.body.entries", "order", "Entries must have distinct identifiers sorted ascending")
-    if b.get("replaces") is not None and not hv.is_sha256_hex(b.get("replaces")):
+    if b.get("replaces") is not None and not is_sha256_hex(b.get("replaces")):
         issues.add("$.body.replaces", "format", "Expected identifier or null")
 
 
@@ -349,7 +1046,7 @@ def _check_peer_hint(issues, b, network):
             issues.add("$.body.endpoints", "duplicate", "Endpoints must be distinct")
     segs = b.get("segments")
     if segs is not None:
-        if not hv.is_object(segs):
+        if not is_object(segs):
             issues.add("$.body.segments", "type", "Expected object or null")
         else:
             issues.exact_keys("$.body.segments", segs, ("segment_bits", "segments"))
@@ -372,34 +1069,34 @@ def _check_peer_hint(issues, b, network):
 # =============================================================================
 
 def validate_event_shape(value):
-    issues = hv._Issues()
-    if not hv.is_object(value):
+    issues = _Issues()
+    if not is_object(value):
         issues.add("$", "type", "Expected object")
         return issues.items
     issues.exact_keys("$", value, EVENT_FIELDS)
     if value.get("protocol") != PROTOCOL:
         issues.add("$.protocol", "value", "Expected HMP")
-    if not hv.int_equals(value.get("version"), VERSION):
+    if not int_equals(value.get("version"), VERSION):
         issues.add("$.version", "value", "Expected version 2")
     network = value.get("network")
-    if not isinstance(network, str) or hv.RE_NETWORK_ID.fullmatch(network) is None:
+    if not isinstance(network, str) or RE_NETWORK_ID.fullmatch(network) is None:
         issues.add("$.network", "format", "Invalid network name")
     kind = value.get("kind")
     if not isinstance(kind, str) or kind not in KINDS:
         issues.add("$.kind", "value", "Unknown kind")
-    if not hv.is_public_key(value.get("author")):
+    if not is_public_key(value.get("author")):
         issues.add("$.author", "format", "Invalid Ed25519 public key")
-    if not hv.is_rfc3339_utc(value.get("created_at")):
+    if not is_rfc3339_utc(value.get("created_at")):
         issues.add("$.created_at", "format", "Expected RFC 3339 UTC timestamp")
     nonce = value.get("nonce")
     if not isinstance(nonce, str) or RE_NONCE.fullmatch(nonce) is None:
         issues.add("$.nonce", "format", "Nonce must be 32 lowercase hex characters")
     if not is_int_in(value.get("difficulty"), 0, MAX_DIFFICULTY):
         issues.add("$.difficulty", "value", "Expected an integer 0..64")
-    if value.get("prev") is not None and not hv.is_sha256_hex(value.get("prev")):
+    if value.get("prev") is not None and not is_sha256_hex(value.get("prev")):
         issues.add("$.prev", "format", "Expected event identifier or null")
     body = value.get("body")
-    if not hv.is_object(body):
+    if not is_object(body):
         issues.add("$.body", "type", "Expected object")
     elif kind == "memory":
         _check_memory(issues, body, value.get("created_at"))
@@ -420,8 +1117,8 @@ def validate_event_shape(value):
 
 def verify_signed_event(signed, expected_network=None):
     """Returns (id or None, list of issues). The event is valid when the list is empty. Never raises."""
-    issues = hv._Issues()
-    if not hv.is_object(signed):
+    issues = _Issues()
+    if not is_object(signed):
         issues.add("$", "type", "Expected { event, sig }")
         return None, issues.items
     issues.exact_keys("$envelope", signed, ("event", "sig"))
@@ -435,18 +1132,18 @@ def verify_signed_event(signed, expected_network=None):
     event = signed["event"]
     try:
         limit = MAX_FILTER_LIST_EVENT_BYTES if event["kind"] == "filter_list" else MAX_EVENT_BYTES
-        if len(hv.canonical_bytes(event)) > limit:
+        if len(canonical_bytes(event)) > limit:
             issues.add("$", "size", "Event too large")
             return None, issues.items
         event_id = compute_event_id(event)
-    except hv.HmpError:
+    except HmpError:
         issues.add("$", "encoding", "Event cannot be canonicalized")
         return None, issues.items
     if expected_network is not None and event["network"] != expected_network:
         issues.add("$.network", "network_mismatch", "Event belongs to another network")
     if leading_zero_bits(event_id) < event["difficulty"]:
         issues.add("$.difficulty", "difficulty", "Identifier does not meet the stated difficulty")
-    if not hv.verify_domain(event["author"], sig, SEP_EVENT_SIG, hv.from_hex(event_id, 32)):
+    if not verify_domain(event["author"], sig, SEP_EVENT_SIG, from_hex(event_id, 32)):
         issues.add("$envelope.sig", "signature", "Signature does not verify")
     return event_id, issues.items
 
@@ -456,7 +1153,7 @@ def verify_signed_event(signed, expected_network=None):
 # =============================================================================
 
 def is_sorted_id_set(ids):
-    return isinstance(ids, list) and all(hv.is_sha256_hex(i) for i in ids) and strictly_ascending(ids)
+    return isinstance(ids, list) and all(is_sha256_hex(i) for i in ids) and strictly_ascending(ids)
 
 
 def parse_id_list(data):
@@ -470,7 +1167,7 @@ def parse_id_list(data):
     if not text.endswith("\n"):
         return None
     lines = text[:-1].split("\n")
-    return lines if all(hv.is_sha256_hex(x) for x in lines) else None
+    return lines if all(is_sha256_hex(x) for x in lines) else None
 
 
 def check_manifest_list(body, ids):
@@ -479,7 +1176,7 @@ def check_manifest_list(body, ids):
     out = []
     if len(ids) != body["count"]:
         out.append("manifest_count_mismatch")
-    if hv.merkle_root(ids) != body["merkle_root"]:
+    if merkle_root(ids) != body["merkle_root"]:
         out.append("manifest_root_mismatch")
     return out
 
@@ -489,37 +1186,37 @@ def in_scope(event, event_id, scope):
 
 
 def is_timestamp_commitment(value):
-    return (hv.is_object(value)
+    return (is_object(value)
             and set(value) == {"protocol", "version", "type", "network", "count", "merkle_root"}
-            and value["protocol"] == PROTOCOL and hv.int_equals(value["version"], VERSION)
+            and value["protocol"] == PROTOCOL and int_equals(value["version"], VERSION)
             and value["type"] == "timestamp_commitment"
-            and isinstance(value["network"], str) and hv.RE_NETWORK_ID.fullmatch(value["network"]) is not None
-            and is_int_in(value["count"], 1, hv.MAX_SAFE_INTEGER)
-            and hv.is_sha256_hex(value["merkle_root"]))
+            and isinstance(value["network"], str) and RE_NETWORK_ID.fullmatch(value["network"]) is not None
+            and is_int_in(value["count"], 1, MAX_SAFE_INTEGER)
+            and is_sha256_hex(value["merkle_root"]))
 
 
 def timestamp_digest(commitment):
     """SHA256("HMP:TIMESTAMP:2" || 0x00 || JCS(commitment)), the digest attested by OpenTimestamps."""
-    return hv.domain_hash(SEP_TIMESTAMP, hv.canonical_bytes(commitment)).hex()
+    return domain_hash(SEP_TIMESTAMP, canonical_bytes(commitment)).hex()
 
 
 def verify_timestamp_proof_structure(value):
     """HMP part of a timestamp proof. Returns the digest to check with OpenTimestamps, or None."""
-    if not hv.is_object(value) or set(value) != {"protocol", "version", "type", "id", "commitment", "inclusion_proof", "ots"}:
+    if not is_object(value) or set(value) != {"protocol", "version", "type", "id", "commitment", "inclusion_proof", "ots"}:
         return None
-    if value["protocol"] != PROTOCOL or not hv.int_equals(value["version"], VERSION) or value["type"] != "timestamp_proof":
+    if value["protocol"] != PROTOCOL or not int_equals(value["version"], VERSION) or value["type"] != "timestamp_proof":
         return None
-    if not hv.is_sha256_hex(value["id"]) or not is_timestamp_commitment(value["commitment"]):
+    if not is_sha256_hex(value["id"]) or not is_timestamp_commitment(value["commitment"]):
         return None
     ots = value["ots"]
     if not isinstance(ots, str) or not ots or len(ots) % 4 != 0 or RE_BASE64.fullmatch(ots) is None:
         return None
     p = value["inclusion_proof"]
-    if not hv.is_object(p) or set(p) != {"leaf_index", "tree_size", "path"}:
+    if not is_object(p) or set(p) != {"leaf_index", "tree_size", "path"}:
         return None
-    if not hv.int_equals(p["tree_size"], value["commitment"]["count"]):
+    if not int_equals(p["tree_size"], value["commitment"]["count"]):
         return None
-    if not hv.verify_inclusion(value["id"], p, value["commitment"]["merkle_root"]):
+    if not verify_inclusion(value["id"], p, value["commitment"]["merkle_root"]):
         return None
     return timestamp_digest(value["commitment"])
 
@@ -599,23 +1296,23 @@ EVENT_ERROR_CODES = ("size", "difficulty", "signature", "network_mismatch", "enc
 
 def _parse_canonical(data):
     try:
-        value = hv.parse_strict_json_bytes(data)
-        return value, hv.canonical_bytes(value) == data
-    except hv.HmpError:
+        value = parse_strict_json_bytes(data)
+        return value, canonical_bytes(value) == data
+    except HmpError:
         return None
 
 
 def is_archive_info(value):
-    return (hv.is_object(value) and set(value) == {"protocol", "version", "type", "network"}
-            and value["protocol"] == PROTOCOL and hv.int_equals(value["version"], VERSION)
+    return (is_object(value) and set(value) == {"protocol", "version", "type", "network"}
+            and value["protocol"] == PROTOCOL and int_equals(value["version"], VERSION)
             and value["type"] == "archive" and isinstance(value["network"], str)
-            and hv.RE_NETWORK_ID.fullmatch(value["network"]) is not None)
+            and RE_NETWORK_ID.fullmatch(value["network"]) is not None)
 
 
 def is_tombstone(value):
-    return (hv.is_object(value) and set(value) == {"id", "reason", "by"} and hv.is_sha256_hex(value["id"])
+    return (is_object(value) and set(value) == {"id", "reason", "by"} and is_sha256_hex(value["id"])
             and isinstance(value["reason"], str) and value["reason"] in TOMBSTONE_REASONS
-            and (value["by"] is None or hv.is_sha256_hex(value["by"])))
+            and (value["by"] is None or is_sha256_hex(value["by"])))
 
 
 def verify_archive(files):
@@ -734,7 +1431,7 @@ def verify_archive(files):
         if "ids" in kinds:
             ids_path = "timestamps/%s.ids" % root
             ids = parse_id_list(files[ids_path])
-            if ids is None or not is_sorted_id_set(ids) or len(ids) != c["count"] or hv.merkle_root(ids) != c["merkle_root"]:
+            if ids is None or not is_sorted_id_set(ids) or len(ids) != c["count"] or merkle_root(ids) != c["merkle_root"]:
                 err(ids_path, "timestamp_inclusion")
         if "ots" not in kinds:
             without_ots.append(root)
@@ -768,13 +1465,13 @@ def read_tree(directory):
 # 8. Vector runner and command line
 # =============================================================================
 
-class VectorRunner(hv.VectorRunner):
+class VectorRunner(BaseVectorRunner):
     def run_events(self):
         v = self.load("events.json")
         for c in v["valid"]:
             event_id, issues = verify_signed_event(c["signed"])
             self.check("event valid: " + c["name"], not issues and event_id == c["id"], json.dumps(issues)[:300])
-            self.check("event canonical: " + c["name"], hv.canonical_bytes(c["signed"]["event"]).decode("utf-8") == c["canonical"])
+            self.check("event canonical: " + c["name"], canonical_bytes(c["signed"]["event"]).decode("utf-8") == c["canonical"])
         for c in v["invalid"]:
             _id, issues = verify_signed_event(c["signed"])
             self.check("event invalid: " + c["name"], bool(issues))
@@ -790,15 +1487,15 @@ class VectorRunner(hv.VectorRunner):
     def run_sets(self):
         v = self.load("sets.json")
         for n, c in enumerate(v["cases"]):
-            self.check("set root #%d" % n, hv.merkle_root(c["ids"]) == c["root"] and is_sorted_id_set(c["ids"]))
-            self.check("set proofs #%d" % n, all(hv.verify_inclusion(c["ids"][i], p, c["root"]) for i, p in enumerate(c["proofs"])))
+            self.check("set root #%d" % n, merkle_root(c["ids"]) == c["root"] and is_sorted_id_set(c["ids"]))
+            self.check("set proofs #%d" % n, all(verify_inclusion(c["ids"][i], p, c["root"]) for i, p in enumerate(c["proofs"])))
         for c in v["invalid_lists"]:
             self.check("set invalid: " + c["reason"], not is_sorted_id_set(c["ids"]))
 
     def run_timestamps(self):
         v = self.load("timestamps.json")
         self.check("timestamp digest", timestamp_digest(v["commitment"]) == v["digest"])
-        self.check("timestamp commitment root", hv.merkle_root(v["ids"]) == v["commitment"]["merkle_root"])
+        self.check("timestamp commitment root", merkle_root(v["ids"]) == v["commitment"]["merkle_root"])
         for n, p in enumerate(v["valid_proofs"]):
             self.check("timestamp proof #%d" % n, verify_timestamp_proof_structure(p) == v["digest"])
         for c in v["invalid_proofs"]:
@@ -862,7 +1559,7 @@ class VectorRunner(hv.VectorRunner):
 
 def cmd_vectors(args):
     if not os.path.isdir(args.directory):
-        raise hv.InputError("not a directory: %s" % args.directory)
+        raise InputError("not a directory: %s" % args.directory)
     passed, failed = VectorRunner(args.directory, sys.stdout).run_all()
     sys.stdout.write("\n%d passed, %d failed\n" % (passed, failed))
     return EXIT_OK if failed == 0 else EXIT_INVALID
@@ -871,9 +1568,9 @@ def cmd_vectors(args):
 def cmd_event(args):
     try:
         with open(args.file, "rb") as handle:
-            value = hv.parse_strict_json_bytes(handle.read())
+            value = parse_strict_json_bytes(handle.read())
     except OSError as exc:
-        raise hv.InputError(str(exc))
+        raise InputError(str(exc))
     event_id, issues = verify_signed_event(value, args.network)
     json.dump({"valid": not issues, "id": event_id, "issues": issues}, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
@@ -882,11 +1579,48 @@ def cmd_event(args):
 
 def cmd_archive(args):
     if not os.path.isdir(args.directory):
-        raise hv.InputError("not a directory: %s" % args.directory)
+        raise InputError("not a directory: %s" % args.directory)
     report = verify_archive(read_tree(args.directory))
     json.dump(report, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
     return EXIT_OK if report["ok"] else EXIT_INVALID
+
+
+RECIPIENT_TEXT = {"next_generation": "the next generation", "all_future_generations": "all future generations"}
+
+
+def cmd_read(args):
+    """Prints the verified memories of an archive as plain text, oldest claimed date first. Needs nothing else."""
+    if not os.path.isdir(args.directory):
+        raise InputError("not a directory: %s" % args.directory)
+    files = read_tree(args.directory)
+    memories = []
+    skipped = 0
+    for path, data in files.items():
+        if not RE_EVENT_PATH.fullmatch(path):
+            continue
+        try:
+            value = parse_strict_json_bytes(data)
+        except HmpError:
+            skipped += 1
+            continue
+        event_id, issues = verify_signed_event(value)
+        if issues or value["event"]["kind"] != "memory":
+            skipped += issues and 1 or 0
+            continue
+        memories.append((value["event"]["created_at"], event_id, value["event"]))
+    for created_at, event_id, event in sorted(memories):
+        b = event["body"]
+        to = RECIPIENT_TEXT.get(b["recipient"]["type"], "humanity in %s" % b["recipient"]["year"])
+        who = b["display_name"] or "Anonymous"
+        sys.stdout.write("=" * 72 + "\n")
+        sys.stdout.write("To %s. From %s. Written %s (stated by the author). Language: %s.\n" % (to, who, created_at, b["language"]))
+        sys.stdout.write("Identifier: %s\n\n" % event_id)
+        sys.stdout.write(b["content"] + "\n")
+        if b["context_note"]:
+            sys.stdout.write("\n[Context] %s\n" % b["context_note"])
+    sys.stdout.write("=" * 72 + "\n%d memories verified and shown; %d files did not verify and were skipped.\n" % (len(memories), skipped))
+    return EXIT_OK
 
 
 def build_parser():
@@ -907,6 +1641,9 @@ def build_parser():
     p = sub.add_parser("archive", help="verify an HMP 2 archive directory and print a JSON report")
     p.add_argument("directory", help="archive directory (hmp-archive.json, events/, ...)")
     p.set_defaults(func=cmd_archive)
+    p = sub.add_parser("read", help="print the verified memories of an archive as plain text")
+    p.add_argument("directory", help="archive directory")
+    p.set_defaults(func=cmd_read)
     return parser
 
 
@@ -922,10 +1659,10 @@ def main(argv=None):
         return exc.code if isinstance(exc.code, int) else EXIT_USAGE
     try:
         return args.func(args)
-    except hv.InputError as exc:
+    except InputError as exc:
         sys.stderr.write("error: %s\n" % exc)
         return EXIT_USAGE
-    except hv.HmpError as exc:
+    except HmpError as exc:
         sys.stderr.write("error: %s\n" % exc.message)
         return EXIT_USAGE
 

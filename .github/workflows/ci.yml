@@ -26,18 +26,16 @@ jobs:
         run: pnpm -r --if-present typecheck
       - name: Protocol vectors are deterministic
         run: pnpm vectors && git diff --exit-code tests/protocol-vectors && test -z "$(git status --porcelain tests/protocol-vectors)"
-      - name: Tests (TypeScript, including the local Genesis Test)
+      - name: Tests (TypeScript, including the end-to-end node test)
         run: pnpm test
       - name: Independent Python verifier
         run: |
-          python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors
           python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
           python3 -I -m unittest discover -s verifiers/python
-      - name: Web app and offline reader
+      - name: Web app
         run: |
           pnpm --filter @humanity/web build
           pnpm --filter @humanity/web run budget
-          pnpm --filter @humanity/reader run check
       - name: CLI bundle
         run: pnpm --filter @humanity/cli build
 
@@ -49,4 +47,6 @@ jobs:
       - name: Build the reference node image
         run: docker build -f infrastructure/docker/Dockerfile -t humanity-node .
       - name: Smoke test
-        run: docker run --rm humanity-node help
+        run: |
+          docker run --rm humanity-node help
+          mkdir -m 777 node && docker run --rm -v "$PWD/node:/node" humanity-node node init --dir /node --network humanity-ci --mode guardian

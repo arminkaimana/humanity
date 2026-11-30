@@ -1,7 +1,7 @@
 {
   "name": "@humanity/cli",
   "version": "0.1.0",
-  "description": "Humanity command-line tool: keys, genesis, publisher/Witness/Guardian nodes, verification, export, import, governance, Genesis Test.",
+  "description": "Humanity command-line tool for HMP 2: write and publish memories, run Relay and Guardian nodes, export and verify archives.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -16,11 +16,8 @@
     "@hono/node-server": "2.1.11",
     "@humanity/core": "workspace:*",
     "@humanity/database": "workspace:*",
-    "@humanity/moderation": "workspace:*",
     "@humanity/protocol": "workspace:*",
-    "@humanity/sdk": "workspace:*",
     "@humanity/server": "workspace:*",
-    "@humanity/storage": "workspace:*",
     "better-sqlite3": "11.10.0",
     "hono": "4.13.23"
   }

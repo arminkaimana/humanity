@@ -19,13 +19,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import hmp2_verify as h2  # noqa: E402
-import humanity_verify as hv  # noqa: E402
 
 VECTORS = os.path.normpath(os.path.join(HERE, "..", "..", "tests", "protocol-vectors", "v2"))
 
 
 def load(name):
-    return hv.load_json_file(os.path.join(VECTORS, name))
+    return h2.load_json_file(os.path.join(VECTORS, name))
 
 
 class VectorTests(unittest.TestCase):
