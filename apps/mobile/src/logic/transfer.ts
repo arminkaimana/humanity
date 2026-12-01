@@ -3,8 +3,8 @@
  * server. The app writes one encrypted file that the person sends with the system share sheet (AirDrop, Nearby Share,
  * a cable, a USB stick); the other device opens it with a one-time transfer code shown on the first device.
  *
- * Contents: notes, private letters, memories still held or already published from this device, settings, and, only
- * if the person chooses, the author key kept in secure storage. Guardian copies are public and are not included: the
+ * Contents: notes, private letters, sealed and received letters with the letter key, memories still held or already
+ * published from this device, settings, and, only if the person chooses, the author key kept in secure storage. Guardian copies are public and are not included: the
  * new device fetches them again.
  *
  * Encryption uses published, reviewed constructions from maintained libraries and nothing new: scrypt (RFC 7914,
@@ -38,6 +38,11 @@ export interface PersonalData {
   held: HeldRow[];
   settings: Record<string, string>;
   device_key: string | null;
+  /** Letters sealed into the network from this device, and letters received (HIP-0002). Absent in older files. */
+  sealed_letters?: Record<string, unknown>[];
+  received_letters?: Record<string, unknown>[];
+  /** The letter key, so letters sealed with it can be read again on the new device. */
+  letter_key?: string | null;
 }
 
 interface HeldRow {
@@ -140,7 +145,7 @@ export function openTransfer(text: string, code: string): PersonalData {
 }
 
 /** Everything personal in the database, plus the device key if the person chose to include it. */
-export async function collectPersonal(db: SqlDatabase, deviceKey: string | null, now: Date): Promise<PersonalData> {
+export async function collectPersonal(db: SqlDatabase, deviceKey: string | null, now: Date, letterKey: string | null = null): Promise<PersonalData> {
   return {
     format: PAYLOAD_FORMAT,
     created_at: now.toISOString(),
@@ -149,8 +154,14 @@ export async function collectPersonal(db: SqlDatabase, deviceKey: string | null,
     held: await db.all<HeldRow>("SELECT id, network, signed_json, created_at, hold_until, state, relay, result_json FROM held_memories ORDER BY created_at, id"),
     settings: Object.fromEntries((await db.all<{ key: string; value: string }>("SELECT key, value FROM settings ORDER BY key")).map((s) => [s.key, s.value])),
     device_key: deviceKey,
+    sealed_letters: await db.all<Record<string, unknown>>(`SELECT ${SEALED_COLUMNS.join(", ")} FROM sealed_letters ORDER BY created_at, id`),
+    received_letters: await db.all<Record<string, unknown>>(`SELECT ${RECEIVED_COLUMNS.join(", ")} FROM received_letters ORDER BY added_at, id`),
+    letter_key: letterKey,
   };
 }
+
+const SEALED_COLUMNS = ["id", "network", "signed_json", "recipient", "body", "open_at", "codes_json", "time_key", "author_secret", "created_at", "hold_until", "state", "relay", "result_json", "opened_at"] as const;
+const RECEIVED_COLUMNS = ["id", "network", "signed_json", "code", "open_at", "content_json", "added_at"] as const;
 
 export interface ApplySummary {
   notes: number;
@@ -173,6 +184,12 @@ export async function applyPersonal(db: SqlDatabase, data: PersonalData): Promis
   for (const l of data.letters ?? []) {
     const r = await db.run("INSERT OR IGNORE INTO letters (id, recipient, body, created_at, open_at, opened_at) VALUES (?, ?, ?, ?, ?, ?)", [l.id, l.recipient, l.body, l.created_at, l.open_at, l.opened_at]);
     summary.letters += r.changes;
+  }
+  for (const [table, columns, rows] of [["sealed_letters", SEALED_COLUMNS, data.sealed_letters], ["received_letters", RECEIVED_COLUMNS, data.received_letters]] as const) {
+    for (const row of rows ?? []) {
+      const r = await db.run(`INSERT OR IGNORE INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, columns.map((c) => (row[c] ?? null) as string | null));
+      summary.letters += r.changes;
+    }
   }
   for (const h of data.held ?? []) {
     const r = await db.run("INSERT OR IGNORE INTO held_memories (id, network, signed_json, created_at, hold_until, state, relay, result_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [h.id, h.network, h.signed_json, h.created_at, h.hold_until, h.state, h.relay, h.result_json]);

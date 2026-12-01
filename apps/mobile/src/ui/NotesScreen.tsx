@@ -9,20 +9,20 @@ import { formatDate } from "./format";
 import { useNav, type NoteSeed } from "./nav";
 import { RADIUS, S, TYPE } from "./theme";
 
-function PrivateMark() {
+function PrivateMark({ letters = false }: { letters?: boolean }) {
   const { t } = useApp();
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Icon name="lock-closed" size={14} color={theme.text2} />
-      <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6 }]}>{t("notes.privateShort")}</Text>
+      <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6 }]}>{letters ? t("letters.sealedMark") : t("notes.privateShort")}</Text>
     </View>
   );
 }
 
 export function NotesScreen() {
   const { notes, t, locale, dataVersion } = useApp();
-  const { noteSeed, setNoteSeed } = useNav();
+  const { noteSeed, setNoteSeed, letterRef } = useNav();
   const [mode, setMode] = useState<"notes" | "letters">("notes");
   const [composingLetter, setComposingLetter] = useState(false);
   const theme = useTheme();
@@ -36,6 +36,10 @@ export function NotesScreen() {
     notes.list().then((all) => setTotal(all.length), () => setTotal(0));
   }, [notes, query]);
   useEffect(reload, [reload, dataVersion]);
+
+  useEffect(() => {
+    if (letterRef !== null) setMode("letters");
+  }, [letterRef]);
 
   // Text handed over from Write ("Keep it private instead") or shared into the app opens as a new private note.
   useEffect(() => {
@@ -55,7 +59,7 @@ export function NotesScreen() {
 
   return (
     <>
-      <Screen title={t("notes.title")} subtitle={<PrivateMark />} right={<HeaderAction label={t("notes.newShort")} icon="add" onPress={() => (mode === "notes" ? setEditing({ note: null }) : setComposingLetter(true))} />}>
+      <Screen title={t("notes.title")} subtitle={<PrivateMark letters={mode === "letters"} />} right={<HeaderAction label={t("notes.newShort")} icon="add" onPress={() => (mode === "notes" ? setEditing({ note: null }) : setComposingLetter(true))} />}>
         <Segmented
           options={[
             { value: "notes", label: t("notes.segNotes") },

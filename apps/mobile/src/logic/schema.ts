@@ -56,6 +56,41 @@ CREATE TABLE letters (
 CREATE INDEX letters_open ON letters (open_at);
 `,
   },
+  {
+    id: "app_0003_sealed_letters",
+    sql: `
+-- Letters sealed into the network (HIP-0002). The writer's private record: the text, the letter codes, the time key
+-- that opens the letter early, and the letter's own author key that can retract it. Only the signed event is sent.
+CREATE TABLE sealed_letters (
+  id TEXT PRIMARY KEY,
+  network TEXT NOT NULL,
+  signed_json TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  body TEXT NOT NULL,
+  open_at TEXT NOT NULL,
+  codes_json TEXT NOT NULL,
+  time_key TEXT NOT NULL,
+  author_secret TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  hold_until TEXT NOT NULL,
+  state TEXT NOT NULL,
+  relay TEXT,
+  result_json TEXT,
+  opened_at TEXT
+);
+
+-- Letters addressed to this person, found by link or code. content_json stays NULL until the letter opens.
+CREATE TABLE received_letters (
+  id TEXT PRIMARY KEY,
+  network TEXT NOT NULL,
+  signed_json TEXT NOT NULL,
+  code TEXT NOT NULL,
+  open_at TEXT NOT NULL,
+  content_json TEXT,
+  added_at TEXT NOT NULL
+);
+`,
+  },
 ];
 
 const hmp2 = initialMigrations.find((m) => m.id === "0007_hmp2");

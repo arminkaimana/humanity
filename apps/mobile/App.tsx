@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { AppState, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -29,7 +29,21 @@ function Shell() {
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>("notes");
   const [noteSeed, setNoteSeed] = useState<NoteSeed | null>(null);
-  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed }), [tab, noteSeed]);
+  const [letterRef, setLetterRef] = useState<string | null>(null);
+  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef }), [tab, noteSeed, letterRef]);
+
+  // A letter link (humanity://letter/{id}#{code}, HIP-0002) opens the letter in Notes › Letters. Nothing is fetched
+  // until the person confirms there.
+  useEffect(() => {
+    const take = (url: string | null | undefined) => {
+      if (!url || !/^humanity:\/\/letter\//i.test(url)) return;
+      setLetterRef(url);
+      setTab("notes");
+    };
+    Linking.getInitialURL().then(take, () => {});
+    const sub = Linking.addEventListener("url", (e) => take(e.url));
+    return () => sub.remove();
+  }, []);
 
   // Text or a link shared from another app's share menu opens as a new private note (SPECIFICATION Section 9). Only
   // the raw payload is read: expo-sharing's useIncomingShare would also "resolve" a shared link by fetching the page,

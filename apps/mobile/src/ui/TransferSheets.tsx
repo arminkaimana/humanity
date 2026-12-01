@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { TransferError, applyPersonal, collectPersonal, newTransferCode, normalizeTransferCode, openTransfer, sealTransfer, type ApplySummary } from "../logic/transfer";
-import { deviceKeySecret, loadDeviceKey, pickTextFile, shareTextFile, storeDeviceKey } from "../platform/device";
+import { adoptLetterKey, deviceKeySecret, letterKeySecret, loadDeviceKey, pickTextFile, shareTextFile, storeDeviceKey } from "../platform/device";
 import { Button, Field, Group, Loading, Notice, P, Sheet, SwitchRow, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { MONO, RADIUS, S, TYPE } from "./theme";
@@ -28,7 +28,7 @@ export function SendSheet({ onClose }: { onClose: () => void }) {
     try {
       await afterPaint();
       const code = newTransferCode();
-      const data = await collectPersonal(personalDb, includeKey ? await deviceKeySecret() : null, new Date());
+      const data = await collectPersonal(personalDb, includeKey ? await deviceKeySecret() : null, new Date(), await letterKeySecret());
       setResult({ code, file: sealTransfer(data, code) });
       AccessibilityInfo.announceForAccessibility(t("transfer.codeLabel"));
     } catch (e) {
@@ -108,6 +108,7 @@ export function ReceiveSheet({ onClose }: { onClose: (changed: boolean) => void 
       const summary = await applyPersonal(personalDb, data);
       setDone(summary);
       AccessibilityInfo.announceForAccessibility(t("transfer.done", { notes: summary.notes, letters: summary.letters, held: summary.held }));
+      if (data.letter_key) await adoptLetterKey(data.letter_key);
       if (data.device_key) await askKey(data.device_key);
     } catch (e) {
       setError(e instanceof TransferError ? t(`transfer.error.${e.code}` as MessageKey) : t("transfer.error.other", { message: (e as Error).message }));

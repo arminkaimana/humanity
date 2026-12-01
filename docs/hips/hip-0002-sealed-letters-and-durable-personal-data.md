@@ -40,6 +40,8 @@ The normative text is [HMP-2 Section 4.8](../specification/HMP-2.md#48-letter); 
 
 Implemented in `packages/protocol/src/v2/letter.ts`. The time lock is supplied by the caller, so the protocol package itself makes no network requests.
 
+The app (`apps/mobile`) seals, holds, sends, retracts, receives and opens letters (`src/logic/sealed.ts`, `src/logic/timelock.ts`). It fetches beacons from several public drand endpoints and verifies each against the quicknet public key before use. Retraction uses the existing `retraction` kind, signed with the letter's own author key.
+
 ## 5. Client requirements
 
 The current HMP-2 Section 10.2 safeguards apply, adapted for letters:
@@ -81,7 +83,7 @@ Principle 13 changes from "Private data never enters the public archive" to an e
 
 - Existing events keep their bytes and meaning. Implementations that do not know `letter` reject it as an unknown kind, as before.
 - Relays and Guardians that accept letters announce it in `/v2/info` with a `letter` entry in their kind policy. Keeping letters is voluntary, like keeping anything (principle 12).
-- The app's current device-only letters migrate into sealed letters when the writer chooses. They are never sealed automatically.
+- The app's earlier device-only letters migrate into sealed letters when the writer chooses ("Seal into the network"). They are never sealed automatically.
 
 ## 9. Messaging: MLS over HMP (direction decided, not yet specified)
 

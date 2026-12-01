@@ -8,6 +8,7 @@ import { File, Paths } from "expo-file-system";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
+import { fromBase64url } from "@humanity/protocol";
 import * as v2 from "@humanity/protocol/v2";
 import type { Connection, Power } from "../logic/guardian";
 
@@ -85,4 +86,30 @@ export async function storeDeviceKey(secret: string): Promise<void> {
 
 export async function deleteDeviceKey(): Promise<void> {
   await SecureStore.deleteItemAsync(KEY_ITEM);
+}
+
+const LETTER_KEY_ITEM = "humanity.letter-key";
+
+/**
+ * The person's letter key (X-Wing, HIP-0002): the writer's own slot in every letter they seal, so a letter can be read
+ * again with this key alone. Created the first time a letter is sealed; moved with the device-to-device transfer.
+ */
+export async function letterKey(): Promise<v2.LetterKeyPair> {
+  const seed = await SecureStore.getItemAsync(LETTER_KEY_ITEM);
+  if (seed) return v2.letterKeyPair(fromBase64url(seed, 32));
+  const key = v2.letterKeyPair();
+  await SecureStore.setItemAsync(LETTER_KEY_ITEM, key.secretKey, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return key;
+}
+
+export async function letterKeySecret(): Promise<string | null> {
+  return SecureStore.getItemAsync(LETTER_KEY_ITEM);
+}
+
+/** Keeps a letter key moved from another device, only if this device has none yet. */
+export async function adoptLetterKey(secret: string): Promise<boolean> {
+  v2.letterKeyPair(fromBase64url(secret, 32));
+  if (await SecureStore.getItemAsync(LETTER_KEY_ITEM)) return false;
+  await SecureStore.setItemAsync(LETTER_KEY_ITEM, secret, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return true;
 }

@@ -5,6 +5,9 @@ import { systemClock, type StoreStats, type SyncReport } from "@humanity/core/po
 import { LOCALES, pickLocale, translator, type Locale, type Translate } from "../i18n";
 import { HeldStore } from "../logic/held";
 import { LettersStore } from "../logic/letters";
+import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
+import { httpTimeLock } from "../logic/timelock";
+import type { TimeLock } from "@humanity/protocol/v2";
 import { NotesStore } from "../logic/notes";
 import { DEFAULT_RELAY, RelayClient, type RelayInfo } from "../logic/relay";
 import { AUTO_SYNC_INTERVAL_MS, blockers, defaultGuardianSettings, guardianStats, syncGuardian, type Blocker, type GuardianSettings } from "../logic/guardian";
@@ -39,6 +42,11 @@ interface AppValue {
   reloadInfo(): void;
   notes: NotesStore;
   letters: LettersStore;
+  /** Letters sealed into the network from this device, and letters received (HIP-0002). */
+  sealed: SealedLettersStore;
+  received: ReceivedLettersStore;
+  /** drand time lock over HTTPS, used to open letters on their date. */
+  timeLock: TimeLock;
   held: HeldStore;
   /** The personal database, for moving everything to another device. */
   personalDb: ExpoSqlDatabase;
@@ -106,6 +114,9 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   const notes = useMemo(() => new NotesStore(opened.personal), [opened]);
   const held = useMemo(() => new HeldStore(opened.personal), [opened]);
   const letters = useMemo(() => new LettersStore(opened.personal), [opened]);
+  const sealed = useMemo(() => new SealedLettersStore(opened.personal), [opened]);
+  const received = useMemo(() => new ReceivedLettersStore(opened.personal), [opened]);
+  const timeLock = useMemo(() => httpTimeLock(), []);
   const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
@@ -213,6 +224,9 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     reloadInfo: () => setInfoTick((n) => n + 1),
     notes,
     letters,
+    sealed,
+    received,
+    timeLock,
     held,
     personalDb: opened.personal,
     dataVersion,

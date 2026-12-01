@@ -1,7 +1,7 @@
 /**
- * Private letters to the future (SPECIFICATION Section 9). A letter is sealed on this device until the date its writer
- * chose; before then the app shows only who it is for and when it opens. Opening early is possible after a
- * confirmation, because the letter belongs to its writer. Letters never become HMP events and are never sent anywhere.
+ * Letters kept only on this device, written before letters went into HMP (HIP-0002). New letters are sealed into the
+ * network (sealed.ts). These stay here, sealed until the date their writer chose, until the writer seals them into the
+ * network; they are never sealed automatically.
  */
 import type { SqlDatabase } from "@humanity/database";
 

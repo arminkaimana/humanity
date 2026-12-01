@@ -48,7 +48,7 @@ export interface SubmitResult {
 }
 
 export type EventLookup =
-  | { state: "ok"; id: string; event: v2.Event }
+  | { state: "ok"; id: string; event: v2.Event; signed: v2.SignedEvent }
   | { state: "withheld"; reason: string; by: string | null }
   | { state: "not_found" }
   | { state: "invalid"; issues: string[] };
@@ -162,7 +162,7 @@ export class RelayClient {
       const r = v2.verifySignedEvent(value, network);
       if (!r.ok) return { state: "invalid", issues: [...new Set(r.issues.map((i) => i.code))] };
       if (r.id !== id) return { state: "invalid", issues: ["id_mismatch"] };
-      return { state: "ok", id, event: r.event };
+      return { state: "ok", id, event: r.event, signed: value as v2.SignedEvent };
     } catch (e) {
       if (e instanceof RelayError && e.status === 404) return { state: "not_found" };
       if (e instanceof RelayError && e.status === 451) {

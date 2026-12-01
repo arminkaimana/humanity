@@ -16,6 +16,9 @@ export interface Nav {
    */
   noteSeed: NoteSeed | null;
   setNoteSeed(seed: NoteSeed | null): void;
+  /** A letter link opened from outside the app (humanity://letter/…), consumed by the letters pane. */
+  letterRef: string | null;
+  setLetterRef(ref: string | null): void;
 }
 
 export const NavContext = createContext<Nav | null>(null);

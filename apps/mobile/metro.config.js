@@ -11,8 +11,11 @@ config.watchFolders = [workspaceRoot];
 config.resolver.nodeModulesPaths = [path.resolve(projectRoot, "node_modules"), path.resolve(workspaceRoot, "node_modules")];
 
 const packagesDir = path.join(workspaceRoot, "packages") + path.sep;
+const nodeCryptoShim = path.join(projectRoot, "src/platform/node-crypto-shim.js");
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const origin = fs_realpath(context.originModulePath);
+  // tlock-js names Node's "crypto" in a fallback the app never takes (see the shim).
+  if (moduleName === "crypto" && origin.includes(`${path.sep}tlock-js${path.sep}`)) return { type: "sourceFile", filePath: nodeCryptoShim };
   if (origin.startsWith(packagesDir) && moduleName.startsWith(".") && moduleName.endsWith(".js")) {
     try {
       return context.resolveRequest(context, moduleName.slice(0, -3) + ".ts", platform);
