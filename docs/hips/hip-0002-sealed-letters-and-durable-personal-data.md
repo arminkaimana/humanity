@@ -1,6 +1,6 @@
 # HIP-0002: Sealed letters in HMP and durable personal data
 
-- Status: Draft
+- Status: Proposed (implemented in TypeScript; validity and key schedule reproduced in Python; opening reproduced in one implementation only)
 - Type: Protocol and Client
 - Created: 2026-12-01
 - Requires: HIP-0001
@@ -27,78 +27,18 @@ Before deciding, the operator was told the risks in Section 7: encrypted letters
 - **One network.** Letters are copied by the same Relays and Guardians as memories and proven in time by the same OpenTimestamps commitments. They need no second storage system with its own operator.
 - **A tool people use.** Notes alone do not make people install an app. Letters to people they love, and later conversations with them (Section 9), do.
 
-## 4. Specification: the `letter` kind (proposed normative text)
+## 4. Specification: the `letter` kind
 
-This section becomes part of HMP-2 Section 4 once it is implemented in TypeScript and checked by a second implementation with shared test vectors (Section 10). Until then letters are not valid HMP events, and Relays reject the kind as unknown.
+The normative text is [HMP-2 Section 4.8](../specification/HMP-2.md#48-letter); it is not repeated here. In short:
 
-### 4.1 Body
+- **Two keys.** A letter is encrypted with a key derived from two halves. `K_t` is time-locked with drand's tlock to the quicknet round of the opening date. `K_r` is wrapped once for every slot.
+- **Key slots** use X-Wing, which combines ML-KEM-768 with X25519, for people who have a letter key. The writer always gets one of these slots.
+- **Code slots** use a 30-character letter code (150 bits) for people without a key yet: a child, or a grandparent without the app. The code can be printed, kept with a will or handed over, and the link `humanity://letter/{event_id}#{code}` carries both.
+- **Unlinkable.** Each letter is signed with a fresh author key, `prev` is always `null`, no slot names its recipient, and sizes are padded.
+- **Retraction.** The writer keeps the letter's author key and `K_t` in their encrypted cloud storage. They can therefore retract the letter, open it early, or release it if the beacon stops. A retraction asks holders to stop serving the letter, but cannot force them.
+- **Finding letters.** A recipient finds a letter by its link, by a message from the writer, or by trying their letter key against letters whose opening date has passed.
 
-```
-{
-  "scheme": "hmp-letter-1",
-  "open_after": RFC 3339 UTC,
-  "timelock": { "beacon": "drand-quicknet", "chain_hash": 64 hex, "round": integer, "ciphertext": base64url },
-  "slots": [ slot, ... 1..16 ],
-  "payload": base64url
-}
-
-slot = { "type": "key",  "kem": "x-wing", "enc": base64url, "wrapped": base64url }
-     | { "type": "code", "kdf": "scrypt-n17-r8-p1", "salt": base64url, "wrapped": base64url }
-```
-
-- `open_after` is public. It equals the start time of the drand `round` (rounded down to the second) and is later than `created_at`.
-- `slots` are in random order and carry no recipient identifiers.
-- The event-level size limit for `letter` is 65536 bytes of JCS (HMP-2 Section 3.3 gains this exception). `payload` is padded (Section 4.3), so its length reveals only a size class.
-
-### 4.2 Keys and encryption
-
-```
-K_t       = 32 random bytes        # opened by time
-K_r       = 32 random bytes        # opened by being a recipient
-K         = HKDF-SHA256(ikm = K_r || K_t, salt = event-independent zero bytes,
-                        info = "HMP:LETTER_KEY:1", L = 32)
-payload   = XChaCha20-Poly1305(K, nonce = 24 random bytes, plaintext = pad(JCS(letter_content)),
-                               aad = UTF8("HMP:LETTER:1") || 0x00 || UTF8(network) || open_after)
-timelock  = tlock(K_t, drand quicknet round)           # age format, drand's tlock specification
-slot.key  = X-Wing encapsulation to the recipient's letter key; the shared secret wraps K_r with
-            XChaCha20-Poly1305 (aad "HMP:LETTER_SLOT:1")
-slot.code = scrypt(code, salt, N = 2^17, r = 8, p = 1) wraps K_r with XChaCha20-Poly1305
-            (aad "HMP:LETTER_SLOT:1")
-```
-
-- **Recipient key slots.** A person who uses the app has a letter key: an X-Wing key pair (ML-KEM-768 combined with X25519, draft-connolly-cfrg-xwing-kem) kept in the platform key store and backed up to their cloud keychain. Breaking a slot needs both ML-KEM-768 and X25519 broken.
-- **Code slots** let a letter wait for someone who has no key yet, such as a child or a grandparent without the app. The writer gets a one-time code of 25 Crockford base32 characters (125 bits) to print, keep with a will, or hand over. Whoever presents the event and the code after `open_after` can read the letter. The letter link `humanity://letter/{event_id}#{code}` carries both.
-- **The writer** is always given a key slot for their own letter key, so that they can reread and resend the letter from any of their devices. The writer's app also keeps `K_t` in the writer's encrypted cloud storage. The writer can therefore open their own letter early, and can release the time lock themselves if the beacon stops (Section 7).
-- **Time lock.** Before `open_after`, nobody can compute `K`: recipients lack `K_t`, and the beacon network never sees `K_r`. After `open_after` the drand beacon for `round` is public, anyone can recover `K_t`, and only holders of a slot can recover `K_r`.
-
-### 4.3 Content and padding
-
-```
-letter_content = {
-  "to": text 1..120,                      # how the writer addresses the recipient, e.g. "Anna"
-  "from": text 1..120 | null,             # how the writer signs
-  "body": multiline text 1..20000,
-  "language": BCP 47 tag,
-  "written_at": RFC 3339 UTC
-}
-pad(x) = x || 0x80 || 0x00 ... up to the next size class: 1024, 2048, 4096, 8192, 16384, 32768 bytes
-```
-
-The content is a private object. It is never shown to anyone but the writer and the recipients, and the protocol never parses it.
-
-### 4.4 Authorship and linkability
-
-- Creating software MUST sign each letter with a fresh author key that is never used for anything else. The event therefore does not link letters to one another or to the writer's public memories.
-- `prev` MUST be `null`.
-- The proof of work and the network rules of HMP-2 Section 3 apply unchanged. The recommended difficulty is that of memories.
-
-### 4.5 Retraction
-
-A writer MAY retract a letter with a `retraction` signed by the letter's author key. The app keeps that key in the writer's encrypted cloud storage for this purpose. As with memories, a retraction asks holders to stop serving the letter but cannot force them. The app MUST say this before sealing.
-
-### 4.6 Finding letters
-
-A recipient learns about a letter by the letter link, by a message from the writer (Section 9), or by scanning. In a scan, the app tries its letter key against the key slots of letter events whose `open_after` has passed. Scanning reveals nothing to Relays beyond normal downloads.
+Implemented in `packages/protocol/src/v2/letter.ts`. The time lock is supplied by the caller, so the protocol package itself makes no network requests.
 
 ## 5. Client requirements
 
@@ -126,10 +66,10 @@ Notes are not HMP events. They are kept in the person's own cloud: iCloud on App
 
 | Risk | Response | What remains |
 | --- | --- | --- |
-| Harvest now, decrypt later | Recipient slots use the hybrid X-Wing KEM; content uses a 256-bit symmetric key. A letter is readable early only if X-Wing, scrypt or XChaCha20-Poly1305 fails | A future break of these primitives exposes every archived letter, permanently, to everyone holding a copy |
+| Harvest now, decrypt later | Recipient slots use the hybrid X-Wing KEM; content uses a 256-bit symmetric key. A letter is readable by others only if X-Wing, XChaCha20-Poly1305 or the 150-bit letter codes fail | A future break of these primitives exposes every archived letter, permanently, to everyone holding a copy |
 | Time lock broken | The time lock (BLS12-381 pairings) only stops recipients opening early. Breaking it, including by a quantum computer, does not reveal letters to non-recipients | Recipients could open early |
 | Beacon network stops | The writer keeps `K_t` in their cloud and can release it. Future HIPs may add more beacons | If both the beacon network and the writer's copy of `K_t` are gone, the letter never opens |
-| Code guessing | 125-bit code and scrypt at N = 2^17 | A code written down and found by someone else opens the letter |
+| Code guessing | 150-bit random codes (about 2^75 work even for a quantum search) | A code written down and found by someone else opens the letter |
 | Deletion requests and laws | Retraction, tombstones, holders' own policies | Copies made by others cannot be recalled |
 | Metadata | Fresh author key per letter, no recipient identifiers, padded sizes | The opening date, the size class, the claimed creation time and the connection that published it are visible to the Relay |
 | Abuse of encrypted storage | Proof of work, Relay rate limits and size limits; Relays and Guardians MAY refuse letters entirely | Holders cannot inspect content; the legal-only content check cannot run on ciphertext |
@@ -168,14 +108,19 @@ The direction, to be specified in a later HIP with test vectors before any messa
 
 ## 10. Test vectors
 
-These are required before this HIP can become Final:
+The letter cases are in two files:
 
-- `letters.json`, covering:
-  - valid letters with key slots and code slots;
-  - invalid bodies, one broken rule each;
-  - decryption of the content with fixed keys, nonces and drand signatures;
-  - padding.
-- The vectors must be reproduced by the TypeScript implementation and by a second implementation. Validity is reproduced by the Python verifier. Decryption of X-Wing slots needs an independent ML-KEM implementation, for example liboqs or an independent X-Wing implementation.
+- `tests/protocol-vectors/v2/events.json` has two valid letters and 19 invalid ones, each breaking one rule.
+- `tests/protocol-vectors/v2/letters.json` has the key derivations, codes, round times, padding, opening by key and by code, and the refusals.
+
+Coverage by implementation:
+
+- **TypeScript** reproduces everything, including opening. It uses a real drand beacon, round 1000000.
+- **The Python verifier**, standard library only, reproduces everything except opening: validity, the HKDF key schedule, codes, rounds and padding.
+
+To become Final, this HIP needs opening reproduced by a second implementation, for example with liboqs or another X-Wing implementation, and with a tlock implementation other than tlock-js.
+
+The tlock ciphertexts in the vectors cannot be made deterministic. They are recorded once in `packages/protocol/scripts/recorded-timelocks.json` and replayed, so `pnpm vectors` stays reproducible.
 
 ## 11. Open questions
 

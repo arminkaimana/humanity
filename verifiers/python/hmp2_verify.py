@@ -754,12 +754,17 @@ SEP_KEY_LINK = "HMP:KEY_LINK:2"
 SEP_SEGMENT = "HMP:SEGMENT:2"
 SEP_TIMESTAMP = "HMP:TIMESTAMP:2"
 SEP_LINEAGE = "HMP:LINEAGE:2"
+SEP_LETTER = "HMP:LETTER:2"
+SEP_LETTER_KEY = "HMP:LETTER_KEY:2"
+SEP_LETTER_SLOT = "HMP:LETTER_SLOT:2"
+SEP_LETTER_CODE = "HMP:LETTER_CODE:2"
 
-KINDS = ("attestation", "filter_list", "key_rotation", "manifest", "memory", "peer_hint", "retraction")
+KINDS = ("attestation", "filter_list", "key_rotation", "letter", "manifest", "memory", "peer_hint", "retraction")
 EVENT_FIELDS = ("protocol", "version", "network", "kind", "author", "created_at", "nonce", "difficulty", "prev", "body")
 
 MAX_EVENT_BYTES = 16384
 MAX_FILTER_LIST_EVENT_BYTES = 262144
+MAX_LETTER_EVENT_BYTES = 65536
 MAX_DIFFICULTY = 64
 MAX_SEGMENT_BITS = 16
 MAX_FILTER_ENTRIES = 2000
@@ -1068,6 +1073,220 @@ def _check_peer_hint(issues, b, network):
 # 4. Event validity (HMP-2.md Section 3.6)
 # =============================================================================
 
+
+# =============================================================================
+# 4b. Sealed letters (HMP-2.md Section 4.8, HIP-0002)
+# =============================================================================
+#
+# Validity of a letter is structural: nobody can check the encrypted content. The key
+# schedule (HKDF-SHA256), letter codes, round times and padding are reproduced here with
+# the standard library. X-Wing, XChaCha20-Poly1305 and the drand time lock are not in the
+# standard library, so opening letters is left to implementations that have them.
+
+LETTER_SCHEME = "hmp-letter-1"
+QUICKNET_BEACON = "drand-quicknet"
+QUICKNET_CHAIN_HASH = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
+QUICKNET_GENESIS = 1692803367
+QUICKNET_PERIOD = 3
+LETTER_SIZE_CLASSES = (1024, 2048, 4096, 8192, 16384, 32768)
+LETTER_MAX_SLOTS = 8
+LETTER_MAX_TIMELOCK_BYTES = 1024
+LETTER_TIMELOCK_PAYLOAD_BYTES = 64
+XWING_CIPHERTEXT_BYTES = 1120
+LETTER_WRAPPED_BYTES = 72
+LETTER_SALT_BYTES = 16
+LETTER_CODE_LENGTH = 30
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+RE_AGE_LINE = re.compile(r"[A-Za-z0-9+/]{1,64}", re.ASCII)
+RE_AGE_MAC = re.compile(r"[A-Za-z0-9+/]{43}", re.ASCII)
+
+
+def time_of_round(round_number):
+    seconds = QUICKNET_GENESIS + (round_number - 1) * QUICKNET_PERIOD
+    days, rest = divmod(seconds, 86400)
+    # Civil date from days since 1970-01-01 (proleptic Gregorian), without time zone libraries.
+    z = days + 719468
+    era = z // 146097
+    doe = z - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    day = doy - (153 * mp + 2) // 5 + 1
+    month = mp + 3 if mp < 10 else mp - 9
+    year = yoe + era * 400 + (1 if month <= 2 else 0)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (year, month, day, rest // 3600, rest // 60 % 60, rest % 60)
+
+
+def _epoch_seconds(timestamp):
+    year, month, day, hour, minute, second = (int(g) for g in RE_TIMESTAMP.fullmatch(timestamp).groups())
+    y = year - (1 if month <= 2 else 0)
+    era = y // 400
+    yoe = y - era * 400
+    mp = month - 3 if month > 2 else month + 9
+    doy = (153 * mp + 2) // 5 + day - 1
+    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    days = era * 146097 + doe - 719468
+    return days * 86400 + hour * 3600 + minute * 60 + second
+
+
+def round_at_or_after(timestamp):
+    seconds = _epoch_seconds(timestamp)
+    if seconds <= QUICKNET_GENESIS:
+        return 1
+    return -(-(seconds - QUICKNET_GENESIS) // QUICKNET_PERIOD) + 1
+
+
+def normalize_letter_code(text):
+    s = re.sub(r"[\s-]", "", text.upper()).replace("I", "1").replace("L", "1").replace("O", "0")
+    if len(s) != LETTER_CODE_LENGTH or any(ch not in CROCKFORD for ch in s):
+        return None
+    return s
+
+
+def hkdf_sha256(ikm, salt, info, length=32):
+    """RFC 5869 with SHA-256. An absent salt is 32 zero bytes."""
+    prk = hmac.new(salt if salt else b"\x00" * 32, ikm, hashlib.sha256).digest()
+    out, block, counter = b"", b"", 1
+    while len(out) < length:
+        block = hmac.new(prk, block + info + bytes([counter]), hashlib.sha256).digest()
+        out += block
+        counter += 1
+    return out[:length]
+
+
+def derive_letter_key(k_r, k_t):
+    return hkdf_sha256(k_r + k_t, b"", SEP_LETTER_KEY.encode("utf-8"))
+
+
+def derive_code_key(code, salt):
+    return hkdf_sha256(code.encode("ascii"), salt, SEP_LETTER_CODE.encode("utf-8"))
+
+
+def pad_letter_length(length):
+    for size in LETTER_SIZE_CLASSES:
+        if size >= length + 1:
+            return size
+    return None
+
+
+def unpad_letter(padded):
+    i = len(padded) - 1
+    while i >= 0 and padded[i] == 0:
+        i -= 1
+    if i < 0 or padded[i] != 0x80:
+        raise HmpError("damaged", "Invalid padding")
+    return padded[:i]
+
+
+def check_timelock_ciphertext(data, round_number):
+    """Binary age file with exactly one 'tlock {round} {chain}' stanza holding one 32-byte key."""
+    text = data.decode("latin-1")
+    head = "age-encryption.org/v1\n-> tlock %d %s\n" % (round_number, QUICKNET_CHAIN_HASH)
+    if not text.startswith(head):
+        return "Expected an age header with one tlock stanza for this round"
+    mac_at = text.find("\n--- ", len(head) - 1)
+    if mac_at < 0:
+        return "Missing age header MAC"
+    lines = text[len(head):mac_at].split("\n")
+    if not all(RE_AGE_LINE.fullmatch(line) for line in lines) or len(lines[-1]) == 64:
+        return "Invalid stanza body"
+    after = text[mac_at + 5:]
+    nl = after.find("\n")
+    if nl < 0 or RE_AGE_MAC.fullmatch(after[:nl]) is None:
+        return "Invalid age header MAC"
+    if len(after) - nl - 1 != LETTER_TIMELOCK_PAYLOAD_BYTES:
+        return "The time lock must hold exactly one 32-byte key"
+    return None
+
+
+def _b64_length(issues, path, value, allowed, what):
+    try:
+        data = from_base64url(value)
+    except HmpError:
+        issues.add(path, "format", "Expected canonical base64url")
+        return None
+    if not allowed(len(data)):
+        issues.add(path, "length", "Unexpected length for %s" % what)
+        return None
+    return data
+
+
+def _check_letter(issues, b, created_at):
+    issues.exact_keys("$.body", b, ("scheme", "open_after", "timelock", "slots", "payload"))
+    if b.get("scheme") != LETTER_SCHEME:
+        issues.add("$.body.scheme", "value", "Unsupported letter scheme")
+    tl = b.get("timelock")
+    round_number = None
+    if not is_object(tl):
+        issues.add("$.body.timelock", "type", "Expected object")
+    else:
+        issues.exact_keys("$.body.timelock", tl, ("beacon", "chain_hash", "round", "ciphertext"))
+        if tl.get("beacon") != QUICKNET_BEACON:
+            issues.add("$.body.timelock.beacon", "value", "Unsupported beacon")
+        if tl.get("chain_hash") != QUICKNET_CHAIN_HASH:
+            issues.add("$.body.timelock.chain_hash", "value", "Unknown beacon chain")
+        if not is_int_in(tl.get("round"), 1, MAX_SAFE_INTEGER):
+            issues.add("$.body.timelock.round", "value", "Expected a positive integer")
+        else:
+            round_number = tl["round"]
+        ct = _b64_length(issues, "$.body.timelock.ciphertext", tl.get("ciphertext"),
+                         lambda n: 0 < n <= LETTER_MAX_TIMELOCK_BYTES, "the time lock")
+        if ct is not None and round_number is not None and tl.get("chain_hash") == QUICKNET_CHAIN_HASH:
+            problem = check_timelock_ciphertext(ct, round_number)
+            if problem:
+                issues.add("$.body.timelock.ciphertext", "timelock", problem)
+    open_after = b.get("open_after")
+    if not is_rfc3339_utc(open_after):
+        issues.add("$.body.open_after", "format", "Expected RFC 3339 UTC timestamp")
+    else:
+        if round_number is not None and open_after != time_of_round(round_number):
+            issues.add("$.body.open_after", "value", "Must equal the start time of the time-lock round")
+        if is_rfc3339_utc(created_at) and not open_after > created_at:
+            issues.add("$.body.open_after", "value", "Must be later than created_at")
+    slots = b.get("slots")
+    if not isinstance(slots, list) or not 1 <= len(slots) <= LETTER_MAX_SLOTS:
+        issues.add("$.body.slots", "type", "Expected 1..%d slots" % LETTER_MAX_SLOTS)
+    else:
+        for i, slot in enumerate(slots):
+            p = "$.body.slots[%d]" % i
+            if not is_object(slot):
+                issues.add(p, "type", "Expected object")
+                continue
+            if slot.get("type") == "key":
+                issues.exact_keys(p, slot, ("type", "kem", "enc", "wrapped"))
+                if slot.get("kem") != "x-wing":
+                    issues.add(p + ".kem", "value", "Unsupported KEM")
+                _b64_length(issues, p + ".enc", slot.get("enc"), lambda n: n == XWING_CIPHERTEXT_BYTES, "an X-Wing ciphertext")
+            elif slot.get("type") == "code":
+                issues.exact_keys(p, slot, ("type", "kdf", "salt", "wrapped"))
+                if slot.get("kdf") != "hkdf-sha256":
+                    issues.add(p + ".kdf", "value", "Unsupported KDF")
+                _b64_length(issues, p + ".salt", slot.get("salt"), lambda n: n == LETTER_SALT_BYTES, "a salt")
+            else:
+                issues.add(p + ".type", "value", "Unknown slot type")
+                continue
+            _b64_length(issues, p + ".wrapped", slot.get("wrapped"), lambda n: n == LETTER_WRAPPED_BYTES, "a wrapped key")
+    _b64_length(issues, "$.body.payload", b.get("payload"), lambda n: n - 40 in LETTER_SIZE_CLASSES, "a padded payload")
+
+
+
+def _letter_content_issues(c):
+    issues = _Issues()
+    if not is_object(c):
+        issues.add("$", "type", "Expected object")
+        return issues.items
+    issues.exact_keys("$", c, ("to", "from", "body", "language", "written_at"))
+    _check_text(issues, "$.to", c.get("to"), 1, 120, False)
+    if c.get("from") is not None:
+        _check_text(issues, "$.from", c.get("from"), 1, 120, False)
+    _check_text(issues, "$.body", c.get("body"), 1, 10000, True, 30000)
+    lang = c.get("language")
+    if not isinstance(lang, str) or len(lang) > 35 or RE_LANGUAGE.fullmatch(lang) is None:
+        issues.add("$.language", "format", "Expected BCP 47 language tag")
+    if not is_rfc3339_utc(c.get("written_at")):
+        issues.add("$.written_at", "format", "Expected RFC 3339 UTC timestamp")
+    return issues.items
+
 def validate_event_shape(value):
     issues = _Issues()
     if not is_object(value):
@@ -1112,6 +1331,10 @@ def validate_event_shape(value):
         _check_filter_list(issues, body)
     elif kind == "peer_hint":
         _check_peer_hint(issues, body, network)
+    elif kind == "letter":
+        _check_letter(issues, body, value.get("created_at"))
+        if value.get("prev") is not None:
+            issues.add("$.prev", "value", "Letters are never linked to other events")
     return issues.items
 
 
@@ -1131,7 +1354,7 @@ def verify_signed_event(signed, expected_network=None):
         return None, issues.items
     event = signed["event"]
     try:
-        limit = MAX_FILTER_LIST_EVENT_BYTES if event["kind"] == "filter_list" else MAX_EVENT_BYTES
+        limit = {"filter_list": MAX_FILTER_LIST_EVENT_BYTES, "letter": MAX_LETTER_EVENT_BYTES}.get(event["kind"], MAX_EVENT_BYTES)
         if len(canonical_bytes(event)) > limit:
             issues.add("$", "size", "Event too large")
             return None, issues.items
@@ -1506,6 +1729,36 @@ class VectorRunner(BaseVectorRunner):
             tag = derive_lineage_tag(bytes.fromhex(c["secret_hex"]), c["network"], c["iterations"])
             self.check("lineage %s" % c["network"], tag == c["tag"])
 
+    def run_letters(self):
+        v = self.load("letters.json")
+        for c in v["letter_key"]:
+            k = derive_letter_key(bytes.fromhex(c["k_r"]), bytes.fromhex(c["k_t"]))
+            self.check("letter key", k.hex() == c["k"])
+        for c in v["code_keys"]:
+            k = derive_code_key(c["code"], bytes.fromhex(c["salt"]))
+            self.check("letter code key", k.hex() == c["key"])
+        for c in v["codes"]:
+            self.check("letter code %r" % c["input"], normalize_letter_code(c["input"]) == c["normalized"])
+        for c in v["rounds"]:
+            self.check("round %d time" % c["round"], time_of_round(c["round"]) == c["time"])
+        for c in v["round_at_or_after"]:
+            self.check("round at or after %s" % c["time"], round_at_or_after(c["time"]) == c["round"])
+        for c in v["padding"]:
+            self.check("padding of %d bytes" % (len(c["data"]) // 2), pad_letter_length(len(c["data"]) // 2) == c["padded_length"])
+        for h in v["unpad_invalid"]:
+            try:
+                unpad_letter(bytes.fromhex(h))
+                ok = False
+            except HmpError:
+                ok = True
+            self.check("invalid padding rejected", ok)
+        events = {c["id"]: c["signed"]["event"] for c in self.load("events.json")["valid"]}
+        for c in v["opening"]:
+            # Python checks what it can of an opened letter: the event exists and the content is a valid letter object.
+            self.check("opened letter content is valid", c["event_id"] in events and not _letter_content_issues(c["content"]))
+        if self.out is not None:
+            self.out.write("SKIP  opening letters needs X-Wing, XChaCha20-Poly1305 and tlock (not in the standard library)\n")
+
     def run_interpretation(self):
         v = self.load("interpretation.json")
         events = {}
@@ -1547,6 +1800,7 @@ class VectorRunner(BaseVectorRunner):
             ("sets.json", self.run_sets),
             ("timestamps.json", self.run_timestamps),
             ("lineage.json", self.run_lineage),
+            ("letters.json", self.run_letters),
             ("interpretation.json", self.run_interpretation),
             ("archive/", self.run_archive),
         ):

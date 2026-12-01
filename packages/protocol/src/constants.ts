@@ -18,6 +18,10 @@ export const SEP_V2 = {
   SEGMENT: "HMP:SEGMENT:2",
   TIMESTAMP: "HMP:TIMESTAMP:2",
   LINEAGE: "HMP:LINEAGE:2",
+  LETTER: "HMP:LETTER:2",
+  LETTER_KEY: "HMP:LETTER_KEY:2",
+  LETTER_SLOT: "HMP:LETTER_SLOT:2",
+  LETTER_CODE: "HMP:LETTER_CODE:2",
 } as const;
 
 export type DomainSeparator = (typeof SEP)[keyof typeof SEP] | (typeof SEP_V2)[keyof typeof SEP_V2];

@@ -6,12 +6,13 @@
 export const V2_VERSION = 2 as const;
 export const PUBLIC_NETWORK = "humanity" as const;
 
-export const EVENT_KINDS = ["attestation", "filter_list", "key_rotation", "manifest", "memory", "peer_hint", "retraction"] as const;
+export const EVENT_KINDS = ["attestation", "filter_list", "key_rotation", "letter", "manifest", "memory", "peer_hint", "retraction"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export const V2_LIMITS = {
   maxEventBytes: 16384,
   maxFilterListEventBytes: 262144,
+  maxLetterEventBytes: 65536,
   maxDifficulty: 64,
   maxSegmentBits: 16,
   maxFilterEntries: 2000,

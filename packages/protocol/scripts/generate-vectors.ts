@@ -5,10 +5,11 @@
  * Run: pnpm vectors (from the repository root or this package)
  */
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEP_V2, canonicalize, canonicalBytes, deriveLineageTag, fromHex, keyIdOf, signDomain, testing, toHex, utf8, type KeyPair } from "../src/index.js";
+import { SEP_V2, canonicalize, canonicalBytes, concatBytes, deriveLineageTag, fromBase64url, fromHex, keyIdOf, sha256, signDomain, testing, toBase64url, toHex, utf8, type KeyPair } from "../src/index.js";
+import { offlineTimeLock, QUICKNET_BEACON_1000000 } from "./drand-tlock.js";
 import {
   EMPTY_SET_ROOT,
   LINEAGE_SCHEME_V2,
@@ -16,6 +17,20 @@ import {
   buildTimestampCommitment,
   computeEventId,
   createEvent,
+  deriveCodeKey,
+  deriveLetterKey,
+  formatLetterCode,
+  letterKeyPair,
+  normalizeLetterCode,
+  openLetter,
+  padLetter,
+  roundAtOrAfter,
+  sealLetter,
+  timeOfRound,
+  unpadLetter,
+  type LetterBody,
+  type LetterContent,
+  type TimeLock,
   eventPath,
   formatIdList,
   leadingZeroBits,
@@ -183,6 +198,48 @@ add(
 add("memory with prev", make(A, "memory", memory({ content: "A second memory from the same key, linked to the first." }), { prev: m1.id }));
 
 // ---------------------------------------------------------------------------
+// Sealed letters (Section 4.8, HIP-0002). Randomness is a deterministic stream; the tlock ciphertexts, which tlock-js
+// cannot make deterministic, are recorded once in scripts/recorded-timelocks.json and replayed.
+const letterStream = (label: string) => {
+  let i = 0;
+  return (n: number) => {
+    const out = new Uint8Array(n);
+    for (let off = 0; off < n; off += 32) out.set(sha256(utf8(`HMP-TEST-LETTER:${label}:${i++}`)).subarray(0, Math.min(32, n - off)), off);
+    return out;
+  };
+};
+const recordedPath = join(dirname(fileURLToPath(import.meta.url)), "recorded-timelocks.json");
+const recorded: Record<string, string> = existsSync(recordedPath) ? JSON.parse(readFileSync(recordedPath, "utf8")) : {};
+const live = offlineTimeLock([QUICKNET_BEACON_1000000]);
+const replayTimeLock: TimeLock = {
+  async lock(round, key) {
+    const k = `${round}:${toHex(key)}`;
+    if (!recorded[k]) {
+      recorded[k] = toBase64url(await live.lock(round, key));
+      writeFileSync(recordedPath, JSON.stringify(recorded, null, 2) + "\n");
+    }
+    return fromBase64url(recorded[k]!);
+  },
+  unlock: (round, ct) => live.unlock(round, ct),
+};
+const letterKeys = { writer: letterKeyPair(sha256(utf8("HMP-TEST-LETTER-KEY:writer"))), anna: letterKeyPair(sha256(utf8("HMP-TEST-LETTER-KEY:anna"))) };
+const letterContent: LetterContent = { to: "Anna", from: "Dad", body: "Happy birthday.\nThis letter waited for you since the day you were born.", language: "en", written_at: "2023-09-01T00:00:00Z" };
+const sealedPast = await sealLetter({ network: NET, content: letterContent, openAfter: new Date("2023-09-27T08:29:24Z"), recipientKeys: [letterKeys.writer.publicKey, letterKeys.anna.publicKey], codes: 1, timeLock: replayTimeLock, random: letterStream("past") });
+const sealedFuture = await sealLetter({
+  network: NET,
+  content: { to: "Тимур", from: null, body: "Открой это, когда тебе исполнится восемнадцать.", language: "ru", written_at: "2026-11-30T12:00:00Z" },
+  openAfter: new Date("2044-06-01T09:00:00Z"),
+  recipientKeys: [letterKeys.writer.publicKey],
+  codes: 2,
+  timeLock: replayTimeLock,
+  random: letterStream("future"),
+});
+const L1 = testKey("v2-letter-1");
+const L2 = testKey("v2-letter-2");
+const letterPast = add("letter whose round is public, for two keys and a code", make(L1, "letter", sealedPast.body, { createdAt: "2023-09-01T00:00:00Z" }));
+add("letter sealed until 2044 with a key and two codes", make(L2, "letter", sealedFuture.body));
+
+// ---------------------------------------------------------------------------
 // Invalid events: each breaks exactly one rule and is otherwise correctly signed.
 const base = valid[0]!.signed.event as Event<MemoryBody>;
 const invalid: { name: string; signed: unknown }[] = [];
@@ -285,6 +342,45 @@ bad("peer segments out of range", (e) => {
   e.kind = "peer_hint";
   e.body = { ...hint, segments: { segment_bits: 1, segments: [2] } };
 });
+const letterBase = letterPast.signed.event as Event<LetterBody>;
+const badLetter = (name: string, mutate: (e: Record<string, any>) => void) => {
+  const e = clone(letterBase) as Record<string, any>;
+  e.nonce = nonce();
+  mutate(e);
+  invalid.push({ name, signed: rawSign(L1, e) });
+};
+const futureRound = (sealedFuture.body as LetterBody).timelock;
+badLetter("letter with prev", (e) => (e.prev = m1.id));
+badLetter("letter with unknown scheme", (e) => (e.body.scheme = "hmp-letter-0"));
+badLetter("letter with unknown beacon", (e) => (e.body.timelock.beacon = "drand-default"));
+badLetter("letter with another chain hash", (e) => (e.body.timelock.chain_hash = "dbd506d6ef76e5f386f41c651dcb808c5bcbd75471cc4eafa3f4df7ad4e4c493"));
+badLetter("letter open_after not the round time", (e) => (e.body.open_after = "2023-09-27T08:29:25Z"));
+badLetter("letter opening before creation", (e) => (e.created_at = "2023-09-27T08:29:24Z"));
+badLetter("letter round zero", (e) => (e.body.timelock.round = 0));
+badLetter("letter time lock for another round", (e) => {
+  e.body.timelock.round = futureRound.round;
+  e.body.open_after = timeOfRound(futureRound.round);
+});
+badLetter("letter time lock not an age file", (e) => (e.body.timelock.ciphertext = toBase64url(utf8("not an age file"))));
+badLetter("letter time lock with a longer key", (e) => (e.body.timelock.ciphertext = toBase64url(concatBytes(fromBase64url(e.body.timelock.ciphertext), new Uint8Array(1)))));
+badLetter("letter without slots", (e) => (e.body.slots = []));
+badLetter("letter with nine slots", (e) => (e.body.slots = Array.from({ length: 9 }, () => e.body.slots[0])));
+badLetter("letter slot of unknown type", (e) => (e.body.slots[0].type = "phone"));
+badLetter("letter key slot with short ciphertext", (e) => {
+  const s = e.body.slots.find((x: any) => x.type === "key");
+  s.enc = toBase64url(fromBase64url(s.enc).subarray(0, 1088));
+});
+badLetter("letter code slot with a short salt", (e) => {
+  const s = e.body.slots.find((x: any) => x.type === "code");
+  s.salt = toBase64url(fromBase64url(s.salt).subarray(0, 8));
+});
+badLetter("letter wrapped key of wrong length", (e) => (e.body.slots[0].wrapped = toBase64url(new Uint8Array(71))));
+badLetter("letter key slot naming its recipient", (e) => {
+  const s = e.body.slots.find((x: any) => x.type === "key");
+  s.recipient = letterKeys.anna.publicKey.slice(0, 43);
+});
+badLetter("letter payload not a size class", (e) => (e.body.payload = toBase64url(concatBytes(fromBase64url(e.body.payload), new Uint8Array(1)))));
+badLetter("letter payload with padding characters", (e) => (e.body.payload = e.body.payload + "=="));
 // Envelope and signature failures.
 invalid.push({ name: "signature by another key", signed: { event: base, sig: rawSign(B, base).sig } });
 invalid.push({ name: "signature with the HMP 1 author separator", signed: { event: base, sig: signDomain(A.secretKey, "HMP:AUTHOR:1" as never, fromHex(m1.id, 32)) } });
@@ -311,7 +407,7 @@ const rand = (n: number) => {
 const replacements: unknown[] = [null, "", 0, -1, 1, 64, 65, 9007199254740991, true, [], {}, "x", "HMP", "humanity", "memory", "a".repeat(64), "A".repeat(43), "2026-11-30T12:00:00Z", "2101-01-01T00:00:00Z", " padded ", "line\nbreak", "e\u0301", "\u0007", "😀".repeat(30)];
 const leaves = (v: unknown, path: (string | number)[] = []): (string | number)[][] =>
   typeof v === "object" && v !== null ? Object.entries(v).flatMap(([k, x]) => [[...path, Array.isArray(v) ? Number(k) : k], ...leaves(x, [...path, Array.isArray(v) ? Number(k) : k])]) : [];
-const keyOf = (pub: string) => [A, B, C, D, E, F, G, R].find((k) => k.publicKey === pub)!;
+const keyOf = (pub: string) => [A, B, C, D, E, F, G, R, L1, L2].find((k) => k.publicKey === pub)!;
 const fuzzCases: { signed: SignedEvent; valid: boolean }[] = [];
 for (let round = 0; round < 40; round++) {
   for (const v of valid) {
@@ -462,5 +558,50 @@ write("archive-report.json", {
     { name: "tombstone with unknown reason", path: tombstonePath(removed), content: canonicalize({ id: removed, reason: "deleted", by: null }), errors: [{ path: tombstonePath(removed), code: "tombstone_invalid" }] },
   ],
 });
+
+// ---------------------------------------------------------------------------
+// Letters: key derivations, codes, rounds, padding and opening (Section 4.8)
+const kr = fromHex("0101010101010101010101010101010101010101010101010101010101010101");
+const kt = fromHex("0202020202020202020202020202020202020202020202020202020202020202");
+const codeSalt = fromHex("000102030405060708090a0b0c0d0e0f");
+const smallContent = canonicalBytes(letterContent);
+const openedByKey = await openLetter(sealedPast.body, NET, { secretKey: letterKeys.anna.secretKey }, replayTimeLock);
+const openedByCode = await openLetter(sealedFuture.body, NET, { code: formatLetterCode(sealedFuture.codes[1]!) }, sealedFuture.timeKey);
+write("letters.json", {
+  description:
+    "Sealed letters (HMP-2.md Section 4.8). `letter_key`, `code_keys`, `codes`, `rounds` and `padding` are reproduced by every implementation. `opening` needs X-Wing, XChaCha20-Poly1305 and tlock and is reproduced where those are available. The letter events themselves are in events.json.",
+  letter_key: [{ k_r: toHex(kr), k_t: toHex(kt), k: toHex(deriveLetterKey(kr, kt)) }],
+  code_keys: [{ code: sealedPast.codes[0], salt: toHex(codeSalt), key: toHex(deriveCodeKey(sealedPast.codes[0]!, codeSalt)) }],
+  codes: [
+    { input: formatLetterCode(sealedPast.codes[0]!), normalized: sealedPast.codes[0] },
+    { input: formatLetterCode(sealedPast.codes[0]!).toLowerCase().replace(/-/g, " "), normalized: sealedPast.codes[0] },
+    { input: "oooo0-iiiil-11111-22222-33333-44444", normalized: normalizeLetterCode("oooo0-iiiil-11111-22222-33333-44444") },
+    { input: "UUUUU-UUUUU-UUUUU-UUUUU-UUUUU-UUUUU", normalized: null },
+    { input: "12345-12345-12345-12345-12345", normalized: null },
+  ],
+  rounds: [
+    { round: 1, time: timeOfRound(1) },
+    { round: 1000000, time: timeOfRound(1000000) },
+    { round: futureRound.round, time: timeOfRound(futureRound.round) },
+  ],
+  round_at_or_after: ["2023-09-27T08:29:24Z", "2023-09-27T08:29:25Z", "2044-06-01T09:00:00Z", "2020-01-01T00:00:00Z"].map((t) => ({ time: t, round: roundAtOrAfter(new Date(t)) })),
+  padding: [
+    { data: toHex(smallContent), padded_length: padLetter(smallContent).length },
+    { data: toHex(new Uint8Array(1023).fill(0x61)), padded_length: padLetter(new Uint8Array(1023)).length },
+    { data: toHex(new Uint8Array(1024).fill(0x61)), padded_length: padLetter(new Uint8Array(1024)).length },
+  ],
+  unpad_invalid: [toHex(new Uint8Array(1024)), toHex(concatBytes(new Uint8Array([0x61, 0x80, 0x61]), new Uint8Array(1021)))],
+  opening: [
+    { event_id: letterPast.id, network: NET, opener: { secret_key: letterKeys.anna.secretKey }, time: { beacon: QUICKNET_BEACON_1000000 }, content: openedByKey },
+    { event_id: valid.find((v) => v.name.startsWith("letter sealed until"))!.id, network: NET, opener: { code: formatLetterCode(sealedFuture.codes[1]!) }, time: { time_key: sealedFuture.timeKey }, content: openedByCode },
+  ],
+  not_opening: [
+    { event_id: letterPast.id, network: NET, opener: { secret_key: letterKeys.writer.secretKey }, time: { time_key: toBase64url(kt) }, error: "damaged" },
+    { event_id: letterPast.id, network: "humanity", opener: { secret_key: letterKeys.anna.secretKey }, time: { beacon: QUICKNET_BEACON_1000000 }, error: "damaged" },
+    { event_id: letterPast.id, network: NET, opener: { code: formatLetterCode(sealedFuture.codes[0]!) }, time: { beacon: QUICKNET_BEACON_1000000 }, error: "not_recipient" },
+  ],
+  keys: { writer: letterKeys.writer, anna: letterKeys.anna },
+});
+if (unpadLetter(padLetter(smallContent)).length !== smallContent.length) throw new Error("padding round trip failed");
 
 console.log(`HMP 2 vectors written to ${root}: ${valid.length} valid events, ${invalid.length} invalid, archive with ${files.size} files.`);

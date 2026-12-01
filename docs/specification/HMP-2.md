@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 2
 
-**Status:** Draft 2 (2026-11-30). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
+**Status:** Draft 2 (2026-11-30), with the `letter` kind of HIP-0002 (2026-12-01). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174.
 
@@ -16,7 +16,7 @@ HMP 2 is a protocol for public messages to the future that anyone can create, ve
 - **Copies are the archive.** Guardians keep full or partial verified copies. Signed manifests describe exactly which events a copy contains, so copies can be compared, merged and checked for completeness against the manifest.
 - **Roles are functions, not positions.** Anyone may run a Relay, a Guardian or a Witness without permission. A Witness signature is additional evidence that someone saw and checked an object; it is never required for an event to exist.
 - **Verification and moderation are separate.** The protocol defines what is valid. Each Relay, Guardian and client decides what it is willing to store, serve or display. Signed filter lists are shared recommendations, never commands.
-- **The protocol is for public memories, and for sealed letters once [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) is implemented.** Private notes and family spaces are not HMP events and are never sent to strangers' devices.
+- **The protocol is for public memories and sealed letters.** A letter (Section 4.8) is end-to-end encrypted and opens after a date, only for its recipients. Private notes and conversations are not archived HMP events.
 
 What HMP 2 cannot do, by design: it cannot guarantee that a single complete archive of everything ever written exists, it cannot prove who an author is, and it cannot force anyone to delete or to keep anything.
 
@@ -35,6 +35,8 @@ What HMP 2 cannot do, by design: it cannot guarantee that a single complete arch
 | Binary text encoding | base64url without padding for keys and signatures; lowercase hex for digests | RFC 4648 |
 | Timestamps | RFC 3339 UTC, exactly `YYYY-MM-DDTHH:MM:SSZ` | RFC 3339 |
 | Time proofs | OpenTimestamps over Bitcoin | opentimestamps.org |
+| Letter encryption (Section 4.8) | XChaCha20-Poly1305; HKDF-SHA256; X-Wing (ML-KEM-768 + X25519) | draft-irtf-cfrg-xchacha; RFC 5869; draft-connolly-cfrg-xwing-kem |
+| Letter time lock (Section 4.8) | drand quicknet beacon, tlock in age format | drand.love; age-encryption.org |
 
 ### 1.1 Domain separation
 
@@ -56,6 +58,10 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:SEGMENT:2` | Segment assignment of an event identifier |
 | `HMP:TIMESTAMP:2` | Timestamp commitment digest |
 | `HMP:LINEAGE:2` | Lineage tag salt |
+| `HMP:LETTER:2` | Additional data of a letter payload |
+| `HMP:LETTER_KEY:2` | HKDF info of the letter content key |
+| `HMP:LETTER_SLOT:2` | Additional data of a letter slot |
+| `HMP:LETTER_CODE:2` | HKDF info of a letter-code key |
 | `HMP:KEY_ID:1` | Key identifier (unchanged from HMP 1) |
 
 A separator MUST NOT be reused for a different purpose. A changed format requires a new separator. HMP 1 separators other than `HMP:KEY_ID:1` are retired and MUST NOT be used by HMP 2 objects.
@@ -111,7 +117,7 @@ and an event is
   "protocol": "HMP",
   "version": 2,
   "network": network name,
-  "kind": "memory" | "retraction" | "key_rotation" | "manifest" | "attestation" | "filter_list" | "peer_hint",
+  "kind": "memory" | "retraction" | "key_rotation" | "manifest" | "attestation" | "filter_list" | "peer_hint" | "letter",
   "author": public key,
   "created_at": RFC 3339 UTC,
   "nonce": 32 lowercase hex characters,
@@ -143,7 +149,7 @@ All fields are REQUIRED; optional information is expressed with `null`. Unknown 
 
 ### 3.3 Size
 
-The JCS encoding of an event MUST NOT exceed 16384 bytes, except `filter_list` events, which MUST NOT exceed 262144 bytes.
+The JCS encoding of an event MUST NOT exceed 16384 bytes, except `filter_list` events, which MUST NOT exceed 262144 bytes, and `letter` events, which MUST NOT exceed 65536 bytes.
 
 ### 3.4 Proof of work
 
@@ -316,6 +322,64 @@ An offer to serve, published by whoever runs a Relay or a Guardian.
 - An endpoint is untrusted transport. Everything obtained through it is verified.
 
 ---
+
+### 4.8 `letter`
+
+A sealed letter to specific people, opened after a date ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)). It is the only kind that carries private content, and only end-to-end encrypted.
+
+```
+{
+  "scheme": "hmp-letter-1",
+  "open_after": RFC 3339 UTC,
+  "timelock": { "beacon": "drand-quicknet", "chain_hash": quicknet chain hash, "round": integer >= 1, "ciphertext": base64url },
+  "slots": [ slot, ... ]   1..8 slots, in random order,
+  "payload": base64url
+}
+
+slot = { "type": "key",  "kem": "x-wing",      "enc": base64url (1120 bytes), "wrapped": base64url (72 bytes) }
+     | { "type": "code", "kdf": "hkdf-sha256", "salt": base64url (16 bytes),  "wrapped": base64url (72 bytes) }
+```
+
+**Validity.** These rules are structural; nobody can check the content:
+
+- `chain_hash` is `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`, the drand quicknet chain (BLS signatures on G1, RFC 9380 hashing, genesis 1692803367, period 3 seconds).
+- `open_after` equals the start of `round`, which is `genesis + (round − 1) × 3` seconds. It is later than `created_at`.
+- `timelock.ciphertext` is a binary age file of at most 1024 bytes. It has exactly one stanza, `tlock {round} {chain_hash}`, followed by the header MAC and exactly 64 bytes of payload: one 32-byte key.
+- The decoded payload is 24 + *c* + 16 bytes long, where *c* is one of 1024, 2048, 4096, 8192, 16384 or 32768.
+- All base64url values are canonical.
+- `prev` is `null`.
+- The JCS encoding of the event is at most 65536 bytes (Section 3.3).
+
+**Encryption.** The letter is encrypted as follows:
+
+```
+K_t     = 32 random bytes                       # released by the beacon at the round
+K_r     = 32 random bytes                       # released to recipients
+K       = HKDF-SHA256(ikm = K_r || K_t, salt = none, info = "HMP:LETTER_KEY:2", L = 32)
+payload = nonce(24) || XChaCha20-Poly1305(K, nonce, pad(JCS(content)),
+                                          aad = domain_input("HMP:LETTER:2", UTF8(network) || 0x00 || UTF8(open_after)))
+timelock.ciphertext = tlock(K_t, round)        # drand tlock, age format, binary
+key slot:  (enc, ss) = X-Wing.Encaps(recipient public key)                 # draft-connolly-cfrg-xwing-kem
+           wrapped   = nonce(24) || XChaCha20-Poly1305(ss, nonce, K_r, aad = domain_input("HMP:LETTER_SLOT:2", enc))
+code slot: key       = HKDF-SHA256(ikm = UTF8(code), salt, info = "HMP:LETTER_CODE:2", L = 32)
+           wrapped   = nonce(24) || XChaCha20-Poly1305(key, nonce, K_r, aad = domain_input("HMP:LETTER_SLOT:2", salt))
+pad(x)  = x || 0x80 || 0x00 ... up to the smallest size class above len(x)
+```
+
+- A **letter code** is 30 characters of Crockford base32 (150 bits), written in six groups of five. Readers accept lower case, spaces and hyphens, and read I and L as 1 and O as 0.
+- A **letter key** is an X-Wing key pair: a 1216-byte public key and a 32-byte secret seed.
+- To open a letter, a recipient unwraps `K_r` from a slot, gets `K_t` from the beacon of `round` once it is public (or from the writer, who keeps it), and decrypts the payload.
+
+**Content.** The decrypted content is the private object `{ "to": single-line 1..120, "from": single-line 1..120 | null, "body": multiline 1..10000 code points and at most 30000 bytes, "language": BCP 47, "written_at": RFC 3339 UTC }`. It is never shown to anyone but its writer and recipients.
+
+**Writing letters.** Creating software MUST:
+
+- sign every letter with a fresh key used for nothing else;
+- give the writer a key slot;
+- keep `K_t` and the letter's author key in the writer's encrypted storage, so the writer can retract the letter or release it if the beacon stops;
+- follow the safeguards of Section 10.2 adapted to letters ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) Section 5).
+
+Recipient names never appear outside the payload.
 
 ## 5. Merkle trees
 
@@ -536,7 +600,9 @@ A client MAY offer to act as a Guardian. Contribution MUST be opt-in, MUST have 
 
 ## 11. Private data
 
-HMP 2 carries public memories only. Private notes, family spaces, letters addressed to specific people and conversations belong to applications that keep them on the owners' devices and on services the owners choose. They MUST NOT be expressed as HMP events, MUST NOT be sent to Relays or Guardians they did not choose, and MUST NOT be included in manifests, timestamps or filter lists. A future HIP may define interoperable formats for private data. [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) (Draft, direction approved by the operator on 2026-12-01) will add one exception: sealed letters, end-to-end encrypted, as the `letter` kind. Until it is implemented with test vectors in two implementations, this section applies to letters as written.
+HMP 2 carries public memories and sealed letters. Letters are the only private content an HMP event may hold, end-to-end encrypted as Section 4.8 requires and only with the writer's informed consent ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)). Private notes, family spaces and conversations belong to applications that keep them on the owners' devices and services they choose. They MUST NOT be expressed as archived HMP events, MUST NOT be sent to Relays or Guardians the owners did not choose, and MUST NOT be included in manifests, timestamps or filter lists.
+
+Holders MAY refuse letters, like any kind. A letter in the archive cannot be deleted by anyone; its confidentiality lasts only as long as X-Wing and XChaCha20-Poly1305 hold (Section 12).
 
 ---
 
@@ -559,6 +625,7 @@ HMP 2 carries public memories only. Private notes, family spaces, letters addres
 | Correlation of an author's events | Fresh keys by default for anonymous memories; `prev` is optional | Writing style and metadata can still link events |
 | Relay metadata | Short retention, keyed hashes, any transport including Tor | A Relay sees the connection it receives |
 | Cryptographic obsolescence | New versions with new separators; re-timestamping old commitments under new algorithms | Old signatures lose meaning if Ed25519 is broken before re-timestamping |
+| Encrypted letters in a permanent archive | X-Wing (post-quantum hybrid) key slots, 256-bit content keys, fresh author key per letter, no recipient identifiers, padded sizes | A future break of these primitives exposes every archived letter to everyone holding a copy; opening date and size class are public; the time lock (BLS12-381) is not post-quantum and only delays recipients |
 | Malicious software update | Signed, reproducible releases from independent builders | Users must verify what they install |
 
 ---
@@ -581,6 +648,7 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 | `sets.json` | Section 5: set roots, inclusion proofs, invalid lists |
 | `timestamps.json` | Section 7.1: commitment digest, valid and invalid proofs (the `ots` field is a placeholder) |
 | `lineage.json` | Section 4.1 lineage tags |
+| `letters.json` | Section 4.8: content key and code key derivation, letter codes, round times, padding; opening by key and by code, and refusals. The Python verifier reproduces all but opening, which needs X-Wing, XChaCha20-Poly1305 and tlock |
 | `interpretation.json` | Sections 3.5, 4.2, 4.3: forks, rotation conflicts, retraction status, invalid `prev`, events after compromise |
 | `archive/`, `archive-report.json` | Section 9: the complete report for a sample archive and the errors for tampered copies |
 

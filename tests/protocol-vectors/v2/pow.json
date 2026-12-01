@@ -72,6 +72,14 @@
     {
       "id": "6ed9a113ba3eb0a0c9b27a6a4acea4b4e5c51c249604f55aa96a8d81c0a9cad3",
       "leading_zero_bits": 1
+    },
+    {
+      "id": "ecdb2b5f21fe774d0c9653598f53bc70a0a46bbebb006823d96ba17bf8ae43af",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "3fae689a2fa5f6a054e21169bfeae6ab6e822009781e2a029361c0d91997082c",
+      "leading_zero_bits": 2
     }
   ]
 }

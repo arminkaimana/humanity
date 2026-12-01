@@ -30,6 +30,7 @@ import {
   V2_VERSION,
   type EventKind,
 } from "./constants.js";
+import { checkLetterBody } from "./letter.js";
 
 export interface Event<B = unknown> {
   protocol: "HMP";
@@ -161,7 +162,8 @@ export function eventByteLength(event: Event): number {
 }
 
 export function maxEventBytes(kind: unknown): number {
-  return kind === "filter_list" ? V2_LIMITS.maxFilterListEventBytes : V2_LIMITS.maxEventBytes;
+  if (kind === "filter_list") return V2_LIMITS.maxFilterListEventBytes;
+  return kind === "letter" ? V2_LIMITS.maxLetterEventBytes : V2_LIMITS.maxEventBytes;
 }
 
 /** key_rotation.new_key_sig = sign("HMP:KEY_LINK:2", key_id_bytes(old key)) by the new key. */
@@ -377,6 +379,10 @@ export function validateEventShape(value: unknown): ValidationIssue[] {
         break;
       case "peer_hint":
         checkPeerHint(issues, body, value.network);
+        break;
+      case "letter":
+        checkLetterBody(issues, body, value.created_at);
+        if (value.prev !== null) issues.add("$.prev", "value", "Letters are never linked to other events");
         break;
     }
   }

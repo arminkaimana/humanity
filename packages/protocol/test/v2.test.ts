@@ -134,3 +134,55 @@ describe("HMP 2 behavior", () => {
     expect(claimedTimeAfterProof("2026-11-30T14:00:01Z", "2026-11-30T12:00:00Z")).toBe(true);
   });
 });
+
+describe("sealed letters (letters.json)", async () => {
+  const v2 = await import("../src/v2/index.js");
+  const { offlineTimeLock } = await import("../scripts/drand-tlock.js");
+  const letters = load("letters.json");
+  const events = new Map<string, any>(load("events.json").valid.map((c: any) => [c.id, c.signed.event]));
+  const time = (t: any) => (t.time_key ? t.time_key : offlineTimeLock([t.beacon]));
+  const opener = (o: any) => (o.code ? { code: o.code } : { secretKey: o.secret_key });
+
+  it("derives keys, codes, rounds and padding", () => {
+    for (const c of letters.letter_key) expect(Buffer.from(v2.deriveLetterKey(fromHex(c.k_r), fromHex(c.k_t))).toString("hex")).toBe(c.k);
+    for (const c of letters.code_keys) expect(Buffer.from(v2.deriveCodeKey(c.code, fromHex(c.salt))).toString("hex")).toBe(c.key);
+    for (const c of letters.codes) expect(v2.normalizeLetterCode(c.input)).toBe(c.normalized);
+    for (const c of letters.rounds) expect(v2.timeOfRound(c.round)).toBe(c.time);
+    for (const c of letters.round_at_or_after) expect(v2.roundAtOrAfter(new Date(c.time))).toBe(c.round);
+    for (const c of letters.padding) expect(v2.padLetter(fromHex(c.data)).length).toBe(c.padded_length);
+    for (const h of letters.unpad_invalid) expect(() => v2.unpadLetter(fromHex(h))).toThrow();
+  });
+
+  it("opens letters for their recipients only", async () => {
+    for (const c of letters.opening) {
+      const body = events.get(c.event_id).body;
+      expect(await v2.openLetter(body, c.network, opener(c.opener), time(c.time))).toEqual(c.content);
+    }
+    for (const c of letters.not_opening) {
+      const body = events.get(c.event_id).body;
+      await expect(v2.openLetter(body, c.network, opener(c.opener), time(c.time))).rejects.toMatchObject({ code: c.error });
+    }
+  });
+
+  it("refuses to open before the round is public", async () => {
+    const future = [...events.values()].find((e) => e.kind === "letter" && e.body.open_after > "2030")!;
+    await expect(v2.openLetter(future.body, "humanity-test", { secretKey: letters.keys.writer.secretKey }, offlineTimeLock([]))).rejects.toMatchObject({ code: "time_locked" });
+  });
+
+  it("seals a letter that verifies as an event", async () => {
+    const anna = v2.letterKeyPair();
+    const sealed = await v2.sealLetter({
+      network: "humanity-test",
+      content: { to: "Anna", from: null, body: "Hello.", language: "en", written_at: "2026-12-01T00:00:00Z" },
+      openAfter: new Date("2040-01-01T00:00:00Z"),
+      recipientKeys: [anna.publicKey],
+      codes: 1,
+      timeLock: offlineTimeLock([]),
+    });
+    const key = testing.testKey("letter-test");
+    const ev = v2.createEvent({ network: "humanity-test", kind: "letter", body: sealed.body, createdAt: "2026-12-01T00:00:00Z" }, key.secretKey, key.publicKey);
+    expect(v2.verifySignedEvent(ev.signed).ok).toBe(true);
+    expect((await v2.openLetter(sealed.body, "humanity-test", { code: sealed.codes[0]! }, sealed.timeKey)).body).toBe("Hello.");
+    await expect(v2.sealLetter({ network: "x-y", content: { to: "A", from: null, body: "x", language: "en", written_at: "2026-12-01T00:00:00Z" }, openAfter: new Date("2040-01-01T00:00:00Z"), recipientKeys: [], codes: 0, timeLock: offlineTimeLock([]) })).rejects.toMatchObject({ code: "invalid_content" });
+  });
+});

@@ -1,5 +1,15 @@
 # Specification changelog
 
+## 2.1-draft.2 — 2026-12-01
+
+The `letter` kind of HIP-0002, implemented. No requirement was removed or weakened beyond what 2.1-draft.1 records.
+
+- HMP-2 Section 4.8 (new): sealed letters, with their validity rules, encryption (X-Wing, XChaCha20-Poly1305, HKDF-SHA256, drand tlock), letter codes and the duties of creating software.
+- HMP-2 Sections 1, 1.2, 3.1, 3.3: letter primitives, four `HMP:LETTER*:2` separators, the `letter` kind, a 65536-byte size limit for letters.
+- HMP-2 Sections 0, 11, 12, 14: letters described as the only private content of HMP, a threat row, `letters.json`.
+- HIP-0002 Section 4 now points to HMP-2 Section 4.8 instead of repeating it. Changes from the proposal: letter codes are 30 characters (150 bits) with an HKDF key instead of 25 characters with scrypt, and a letter has at most 8 slots, so that every letter fits in 65536 bytes.
+- HIP-0002 status: Proposed.
+
 ## 2.1-draft.1 — 2026-12-01
 
 Decided by the project operator on 2026-12-01 ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) Section 2): "this project has only one protocol, and it is HMP, and everything goes through it"; letters "must be in the network and wait for their address", and notes must live in iCloud or Google Drive because a phone "can be broken or lost" (translated from Russian). The operator was told beforehand that encrypted letters in a permanent public archive cannot be deleted and may become readable if the cipher breaks.
