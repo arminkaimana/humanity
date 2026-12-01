@@ -6,7 +6,7 @@ import { Button, Empty, HeaderAction, Icon, Notice, Screen, Segmented, Sheet, us
 import { LettersPane } from "./LettersPane";
 import { useApp } from "./context";
 import { formatDate } from "./format";
-import { useNav } from "./nav";
+import { useNav, type NoteSeed } from "./nav";
 import { RADIUS, S, TYPE } from "./theme";
 
 function PrivateMark() {
@@ -29,7 +29,7 @@ export function NotesScreen() {
   const [query, setQuery] = useState("");
   const [list, setList] = useState<Note[]>([]);
   const [total, setTotal] = useState(0);
-  const [editing, setEditing] = useState<{ note: Note | null; seed?: string } | null>(null);
+  const [editing, setEditing] = useState<{ note: Note | null; seed?: NoteSeed } | null>(null);
 
   const reload = useCallback(() => {
     notes.list(query).then(setList, () => setList([]));
@@ -37,7 +37,7 @@ export function NotesScreen() {
   }, [notes, query]);
   useEffect(reload, [reload, dataVersion]);
 
-  // Text handed over from Write ("Keep it private instead") opens as a new private note.
+  // Text handed over from Write ("Keep it private instead") or shared into the app opens as a new private note.
   useEffect(() => {
     if (noteSeed !== null) {
       setMode("notes");
@@ -119,11 +119,11 @@ export function NotesScreen() {
   );
 }
 
-function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: string; onDone: () => void }) {
+function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed; onDone: () => void }) {
   const { notes, t } = useApp();
   const theme = useTheme();
   const [title, setTitle] = useState(note?.title ?? "");
-  const [body, setBody] = useState(note?.body ?? seed ?? "");
+  const [body, setBody] = useState(note?.body ?? seed?.text ?? "");
   const dirty = note ? title !== note.title || body !== note.body : title.trim() !== "" || body.trim() !== "";
 
   const save = async () => {
@@ -160,7 +160,7 @@ function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: string; 
         <PrivateMark />
         {seed ? (
           <View style={{ marginTop: S.md }}>
-            <Notice>{t("notes.fromWrite")}</Notice>
+            <Notice>{t(seed.from === "share" ? "notes.fromShare" : "notes.fromWrite")}</Notice>
           </View>
         ) : null}
         <TextInput

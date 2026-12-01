@@ -64,7 +64,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
       '@noble/ciphers':
-        specifier: ^2.4.0
+        specifier: 2.4.0
         version: 2.4.0
       '@noble/hashes':
         specifier: 2.4.0
@@ -72,12 +72,18 @@ importers:
       expo:
         specifier: ~58.1.0
         version: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-background-task:
+        specifier: ~58.0.13
+        version: 58.0.13(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
       expo-battery:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.0)(react@19.3.0)
       expo-crypto:
         specifier: ~58.0.9
         version: 58.0.9(expo@58.1.0)
+      expo-dev-client:
+        specifier: ~58.0.22
+        version: 58.0.22(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
       expo-document-picker:
         specifier: ~58.0.5
         version: 58.0.5(expo@58.1.0)
@@ -108,6 +114,9 @@ importers:
       expo-status-bar:
         specifier: ~58.0.5
         version: 58.0.5(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      expo-task-manager:
+        specifier: ~58.0.14
+        version: 58.0.14(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -2338,6 +2347,11 @@ packages:
       react: '*'
       react-native: '*'
 
+  expo-background-task@58.0.13:
+    resolution: {integrity: sha512-1AbMsRPgD9eHgvWWhNCdPwR7u4J2c1pCZDWjZ0NiNVkbaVof5Jqaqk8I6vWN+Z9taFD+C9ACE61PsK3NIJqSzg==}
+    peerDependencies:
+      expo: '*'
+
   expo-battery@58.0.4:
     resolution: {integrity: sha512-yX5n2pAUxY95wfL1CU20E5ZDoIA8P8qV1vMf6yZ6e31gMAUEBSpSbnjKJiA5hflIhWg2V3NsnrDSQGXXXJS43Q==}
     peerDependencies:
@@ -2354,6 +2368,28 @@ packages:
     resolution: {integrity: sha512-+3IFQfHZKpGBxdtKQuCGB24HfnL7ZPq1HAVTjlO5LXwu+cqt4dvgRIDrCs07HPMj+a+ZRQnVrKDbXoo1Yq+PxQ==}
     peerDependencies:
       expo: '*'
+
+  expo-dev-client@58.0.22:
+    resolution: {integrity: sha512-/3UVlKO9AvrG6ZiLie4UVAG6EvUlC3BwFwPPJbRSVdGjO1RMrPd7htKlA8jGW0D//94SnNGMDw3zwn1oAdgOUg==}
+    peerDependencies:
+      expo: '*'
+
+  expo-dev-launcher@58.1.0:
+    resolution: {integrity: sha512-mM6u9Hs8VL9p6xLR87lYBWmqLS3lRQOAl8uhRcYl3Pu+jC5l3/vJZD22+A5mRJgiDjImulXD36iZWrY+QVbj1w==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
+  expo-dev-menu-interface@58.0.2:
+    resolution: {integrity: sha512-9InDNbxNWz4cQN7dsvD2+GBd4IFfsnfkWJHMHxwpoa8U3crHxc6oeV5VV4Zgg8uC2IdNjWmhNqtgC2Vdnq/JVg==}
+    peerDependencies:
+      expo: '*'
+
+  expo-dev-menu@58.0.13:
+    resolution: {integrity: sha512-7p1wBpNV8g7hV7GGj8/sllwQi07jJDneZDKZuGpjNL8MIYn7FfjnZbiJIVtP8vZZfb7WHKJFykCbAQCHIM36DQ==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
 
   expo-document-picker@58.0.5:
     resolution: {integrity: sha512-DHv8GhjDwu2BbDWhV2j52iaqwWsA9P7n5nAwreiKRGQSxv0wpF/C0Cqpqj1B72io8E2KXddwxxKPWVPlV/kgtA==}
@@ -2378,6 +2414,9 @@ packages:
     peerDependencies:
       expo: '*'
 
+  expo-json-utils@58.0.1:
+    resolution: {integrity: sha512-jNHNElOUPz2/vW3CbDKRn6tTF6eE9wwVbh/Isnqp5c/CdTcONzFVR3YHN3WQ05PnkmieyEqVfeOusOd1X9FDtQ==}
+
   expo-keep-awake@58.0.4:
     resolution: {integrity: sha512-zXJJRBwMpWl2Q2Aj9rksMe1ncz6aphOPqYnG3rTkCFALZiM22xQCqpQqBloDcQ6g4RdGTy++lRnsDX7MWpK1qw==}
     peerDependencies:
@@ -2389,6 +2428,11 @@ packages:
     peerDependencies:
       expo: '*'
       react: '*'
+
+  expo-manifests@58.0.1:
+    resolution: {integrity: sha512-fVeJJ71Fj8FJgcAUggn6QIsm7CTxsXFgekLl4pEPHgON6fmcxog63FGO0sisQ3F6yUWFR4nn8iJmgBp1Exs7ew==}
+    peerDependencies:
+      expo: '*'
 
   expo-modules-autolinking@58.1.0:
     resolution: {integrity: sha512-JAegkS+nC4LVEgKMHAnpWhUxs1BYHHaTJnncVW2EQION1bVz0y8/wEglAeGV+oq4BNS1V7s8zCMTZU0hMi28bA==}
@@ -2452,6 +2496,17 @@ packages:
       expo: '*'
       react: '*'
       react-native: '*'
+
+  expo-task-manager@58.0.14:
+    resolution: {integrity: sha512-a8GFlS0pcL7P7FFY9nukmeQz9gBpRFftXDEdA08NkWZDjVn2VNjdJw2nSbElEnLQCLYzKMkITJLbnixXqVoQdQ==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
+
+  expo-updates-interface@58.0.1:
+    resolution: {integrity: sha512-OF+3BtMXtUsXWDfpHVNus9yHpx7WjMwjxDfeeN9LQBYSq/UtYmNNHBSfzChYTuqljWFSOAHRfsDykV9EB73Wlg==}
+    peerDependencies:
+      expo: '*'
 
   expo@58.1.0:
     resolution: {integrity: sha512-Q0KDTf0zAP7yaVnYgQXMBnLh3soQf2Di2pCZABOz8xeDzS+fPv5SE25NLsJTDE59ZVz6+p3ejxYgVduQcsllRQ==}
@@ -3592,6 +3647,9 @@ packages:
   unicode-property-aliases-ecmascript@2.2.0:
     resolution: {integrity: sha512-hpbDzxUY9BFwX+UeBnxv3Sh1q7HFxj48DTmXchNgRa46lO8uj3/1iEn3MiNUYTg1g9ctIqXCCERn8gYZhHC5lQ==}
     engines: {node: '>=4'}
+
+  unimodules-app-loader@58.0.2:
+    resolution: {integrity: sha512-d7vZN9/awIwPCqzfw1qR/geJEzv3ElW0VdwXFnPw29QZYoAZI0jqXGKPZVG1vQCfhEiWJtBX/nVm1XI8wshrDg==}
 
   unpipe@1.0.0:
     resolution: {integrity: sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ==}
@@ -5960,6 +6018,13 @@ snapshots:
       - supports-color
       - typescript
 
+  expo-background-task@58.0.13(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-task-manager: 58.0.14(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
+    transitivePeerDependencies:
+      - react-native
+
   expo-battery@58.0.4(expo@58.1.0)(react@19.3.0):
     dependencies:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
@@ -5978,6 +6043,35 @@ snapshots:
   expo-crypto@58.0.9(expo@58.1.0):
     dependencies:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+
+  expo-dev-client@58.0.22(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-dev-launcher: 58.1.0(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
+      expo-dev-menu: 58.0.13(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
+      expo-dev-menu-interface: 58.0.2(expo@58.1.0)
+      expo-manifests: 58.0.1(expo@58.1.0)
+      expo-updates-interface: 58.0.1(expo@58.1.0)
+    transitivePeerDependencies:
+      - react-native
+
+  expo-dev-launcher@58.1.0(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)):
+    dependencies:
+      '@expo/schema-utils': 58.0.3
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-dev-menu: 58.0.13(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))
+      expo-manifests: 58.0.1(expo@58.1.0)
+      react-native: 0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)
+
+  expo-dev-menu-interface@58.0.2(expo@58.1.0):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+
+  expo-dev-menu@58.0.13(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-dev-menu-interface: 58.0.2(expo@58.1.0)
+      react-native: 0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)
 
   expo-document-picker@58.0.5(expo@58.1.0):
     dependencies:
@@ -5998,6 +6092,8 @@ snapshots:
     dependencies:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
 
+  expo-json-utils@58.0.1: {}
+
   expo-keep-awake@58.0.4(expo@58.1.0)(react@19.3.0):
     dependencies:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
@@ -6008,6 +6104,11 @@ snapshots:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
       react: 19.3.0
       rtl-detect: 1.1.2
+
+  expo-manifests@58.0.1(expo@58.1.0):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      expo-json-utils: 58.0.1
 
   expo-modules-autolinking@58.1.0(typescript@7.0.2):
     dependencies:
@@ -6079,6 +6180,16 @@ snapshots:
       expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)
+
+  expo-task-manager@58.0.14(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+      react-native: 0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0)
+      unimodules-app-loader: 58.0.2
+
+  expo-updates-interface@58.0.1(expo@58.1.0):
+    dependencies:
+      expo: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
 
   expo@58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@18.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2):
     dependencies:
@@ -7471,6 +7582,8 @@ snapshots:
   unicode-match-property-value-ecmascript@2.2.1: {}
 
   unicode-property-aliases-ecmascript@2.2.0: {}
+
+  unimodules-app-loader@58.0.2: {}
 
   unpipe@1.0.0: {}
 

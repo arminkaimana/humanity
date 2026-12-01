@@ -173,7 +173,7 @@ export const es: Record<MessageKey, string> = {
   "guardian.peerError": "{peer}: {error}",
   "guardian.networkMismatch": "El relé sirve «{relay}», pero esta copia pertenece a «{copy}». Elimina la copia para cambiar de red.",
   "guardian.verifiedNote": "Cada evento se verifica en este dispositivo antes de guardarse. Esta versión de la aplicación no sirve su copia a otros; la mantiene lista para exportarla y recuperarla.",
-  "guardian.whenOpen": "Esta versión sincroniza mientras la aplicación está abierta, como mucho cada 15 minutos.",
+  "guardian.whenOpen": "Sincroniza mientras la app está abierta, como mucho cada 15 minutos, y en segundo plano cuando el sistema lo permite, con las mismas condiciones.",
   "settings.title": "Ajustes",
   "settings.relay": "Relé",
   "settings.relayHelp": "El relé del que lee esta aplicación y en el que publica. Sirve cualquier relé HMP 2; el predeterminado es una comodidad, nunca un requisito.",
@@ -297,4 +297,9 @@ export const es: Record<MessageKey, string> = {
   "transfer.error.wrong_code": "El código no abre este archivo. Revisa el código; si es correcto, el archivo se modificó o está dañado.",
   "transfer.error.damaged": "El archivo está dañado o lo creó una versión más nueva de la app.",
   "transfer.error.other": "No se pudo leer el archivo: {message}",
+  "guardian.background.synced": "En segundo plano {date}: {n} nuevos.",
+  "guardian.background.skipped": "En segundo plano {date}: esperó a que se cumplieran tus condiciones.",
+  "guardian.background.failed": "En segundo plano {date}: no se pudo sincronizar ({error}).",
+  "guardian.background.test": "Ejecutar ahora el trabajo de la tarea en segundo plano (compilación de desarrollo)",
+  "notes.fromShare": "Guardado desde el menú Compartir. Esta nota es privada y no se publicará.",
 };

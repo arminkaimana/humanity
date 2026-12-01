@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemeContext, useTheme, type IconName } from "./src/ui/components";
 import { AppProvider, useApp } from "./src/ui/context";
-import { NavContext, type Nav, type Tab } from "./src/ui/nav";
+import { NavContext, type Nav, type NoteSeed, type Tab } from "./src/ui/nav";
+import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
 import { DARK, FONT_FILES, LIGHT, S, TYPE } from "./src/ui/theme";
 import { NotesScreen } from "./src/ui/NotesScreen";
 import { WriteScreen } from "./src/ui/WriteScreen";
@@ -27,8 +28,36 @@ function Shell() {
   const { t } = useApp();
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>("notes");
-  const [noteSeed, setNoteSeed] = useState<string | null>(null);
+  const [noteSeed, setNoteSeed] = useState<NoteSeed | null>(null);
   const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed }), [tab, noteSeed]);
+
+  // Text or a link shared from another app's share menu opens as a new private note (SPECIFICATION Section 9). Only
+  // the raw payload is read: expo-sharing's useIncomingShare would also "resolve" a shared link by fetching the page,
+  // which nobody asked for, so it is not used.
+  useEffect(() => {
+    const take = () => {
+      let payloads: ReturnType<typeof getSharedPayloads> = [];
+      try {
+        payloads = getSharedPayloads();
+      } catch {
+        return; // Expo Go and builds without the share extension.
+      }
+      if (payloads.length === 0) return;
+      const text = payloads
+        .filter((p) => p.shareType === "text" || p.shareType === "url")
+        .map((p) => p.value.trim())
+        .filter(Boolean)
+        .join("\n\n");
+      clearSharedPayloads();
+      if (text) {
+        setNoteSeed({ text, from: "share" });
+        setTab("notes");
+      }
+    };
+    take();
+    const sub = AppState.addEventListener("change", (state) => state === "active" && take());
+    return () => sub.remove();
+  }, []);
   return (
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top", "left", "right"]}>

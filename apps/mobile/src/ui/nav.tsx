@@ -2,12 +2,20 @@ import { createContext, useContext } from "react";
 
 export type Tab = "notes" | "write" | "read" | "guardian" | "settings";
 
+export interface NoteSeed {
+  text: string;
+  from: "write" | "share";
+}
+
 export interface Nav {
   tab: Tab;
   go(tab: Tab): void;
-  /** Text handed from Write to a new private note ("Keep it private instead"); consumed by Notes. */
-  noteSeed: string | null;
-  setNoteSeed(text: string | null): void;
+  /**
+   * Text that opens as a new private note, consumed by Notes: handed from Write ("Keep it private instead") or shared
+   * into the app from another app's share menu.
+   */
+  noteSeed: NoteSeed | null;
+  setNoteSeed(seed: NoteSeed | null): void;
 }
 
 export const NavContext = createContext<Nav | null>(null);

@@ -152,7 +152,7 @@ function WriteFlow({ info, draft, setDraft, keyChoice, setKeyChoice, onClose, on
     goTo(step + 1);
   };
   const keepPrivate = () => {
-    nav.setNoteSeed(draft.content);
+    nav.setNoteSeed({ text: draft.content, from: "write" });
     setDraft(null);
     onClose();
     nav.go("notes");

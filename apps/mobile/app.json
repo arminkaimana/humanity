@@ -27,7 +27,24 @@
     "plugins": [
       "expo-sqlite",
       "expo-secure-store",
-      "expo-sharing",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain"
+            ]
+          }
+        }
+      ],
       "expo-localization",
       [
         "expo-font",
@@ -38,7 +55,9 @@
             "./assets/fonts/SourceSerif4Display-Semibold.ttf"
           ]
         }
-      ]
-    ]
+      ],
+      "expo-background-task"
+    ],
+    "scheme": "humanity"
   }
 }

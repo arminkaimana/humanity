@@ -171,7 +171,7 @@ export const en = {
   "guardian.peerError": "{peer}: {error}",
   "guardian.networkMismatch": "The relay serves “{relay}”, but this copy belongs to “{copy}”. Delete the copy to switch networks.",
   "guardian.verifiedNote": "Every event is verified on this device before it is kept. This version of the app does not serve its copy to others; it keeps it ready for export and recovery.",
-  "guardian.whenOpen": "This version syncs while the app is open, at most every 15 minutes.",
+  "guardian.whenOpen": "Syncs while the app is open, at most every 15 minutes, and in the background when the system allows it, under the same conditions.",
   "settings.title": "Settings",
   "settings.relay": "Relay",
   "settings.relayHelp": "The relay this app reads from and publishes to. Any HMP 2 relay works; the default one is a convenience, never a requirement.",
@@ -295,6 +295,11 @@ export const en = {
   "transfer.error.wrong_code": "The code does not open this file. Check the code; if it is right, the file was changed or damaged.",
   "transfer.error.damaged": "The file is damaged or was made by a newer version of the app.",
   "transfer.error.other": "Could not read the file: {message}",
+  "guardian.background.synced": "In the background {date}: {n} new.",
+  "guardian.background.skipped": "In the background {date}: waited for your conditions.",
+  "guardian.background.failed": "In the background {date}: could not sync ({error}).",
+  "guardian.background.test": "Run the background task's work now (development build)",
+  "notes.fromShare": "Saved from the share menu. This note is private and will not be published.",
 } as const;
 
 export type MessageKey = keyof typeof en;

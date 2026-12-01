@@ -10,7 +10,8 @@ A local-first app for iOS and Android built with Expo (SDK 58, React Native 0.88
 | Letters | Private letters to the future, beside notes (Section 9): who the letter is for, the text, and an opening date 1 to 25 years ahead (at most 100). Until that date only the recipient and the date are shown; opening early is possible after a confirmation and is recorded. Letters are never turned into HMP events. |
 | Write | Public memory with the website's safeguards (Section 6.3): new key per memory by default (or a key kept in the device's secure storage, with the linkability warning), a full preview of every public field, four confirmations, proof of work at the relay's minimum computed in small chunks so the interface stays responsive, a 24-hour hold on the device, and publishing only by an explicit action. Publishing during the hold needs a separate confirmation. Relay refusals are explained in plain words; network failures and temporary refusals leave the memory held. |
 | Explore | Memories from the chosen relay, each verified on the device (`v2.verifySignedEvent`) before it is shown. The claimed date is labeled as the author's statement. |
-| Guardian | Off by default. A storage limit from 10 MB to 5 GB, Wi-Fi and charging conditions on by default, the whole archive or 1/4 … 1/256 of it, with the segment chosen from the relay's manifests to favor parts few Guardians announced. Syncing and storage are the node's own code (`@humanity/core/portable`), so every event is verified before it is kept. The copy is in its own database and can be deleted on its own. |
+| Guardian | Off by default. Syncs while the app is open and, in an app build, as a system background task under the same conditions. A storage limit from 10 MB to 5 GB, Wi-Fi and charging conditions on by default, the whole archive or 1/4 … 1/256 of it, with the segment chosen from the relay's manifests to favor parts few Guardians announced. Syncing and storage are the node's own code (`@humanity/core/portable`), so every event is verified before it is kept. The copy is in its own database and can be deleted on its own. |
+| Share menu | Text or a link shared from another app's share menu opens as a new private note marked "Saved from the share menu" (iOS share extension, Android `ACTION_SEND` for text). Only the raw text is kept; the app does not fetch the linked page. Needs an app build. |
 | Transfer | Settings › Move to another device (Section 9: device-to-device transfer, no server). One file holds notes, letters, memories held or published from this phone and settings, and the author key only if the person switches it on. It is encrypted with XChaCha20-Poly1305 (`@noble/ciphers`) under a key derived by scrypt (`@noble/hashes`) from a one-time 100-bit code shown on screen, never stored in the file. The person sends the file by AirDrop, Nearby Share, a cable or anything else; the other device picks it and types the code. Nothing already on the receiving device is replaced, and keeping a transferred key is a separate confirmation. |
 | Network | Default relay `https://humanmemoryprotocol.org`; the app uses the network the relay announces (today the test network `humanity-preview-3`, and the public network `humanity` once it starts). Every screen that reads or publishes shows the network, and test networks are labeled as such. Any HMP 2 relay can be chosen in Settings. |
 | Languages | English, Russian, Spanish (identical keys and placeholders, checked by tests). Light and dark themes in the palette of Section 6.1. |
@@ -31,11 +32,11 @@ The direction came from three design reviews (platform conventions; editorial id
 
 ## Not in this version
 
-- The Guardian syncs only while the app is open (at most every 15 minutes, and only when the person's conditions are met). Background sync, serving the copy to others and exporting it as an HMP 2 archive are not implemented.
-- No saving from the system share menu and no background Guardian sync yet: both need a native build (a share extension and a background task), which Expo Go cannot run and which needs CocoaPods (iOS) or the Android SDK on the build machine. No desktop build (Section 9).
+- Background Guardian sync runs only when the operating system schedules it (iOS decides how often; typically while charging on Wi-Fi), and only in an app build, not in Expo Go.
+- No desktop build (Section 9). Serving the Guardian copy to others and exporting it as an HMP 2 archive are not implemented.
 - Transfer files take a few seconds to encrypt or decrypt in a debug build, because scrypt runs in JavaScript; the interface waits with a spinner meanwhile.
 - No retraction or key rotation from the app.
-- Only tested in the iOS Simulator (in Expo Go). Not tested on an Android emulator or on a physical device. No store build.
+- Tested in the iOS Simulator, in Expo Go and as a development build (`npx expo run:ios`): the share extension was checked from Safari, and the background task's work was run by hand, because iOS Simulator does not schedule background tasks. Not tested on Android or on a physical device. No store build.
 
 ## Running it
 
@@ -47,7 +48,22 @@ cd apps/mobile
 npx expo start --go
 ```
 
-Press `i` for the iOS Simulator or `a` for an Android emulator. To test publishing without touching the official relay, run a local relay and set `http://127.0.0.1:8870` in Settings (the Android emulator reaches the host as `http://10.0.2.2:8870`):
+Press `i` for the iOS Simulator or `a` for an Android emulator. Expo Go runs everything except the share extension and the background Guardian task; for those, build the app itself (iOS needs Xcode and CocoaPods, Android the Android SDK):
+
+```bash
+npx expo run:ios       # or: npx expo run:android
+```
+
+If the app starts with "Cannot find native module 'ExpoSQLite'", the files in `node_modules` carry the macOS `hidden` flag (some tools set it on whole folders), and Expo's module scanner skips hidden files. Clear it and reinstall the pods:
+
+```bash
+chflags -R nohidden node_modules ../../node_modules
+(cd ios && pod install)
+```
+
+The generated `ios/` and `android/` folders are not committed; `app.json` and its config plugins are the source. On iOS the share extension uses the app group `group.org.humanmemoryprotocol.app`, which must be registered with the Apple team before a device or store build.
+
+To test publishing without touching the official relay, run a local relay and set `http://127.0.0.1:8870` in Settings (the Android emulator reaches the host as `http://10.0.2.2:8870`):
 
 ```bash
 humanity node init --dir /tmp/relay --network humanity-local-test --mode relay --min-difficulty 12

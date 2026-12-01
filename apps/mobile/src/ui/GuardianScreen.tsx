@@ -4,6 +4,7 @@ import type { MessageKey } from "../i18n";
 import { MAX_QUOTA_MB, QUOTA_PRESETS_MB, SEGMENT_BITS_CHOICES, clearGuardian, quotaBytes, rankSegments } from "../logic/guardian";
 import { Button, Group, Loading, Notice, Options, P, Row, Screen, SwitchRow, useTheme } from "./components";
 import { useApp } from "./context";
+import { guardianPass } from "../platform/background";
 import { formatBytes, formatDate, formatMb } from "./format";
 import { useNav } from "./nav";
 import { NetworkBanner } from "./NetworkBanner";
@@ -102,6 +103,15 @@ export function GuardianScreen() {
               })}
             </Text>
           ) : null}
+          {guardian.background ? (
+            <Text style={[TYPE.meta, { color: theme.text3, marginTop: S.xs }]}>
+              {guardian.background.outcome === "synced"
+                ? t("guardian.background.synced", { date: formatDate(guardian.background.at, locale), n: guardian.background.detail })
+                : guardian.background.outcome === "skipped"
+                  ? t("guardian.background.skipped", { date: formatDate(guardian.background.at, locale) })
+                  : t("guardian.background.failed", { date: formatDate(guardian.background.at, locale), error: guardian.background.detail })}
+            </Text>
+          ) : null}
           <View style={{ marginTop: S.md }}>
             {full ? <Notice kind="warning">{t("guardian.quotaReached")}</Notice> : null}
             {peerErrors.map((p) => (
@@ -111,6 +121,7 @@ export function GuardianScreen() {
             ))}
             {errorText ? <Notice kind="error">{errorText}</Notice> : null}
             {guardian.syncing ? <Loading label={t("guardian.syncing")} /> : <Button label={t("guardian.syncNow")} icon="sync-outline" onPress={sync} />}
+            {__DEV__ ? <Button kind="plain" label={t("guardian.background.test")} onPress={() => void guardianPass().finally(() => void refreshGuardian())} /> : null}
           </View>
         </View>
       </Group>

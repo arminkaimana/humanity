@@ -12,6 +12,7 @@ import { preparePersonal, prepareGuardian } from "../logic/schema";
 import { SettingsStore } from "../logic/settings";
 import { ExpoSqlDatabase } from "../platform/db";
 import { readConditions } from "../platform/device";
+import { syncBackgroundRegistration, type BackgroundRun } from "../platform/background";
 
 export type Load<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "error"; error: string };
 
@@ -22,6 +23,8 @@ export interface GuardianState {
   syncing: boolean;
   last: { at: string; report: SyncReport } | null;
   error: string | null;
+  /** The last run of the background task, if the system has run it. */
+  background: BackgroundRun | null;
 }
 
 interface AppValue {
@@ -117,7 +120,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     };
   }, [relay, infoTick]);
 
-  const [guardian, setGuardian] = useState<GuardianState>({ settings: opened.guardian, stats: null, blockers: [], syncing: false, last: null, error: null });
+  const [guardian, setGuardian] = useState<GuardianState>({ settings: opened.guardian, stats: null, blockers: [], syncing: false, last: null, error: null, background: null });
   const guardianRef = useRef(guardian);
   guardianRef.current = guardian;
   const lastAuto = useRef(0);
@@ -126,7 +129,8 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     const s = guardianRef.current.settings;
     const stats = s.network ? await guardianStats(opened.guardianDb, s.network, systemClock) : null;
     const env = await readConditions();
-    setGuardian((g) => ({ ...g, stats, blockers: blockers(g.settings, env, stats) }));
+    const background = await opened.settings.get<BackgroundRun | null>("guardian.background", null);
+    setGuardian((g) => ({ ...g, stats, background, blockers: blockers(g.settings, env, stats) }));
   }, [opened]);
 
   const updateGuardian = useCallback(
@@ -135,6 +139,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
       await opened.settings.set("guardian", next);
       guardianRef.current = { ...guardianRef.current, settings: next };
       setGuardian((g) => ({ ...g, settings: next }));
+      await syncBackgroundRegistration(next.enabled);
       await refreshGuardian();
     },
     [opened, refreshGuardian],
@@ -167,6 +172,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
 
   // Automatic Guardian syncs while the app is open, only when the person's conditions are met.
   useEffect(() => {
+    void syncBackgroundRegistration(guardianRef.current.settings.enabled);
     void refreshGuardian();
     const tick = () => {
       const g = guardianRef.current;
