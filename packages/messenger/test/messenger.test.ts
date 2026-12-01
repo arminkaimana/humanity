@@ -3,6 +3,7 @@ import { ManualClock, hmp2 } from "@humanity/core";
 import { initialMigrations, migrate } from "@humanity/database";
 import { SqliteDatabase } from "@humanity/database/sqlite";
 import { createRelayApp } from "@humanity/server";
+import { encode, keyPackageEncoder, type KeyPackage } from "ts-mls";
 import { HttpRelay, MemoryStore, Messenger, parseContactLink, type FetchFn } from "../src/index";
 
 const NET = "humanity-messenger-test";
@@ -214,5 +215,35 @@ describe("leaving and removing", () => {
     await carol.sync();
     expect(await texts(carol, chat)).toEqual(["Welcome, Dave."]);
     expect((await carol.messages(chat)).some((x) => x.kind === "joined" && x.about === dave.identity.publicKey)).toBe(true);
+  });
+});
+
+describe("single-use key packages", () => {
+  it("replaces a used key package at once and forgets its private key after the grace period", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const bobStore = new MemoryStore();
+    const { m: bob } = await person(r, "person", bobStore);
+    const { m: carol } = await person(r);
+    const kps = async () => (await bobStore.list("kp:")).map(([, v]) => JSON.parse(v) as { ref: string; used_at?: string });
+
+    const before = await alice.fetchKeyPackage(bob.identity.publicKey);
+    await alice.createChat([bob.identity.publicKey]);
+    await bob.sync();
+    const after = await kps();
+    expect(after.filter((k) => k.used_at)).toHaveLength(1);
+    expect(after.filter((k) => !k.used_at)).toHaveLength(2);
+
+    // The next person gets a key package nobody has used.
+    const next = await carol.fetchKeyPackage(bob.identity.publicKey);
+    expect(next).not.toBeNull();
+    const ref = (k: KeyPackage) => Buffer.from(encode(keyPackageEncoder, k)).toString("hex");
+    expect(ref(next!.keyPackage)).not.toBe(ref(before!.keyPackage));
+    await carol.createChat([bob.identity.publicKey]);
+    expect((await bob.sync()).joined).toHaveLength(1);
+
+    r.clock.advance(3 * 86_400_000);
+    await bob.publishKeyPackages();
+    expect((await kps()).some((k) => k.used_at)).toBe(false);
   });
 });

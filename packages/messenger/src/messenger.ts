@@ -101,6 +101,8 @@ interface StoredKeyPackage {
   private: string;
   expires_at: string;
   mailbox: string;
+  /** When a Welcome used it. Used key packages are replaced at once and their private keys deleted after a grace period. */
+  used_at?: string;
 }
 
 interface StoredGroup {
@@ -121,6 +123,8 @@ interface StoredGroup {
 
 const MAILBOX_LABEL = "HMP mailbox 2";
 const DAY = 86_400_000;
+/** How long a used key package can still accept a Welcome, for someone who fetched it at the same moment. */
+const USED_GRACE_MS = 2 * DAY;
 const stamp = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const MAX_TEXT = 4000;
 
@@ -217,8 +221,11 @@ export class Messenger {
     const now = this.opts.now();
     const soon = new Date(now.getTime() + 7 * DAY);
     const all = await this.keyPackages();
-    for (const k of all) if (Date.parse(k.expires_at) <= now.getTime()) await this.store.delete(`kp:${k.ref}`);
-    const fresh = all.filter((k) => Date.parse(k.expires_at) > soon.getTime());
+    // Expired ones, and used ones after the grace period: deleting the private key means a Welcome captured now
+    // cannot be opened later (RFC 9420 Section 16.8, key packages are meant to be used once).
+    for (const k of all)
+      if (Date.parse(k.expires_at) <= now.getTime() || (k.used_at && Date.parse(k.used_at) + USED_GRACE_MS <= now.getTime())) await this.store.delete(`kp:${k.ref}`);
+    const fresh = all.filter((k) => !k.used_at && Date.parse(k.expires_at) > soon.getTime());
     let published = 0;
     for (let i = fresh.length; i < target; i++) {
       const kp = await generateKeyPackage({ credential: { credentialType: defaultCredentialTypes.basic, identity: fromBase64url(this.identity.publicKey, 32) }, cipherSuite: this.cs });
@@ -530,6 +537,10 @@ export class Messenger {
           if (await this.store.get(`group:${id}`)) continue;
           await this.saveGroup({ id, state: "", title: null, left: [], ended: null, members: [], mailboxes: [], cursor: "", seen: [] }, state);
           joined.push(id);
+          if (!kp.used_at) {
+            kp.used_at = stamp(this.opts.now());
+            await this.store.set(`kp:${kp.ref}`, JSON.stringify(kp));
+          }
         } catch {
           /* not for us, or damaged: ignore */
         }
@@ -539,6 +550,8 @@ export class Messenger {
       if (!res.more) break;
     }
     for (const id of joined) await this.learnRoles(id);
+    // A used key package is replaced at once, so that the next person who starts a chat gets an unused one.
+    if (joined.length) await this.publishKeyPackages().catch(() => 0);
     return joined;
   }
 

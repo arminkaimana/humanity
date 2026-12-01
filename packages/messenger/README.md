@@ -44,6 +44,5 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 
 ## Current limits
 
-- Key packages are reused until they expire, which weakens forward secrecy for the first messages of a new chat compared with single-use key packages.
 - One relay per messenger. MLS state lives on one device and is not moved by the app's device transfer.
 - No attachments, push notifications or multiple devices per person yet (HIP-0003 Section 12).
