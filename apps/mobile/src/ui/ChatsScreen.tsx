@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Messenger } from "@humanity/messenger";
-import { Button, Empty, Field, HeaderAction, Icon, Loading, Notice, P, Screen, Sheet, confirmAlert, useTheme } from "./components";
+import { Button, Empty, Field, Group, HeaderAction, Icon, Loading, Notice, P, Row, Screen, SectionLabel, Sheet, confirmAlert, useTheme } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { useNav } from "./nav";
@@ -96,7 +96,7 @@ export function ChatsScreen() {
                 <Pressable
                   key={c.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${title(c)}${bot ? `, ${t("chats.hasBot")}` : ""}${c.last ? `, ${c.last.text}` : ""}`}
+                  accessibilityLabel={`${title(c)}${bot ? `, ${t("chats.hasBot")}` : ""}${c.last?.kind === "text" ? `, ${c.last.text}` : ""}`}
                   onPress={() => setOpen(c.id)}
                   style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg, paddingVertical: S.md, minHeight: 64 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }, pressed && { backgroundColor: theme.surface1 }]}
                 >
@@ -106,7 +106,7 @@ export function ChatsScreen() {
                       {title(c)}
                     </Text>
                     <Text numberOfLines={1} style={[TYPE.meta, { color: theme.text3, marginTop: 2 }]}>
-                      {c.last ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
+                      {c.ended ? t(c.ended === "left" ? "chats.endedLeft" : "chats.endedRemoved") : c.last?.kind === "text" ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
                     </Text>
                   </View>
                   <Icon name="chevron-forward" size={16} color={theme.text3} />
@@ -205,7 +205,9 @@ function AddSheet({ m, initial, onClose }: { m: Messenger; initial: string; onCl
   );
 }
 
-function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string; names: Record<string, { name: string | null; bot: boolean }>; onClose: () => void }) {
+type Names = Record<string, { name: string | null; bot: boolean }>;
+
+function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string; names: Names; onClose: () => void }) {
   const { t, locale, chatsVersion, chatsChanged } = useApp();
   const theme = useTheme();
   const [chat, setChat] = useState<Chat | null>(null);
@@ -213,6 +215,7 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [membersOpen, setMembersOpen] = useState(false);
   const list = useRef<FlatList<ChatMessage>>(null);
 
   const reload = useCallback(() => {
@@ -221,9 +224,10 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   }, [m, chatId]);
   useEffect(reload, [reload, chatsVersion]);
 
-  const who = (k: string) => names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`;
+  const who = (k: string) => (k === m.identity.publicKey ? t("chats.you") : (names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`));
   const bots = (chat?.members ?? []).filter((k) => names[k]?.bot);
   const title = chat ? (chat.title ?? (chat.members.map(who).join(", ") || t("chats.justYou"))) : "";
+  const ended = chat?.ended ?? null;
 
   const send = async () => {
     const text = draft.trim();
@@ -244,13 +248,39 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   const forget = () =>
     confirmAlert(t("chats.forget"), t("chats.forgetConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.delete"), style: "destructive", onPress: () => void m.forgetChat(chatId).then(onClose) },
+      { text: t("common.delete"), style: "destructive", onPress: () => void m.forgetChat(chatId).then(() => (chatsChanged(), onClose())) },
+    ]);
+  const leave = () =>
+    confirmAlert(t("chats.leave"), t("chats.leaveConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("chats.leave"),
+        style: "destructive",
+        onPress: () =>
+          void m.leave(chatId).then(
+            () => (reload(), chatsChanged()),
+            () => setError(t("chats.notSent")),
+          ),
+      },
+    ]);
+  const menu = () =>
+    confirmAlert(title, undefined, [
+      ...(ended ? [] : [{ text: t("chats.members"), onPress: () => setMembersOpen(true) }, { text: t("chats.leave"), style: "destructive" as const, onPress: leave }]),
+      { text: t("chats.forget"), style: "destructive", onPress: forget },
+      { text: t("common.cancel"), style: "cancel" },
     ]);
 
+  const system = (x: ChatMessage): string => {
+    const name = who(x.about ?? x.from);
+    if (x.kind === "joined") return t("chats.sys.joined", { name });
+    if (x.kind === "left") return x.about === m.identity.publicKey ? t("chats.sys.youLeft") : t("chats.sys.left", { name });
+    return x.about === m.identity.publicKey ? t("chats.sys.youRemoved") : t("chats.sys.removed", { name });
+  };
+
   return (
-    <Sheet visible onClose={onClose} title={title} closeLabel={t("common.done")} right={<HeaderAction label={t("chats.forget")} icon="trash-outline" onPress={forget} />}>
+    <Sheet visible onClose={onClose} title={title} closeLabel={t("common.done")} right={<HeaderAction label={t("chats.more")} icon="ellipsis-horizontal-circle-outline" onPress={menu} />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={56}>
-        {bots.length > 0 ? (
+        {bots.length > 0 && !ended ? (
           <View style={{ paddingHorizontal: S.lg, paddingTop: S.md }}>
             <Notice kind="warning">{t("chats.botWarning", { names: bots.map(who).join(", ") })}</Notice>
           </View>
@@ -262,40 +292,117 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
           contentContainerStyle={{ padding: S.lg }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<P tone="tertiary">{t("chats.noMessages")}</P>}
-          renderItem={({ item }) => (
-            <View style={{ alignItems: item.mine ? "flex-end" : "flex-start", marginBottom: S.sm }}>
-              {!item.mine && (chat?.members.length ?? 0) > 1 ? <Text style={[TYPE.meta, { color: theme.text3, marginBottom: 2 }]}>{who(item.from)}</Text> : null}
-              <View style={{ maxWidth: "82%", backgroundColor: item.mine ? theme.accent : theme.surface2, borderRadius: 16, paddingHorizontal: S.md, paddingVertical: S.sm }}>
-                <Text selectable style={[TYPE.body, { color: item.mine ? theme.bg : theme.text }]}>
-                  {item.text}
-                </Text>
+          renderItem={({ item }) =>
+            item.kind !== "text" ? (
+              <Text accessibilityRole="text" style={[TYPE.meta, { color: theme.text3, textAlign: "center", marginVertical: S.sm }]}>
+                {system(item)}
+              </Text>
+            ) : (
+              <View style={{ alignItems: item.mine ? "flex-end" : "flex-start", marginBottom: S.sm }}>
+                {!item.mine && (chat?.members.length ?? 0) > 1 ? <Text style={[TYPE.meta, { color: theme.text3, marginBottom: 2 }]}>{who(item.from)}</Text> : null}
+                <View style={{ maxWidth: "82%", backgroundColor: item.mine ? theme.accent : theme.surface2, borderRadius: 16, paddingHorizontal: S.md, paddingVertical: S.sm }}>
+                  <Text selectable style={[TYPE.body, { color: item.mine ? theme.bg : theme.text }]}>
+                    {item.text}
+                  </Text>
+                </View>
+                <Text style={[TYPE.meta, { color: theme.text3, marginTop: 2, fontSize: 11 }]}>{formatDate(item.at, locale)}</Text>
               </View>
-              <Text style={[TYPE.meta, { color: theme.text3, marginTop: 2, fontSize: 11 }]}>{formatDate(item.at, locale)}</Text>
-            </View>
-          )}
+            )
+          }
         />
         {error ? (
           <View style={{ paddingHorizontal: S.lg }}>
             <Notice kind="error">{error}</Notice>
           </View>
         ) : null}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", padding: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
-          <TextInput
-            accessibilityLabel={t("chats.messageField")}
-            placeholder={t("chats.messageField")}
-            placeholderTextColor={theme.text3}
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            maxLength={4000}
-            style={[TYPE.body, { flex: 1, color: theme.text, backgroundColor: theme.surface2, borderRadius: 18, paddingHorizontal: S.md, paddingTop: 10, paddingBottom: 10, maxHeight: 140 }]}
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel={t("chats.send")} disabled={sending || !draft.trim()} onPress={() => void send()} style={{ marginLeft: S.sm, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: sending || !draft.trim() ? 0.4 : 1 }}>
-            <Icon name="arrow-up-circle" size={34} color={theme.accentText} />
-          </Pressable>
-        </View>
+        {ended ? (
+          <View style={{ padding: S.lg, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+            <P tone="secondary" size="secondary">
+              {t(ended === "left" ? "chats.endedLeftLong" : "chats.endedRemovedLong")}
+            </P>
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", alignItems: "flex-end", padding: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+            <TextInput
+              accessibilityLabel={t("chats.messageField")}
+              placeholder={t("chats.messageField")}
+              placeholderTextColor={theme.text3}
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              maxLength={4000}
+              style={[TYPE.body, { flex: 1, color: theme.text, backgroundColor: theme.surface2, borderRadius: 18, paddingHorizontal: S.md, paddingTop: 10, paddingBottom: 10, maxHeight: 140 }]}
+            />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("chats.send")} disabled={sending || !draft.trim()} onPress={() => void send()} style={{ marginLeft: S.sm, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: sending || !draft.trim() ? 0.4 : 1 }}>
+              <Icon name="arrow-up-circle" size={34} color={theme.accentText} />
+            </Pressable>
+          </View>
+        )}
       </KeyboardAvoidingView>
+      {membersOpen && chat ? <MembersSheet m={m} chat={chat} who={who} names={names} onClose={() => (setMembersOpen(false), reload(), chatsChanged())} /> : null}
     </Sheet>
   );
 }
 
+/** Members of a chat. The committer (at first the creator) adds and removes people; everyone sees who is in it. */
+function MembersSheet({ m, chat, who, names, onClose }: { m: Messenger; chat: Chat; who: (k: string) => string; names: Names; onClose: () => void }) {
+  const { t } = useApp();
+  const [contacts, setContacts] = useState<{ key: string; name: string }[]>([]);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void m.contacts().then((all) => setContacts(all.filter((c) => !chat.members.includes(c.key))));
+  }, [m, chat.members]);
+
+  const run = async (f: () => Promise<void>) => {
+    setWorking(true);
+    setError(null);
+    try {
+      await f();
+      onClose();
+    } catch (e) {
+      setError(e instanceof MessengerError && e.code === "no_key_package" ? t("chats.noKeyPackage") : t("chats.notSent"));
+    } finally {
+      setWorking(false);
+    }
+  };
+  const remove = (k: string) =>
+    confirmAlert(t("chats.removeMember"), t("chats.removeConfirm", { name: who(k) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("chats.removeMember"), style: "destructive", onPress: () => void run(() => m.removeMembers(chat.id, [k])) },
+    ]);
+
+  return (
+    <Sheet visible onClose={onClose} title={t("chats.members")} closeLabel={t("common.done")}>
+      <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }}>
+        <Group>
+          <Row label={t("chats.you")} icon="person-circle-outline" value={chat.owner ? t("chats.committer") : undefined} />
+          {chat.members.map((k) => (
+            <Row key={k} label={who(k)} detail={names[k]?.bot ? t("chats.botDetail") : keyCode(k)} icon={names[k]?.bot ? "hardware-chip-outline" : "person-outline"} onPress={chat.owner ? () => remove(k) : undefined} hint={chat.owner ? t("chats.removeMember") : undefined} />
+          ))}
+        </Group>
+        <P tone="tertiary" size="meta">
+          {chat.owner ? t("chats.ownerNote") : t("chats.notOwnerNote")}
+        </P>
+        {chat.owner ? (
+          <>
+            <SectionLabel>{t("chats.addPeople")}</SectionLabel>
+            {contacts.length === 0 ? (
+              <P tone="secondary" size="secondary">
+                {t("chats.noContactsToAdd")}
+              </P>
+            ) : (
+              <Group>
+                {contacts.map((c) => (
+                  <Row key={c.key} label={c.name} detail={keyCode(c.key)} icon="person-add-outline" onPress={() => void run(() => m.addMembers(chat.id, [c.key]))} />
+                ))}
+              </Group>
+            )}
+          </>
+        ) : null}
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        {working ? <Loading label={t("chats.updating")} /> : null}
+      </ScrollView>
+    </Sheet>
+  );
+}
