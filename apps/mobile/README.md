@@ -36,7 +36,7 @@ The direction came from three design reviews (platform conventions; editorial id
 - No desktop build (Section 9). Serving the Guardian copy to others and exporting it as an HMP 2 archive are not implemented.
 - Transfer files take a few seconds to encrypt or decrypt in a debug build, because scrypt runs in JavaScript; the interface waits with a spinner meanwhile.
 - No retraction or key rotation from the app.
-- Tested in the iOS Simulator, in Expo Go and as a development build (`npx expo run:ios`): the share extension was checked from Safari, and the background task's work was run by hand, because iOS Simulator does not schedule background tasks. Not tested on Android or on a physical device. No store build.
+- Tested in the iOS Simulator (Expo Go and a development build) and on an Android 17 (API 37) emulator (development build): notes, letters, the share menu, writing with the hold and early publishing to a local relay, verified reading, the Guardian with its background task forced to run by JobScheduler, and the encrypted transfer (a file made on Android also opens in Node.js). iOS Simulator does not schedule background tasks, so there the task's work was run by hand. Not tested on a physical device. No store build.
 
 ## Running it
 
@@ -53,6 +53,8 @@ Press `i` for the iOS Simulator or `a` for an Android emulator. Expo Go runs eve
 ```bash
 npx expo run:ios       # or: npx expo run:android
 ```
+
+Android needs JDK 17 and the Android SDK with the platform, build tools and NDK versions React Native asks for (`node_modules/react-native/gradle/libs.versions.toml`); set `JAVA_HOME` and `ANDROID_HOME`. On an emulator, `adb reverse tcp:8870 tcp:8870` lets the app reach a local relay at `http://127.0.0.1:8870`.
 
 If the app starts with "Cannot find native module 'ExpoSQLite'", the files in `node_modules` carry the macOS `hidden` flag (some tools set it on whole folders), and Expo's module scanner skips hidden files. Clear it and reinstall the pods:
 

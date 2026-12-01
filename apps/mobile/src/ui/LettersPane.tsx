@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { checkLetter, isSealed, yearsFrom, type Letter } from "../logic/letters";
-import { Button, Empty, Icon, Notice, Options, P, Sheet, useTheme } from "./components";
+import { Button, Empty, Icon, Notice, Options, P, Sheet, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { RADIUS, S, TYPE } from "./theme";
@@ -76,7 +76,7 @@ function LetterEditor({ onDone }: { onDone: () => void }) {
   };
   const close = () => {
     if (!dirty) return onDone();
-    Alert.alert(t("letters.discardTitle"), undefined, [
+    confirmAlert(t("letters.discardTitle"), undefined, [
       { text: t("notes.keepEditing"), style: "cancel" },
       { text: t("notes.discard"), style: "destructive", onPress: onDone },
     ]);
@@ -135,7 +135,7 @@ function LetterDetail({ letter, onDone }: { letter: Letter; onDone: () => void }
   const openDate = formatDate(current.open_at, locale, false);
 
   const openEarly = () =>
-    Alert.alert(t("letters.openEarlyConfirm", { date: openDate }), undefined, [
+    confirmAlert(t("letters.openEarlyConfirm", { date: openDate }), undefined, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("letters.open"),
@@ -144,7 +144,7 @@ function LetterDetail({ letter, onDone }: { letter: Letter; onDone: () => void }
       },
     ]);
   const remove = () =>
-    Alert.alert(t("letters.deleteConfirm"), undefined, [
+    confirmAlert(t("letters.deleteConfirm"), undefined, [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => void letters.remove(current.id).then(onDone) },
     ]);

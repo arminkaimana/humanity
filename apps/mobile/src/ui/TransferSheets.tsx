@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Alert, ScrollView, Text, View } from "react-native";
+import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { TransferError, applyPersonal, collectPersonal, newTransferCode, normalizeTransferCode, openTransfer, sealTransfer, type ApplySummary } from "../logic/transfer";
 import { deviceKeySecret, loadDeviceKey, pickTextFile, shareTextFile, storeDeviceKey } from "../platform/device";
-import { Button, Field, Group, Loading, Notice, P, Sheet, SwitchRow, useTheme } from "./components";
+import { Button, Field, Group, Loading, Notice, P, Sheet, SwitchRow, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { MONO, RADIUS, S, TYPE } from "./theme";
 
@@ -91,7 +91,7 @@ export function ReceiveSheet({ onClose }: { onClose: (changed: boolean) => void 
   const askKey = (secret: string) =>
     loadDeviceKey().then((existing) => {
       if (existing?.secretKey === secret) return;
-      Alert.alert(t("transfer.keyTitle"), existing ? t("transfer.keyReplace") : t("transfer.includeKeyDetail"), [
+      confirmAlert(t("transfer.keyTitle"), existing ? t("transfer.keyReplace") : t("transfer.includeKeyDetail"), [
         { text: t("transfer.keySkip"), style: "cancel" },
         { text: t("transfer.keyUse"), style: existing ? "destructive" : "default", onPress: () => void storeDeviceKey(secret) },
       ]);

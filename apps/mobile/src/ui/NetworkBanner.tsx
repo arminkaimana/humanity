@@ -29,8 +29,11 @@ export function NetworkBanner() {
         style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.bannerBg, borderWidth: theme.dark ? 1 : 0, borderColor: theme.border, borderRadius: 14, minHeight: 32, paddingHorizontal: S.md, paddingVertical: S.xs }}
       >
         <Icon name={test ? "flask-outline" : "globe-outline"} size={15} color={theme.bannerLabel} />
-        <Text style={[TYPE.meta, { color: theme.bannerLabel, fontWeight: "700", marginLeft: 6 }]}>{label.toLocaleUpperCase()}</Text>
-        <Text style={[TYPE.meta, { color: theme.bannerText, marginLeft: 6 }]} numberOfLines={1}>
+        {/* No tabular figures here: Android mis-measures bold text with font variants and cuts the second word. */}
+        <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: theme.bannerLabel, fontWeight: "700", marginLeft: 6 }}>
+          {label.toLocaleUpperCase()}
+        </Text>
+        <Text style={[TYPE.meta, { color: theme.bannerText, marginLeft: 6, flexShrink: 1 }]} numberOfLines={1}>
           {n}
         </Text>
         <View style={{ marginLeft: 6 }}>

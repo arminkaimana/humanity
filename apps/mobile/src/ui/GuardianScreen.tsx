@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { MAX_QUOTA_MB, QUOTA_PRESETS_MB, SEGMENT_BITS_CHOICES, clearGuardian, quotaBytes, rankSegments } from "../logic/guardian";
-import { Button, Group, Loading, Notice, Options, P, Row, Screen, SwitchRow, useTheme } from "./components";
+import { Button, Group, Loading, Notice, Options, P, Row, Screen, SwitchRow, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { guardianPass } from "../platform/background";
 import { formatBytes, formatDate, formatMb } from "./format";
@@ -46,14 +46,14 @@ export function GuardianScreen() {
   const sync = () => {
     const conditional = guardian.blockers.filter((b) => b === "needs_wifi" || b === "needs_charging");
     if (conditional.length === 0) return void syncNow();
-    Alert.alert(t("guardian.syncAnywayTitle"), conditional.map((b) => t(`guardian.blocker.${b}` as MessageKey)).join(" "), [
+    confirmAlert(t("guardian.syncAnywayTitle"), conditional.map((b) => t(`guardian.blocker.${b}` as MessageKey)).join(" "), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("guardian.syncAnyway"), onPress: () => void syncNow({ ignoreConditions: true }) },
     ]);
   };
 
   const clear = () =>
-    Alert.alert(t("guardian.clear"), t("guardian.clearConfirm"), [
+    confirmAlert(t("guardian.clear"), t("guardian.clearConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => void clearGuardian(guardianDb).then(() => updateGuardian({ enabled: false, network: null })) },
     ]);

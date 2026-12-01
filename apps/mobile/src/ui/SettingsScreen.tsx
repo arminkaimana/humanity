@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { LOCALES, type Locale } from "../i18n";
 import { DEFAULT_RELAY, normalizeRelayUrl } from "../logic/relay";
 import { deleteDeviceKey, loadDeviceKey } from "../platform/device";
-import { Button, Field, Group, Meta, Options, P, Row, Screen } from "./components";
+import { Button, Field, Group, Meta, Options, P, Row, Screen, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { useNav } from "./nav";
 import { NetworkBanner } from "./NetworkBanner";
@@ -31,7 +31,7 @@ export function SettingsScreen() {
     if (url) void setRelayUrl(url);
   };
   const removeKey = () =>
-    Alert.alert(t("settings.deviceKeyDelete"), t("settings.deviceKeyDeleteConfirm"), [
+    confirmAlert(t("settings.deviceKeyDelete"), t("settings.deviceKeyDeleteConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => void deleteDeviceKey().then(() => setKeyId(null)) },
     ]);

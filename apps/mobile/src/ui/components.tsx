@@ -1,5 +1,6 @@
 import { Children, createContext, Fragment, isValidElement, useContext, useState, type ComponentProps, type ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type AlertButton, type TextInputProps } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { RADIUS, S, TYPE, type Theme } from "./theme";
 
@@ -299,13 +300,18 @@ export function Rule({ width = 24 }: { width?: number }) {
   return <View style={{ width, height: 1, backgroundColor: t.accent, marginVertical: S.md }} />;
 }
 
-/** A sheet presented over the current tab (native page sheet on iOS). */
+/**
+ * A sheet presented over the current tab: a native page sheet on iOS, a full-screen layer on Android. Android draws
+ * apps edge to edge, so there the sheet keeps clear of the status and navigation bars itself.
+ */
 export function Sheet({ visible, onClose, title, closeLabel, right, children }: { visible: boolean; onClose: () => void; title: string; closeLabel: string; right?: ReactNode; children: ReactNode }) {
   const t = useTheme();
+  const android = Platform.OS === "android";
+  const Frame = android ? AndroidFrame : View;
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} statusBarTranslucent={android} navigationBarTranslucent={android}>
       <ThemeContext.Provider value={t}>
-        <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <Frame style={{ flex: 1, backgroundColor: t.bg }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, paddingHorizontal: S.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: t.hairline }}>
             <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} hitSlop={8} style={{ minHeight: 44, minWidth: 80, justifyContent: "center", paddingHorizontal: S.sm }}>
               <Text style={{ color: t.accentText, fontSize: 17 }}>{closeLabel}</Text>
@@ -316,9 +322,19 @@ export function Sheet({ visible, onClose, title, closeLabel, right, children }: 
             <View style={{ minWidth: 80, alignItems: "flex-end" }}>{right}</View>
           </View>
           {children}
-        </View>
+        </Frame>
       </ThemeContext.Provider>
     </Modal>
+  );
+}
+
+function AndroidFrame({ style, children }: { style: object; children: ReactNode }) {
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView edges={["top", "bottom", "left", "right"]} style={style}>
+        {children}
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -362,4 +378,13 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
       })}
     </View>
   );
+}
+
+/**
+ * A confirmation dialog. Android cuts an alert's title after two lines, so there a long title is shown as the message
+ * instead (followed by the message, if any); iOS shows titles in full.
+ */
+export function confirmAlert(title: string, message: string | undefined, buttons: AlertButton[]): void {
+  if (Platform.OS === "android" && title.length > 40) Alert.alert("", message ? `${title}\n\n${message}` : title, buttons);
+  else Alert.alert(title, message, buttons);
 }

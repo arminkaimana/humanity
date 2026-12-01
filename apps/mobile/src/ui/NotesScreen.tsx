@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Note } from "../logic/notes";
 import { shareTextFile } from "../platform/device";
-import { Button, Empty, HeaderAction, Icon, Notice, Screen, Segmented, Sheet, useTheme } from "./components";
+import { Button, Empty, HeaderAction, Icon, Notice, Screen, Segmented, Sheet, useTheme, confirmAlert } from "./components";
 import { LettersPane } from "./LettersPane";
 import { useApp } from "./context";
 import { formatDate } from "./format";
@@ -47,7 +47,7 @@ export function NotesScreen() {
   }, [noteSeed, setNoteSeed]);
 
   const exportMenu = () =>
-    Alert.alert(t("notes.export"), undefined, [
+    confirmAlert(t("notes.export"), undefined, [
       { text: t("notes.exportJson"), onPress: () => void notes.exportJson().then((s) => shareTextFile(`humanity-notes-${new Date().toISOString().slice(0, 10)}.json`, s, "application/json")) },
       { text: t("notes.exportMarkdown"), onPress: () => void notes.exportMarkdown().then((s) => shareTextFile(`humanity-notes-${new Date().toISOString().slice(0, 10)}.md`, s, "text/markdown")) },
       { text: t("common.cancel"), style: "cancel" },
@@ -133,13 +133,13 @@ function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed
   };
   const close = () => {
     if (!dirty) return onDone();
-    Alert.alert(t("notes.discardTitle"), undefined, [
+    confirmAlert(t("notes.discardTitle"), undefined, [
       { text: t("notes.keepEditing"), style: "cancel" },
       { text: t("notes.discard"), style: "destructive", onPress: onDone },
     ]);
   };
   const remove = () =>
-    Alert.alert(t("notes.deleteConfirm"), undefined, [
+    confirmAlert(t("notes.deleteConfirm"), undefined, [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => void notes.remove(note!.id).then(onDone) },
     ]);

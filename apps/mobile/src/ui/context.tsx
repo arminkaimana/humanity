@@ -181,7 +181,12 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
       void syncNow();
     };
     const timer = setInterval(tick, 60_000);
-    const sub = AppState.addEventListener("change", (s) => s === "active" && tick());
+    // Coming back to the app also shows what a background run did meanwhile.
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") return;
+      tick();
+      void refreshGuardian();
+    });
     tick();
     return () => {
       clearInterval(timer);

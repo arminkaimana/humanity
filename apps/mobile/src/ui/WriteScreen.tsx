@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Alert, ScrollView, Text, TextInput, View, type ScrollViewInstance } from "react-native";
+import { AccessibilityInfo, ScrollView, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import * as Haptics from "expo-haptics";
 import * as v2 from "@humanity/protocol/v2";
 import type { MessageKey, Translate } from "../i18n";
@@ -7,7 +7,7 @@ import { CATEGORIES, LANGUAGES, checkDraft, codePoints, emptyDraft, memoryBody, 
 import { KNOWN_REFUSALS, WITHDRAWAL_WINDOW_HOURS, isHeld, type HeldMemory } from "../logic/held";
 import type { RelayInfo } from "../logic/relay";
 import { deviceKey, shareTextFile } from "../platform/device";
-import { Button, Check, Field, Group, Icon, Loading, Meta, Notice, Options, P, PickerSheet, Row, Screen, Sheet, useTheme } from "./components";
+import { Button, Check, Field, Group, Icon, Loading, Meta, Notice, Options, P, PickerSheet, Row, Screen, Sheet, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { formatDate, languageName } from "./format";
 import { MemoryView } from "./MemoryView";
@@ -344,13 +344,13 @@ function HeldDetail({ memory, onClose }: { memory: HeldMemory; onClose: () => vo
   };
   const publish = () => {
     if (!waiting) return void send(false);
-    Alert.alert(t("held.publishNowTitle"), t("held.publishNowConfirm"), [
+    confirmAlert(t("held.publishNowTitle"), t("held.publishNowConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("held.publishNow"), style: "destructive", onPress: () => void send(true) },
     ]);
   };
   const remove = () =>
-    Alert.alert(m.state === "published" ? t("held.removeLocal") : t("held.withdraw"), m.state === "published" ? t("held.removeLocalConfirm") : t("held.deleteConfirm"), [
+    confirmAlert(m.state === "published" ? t("held.removeLocal") : t("held.withdraw"), m.state === "published" ? t("held.removeLocalConfirm") : t("held.deleteConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => void held.remove(m.id).then(onClose) },
     ]);
