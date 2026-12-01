@@ -279,7 +279,8 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
 
   return (
     <Sheet visible onClose={onClose} title={title} closeLabel={t("common.done")} right={<HeaderAction label={t("chats.more")} icon="ellipsis-horizontal-circle-outline" onPress={menu} />}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={56}>
+      {/* Android draws edge to edge inside sheets, so the window does not resize for the keyboard; padding is needed there too. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === "ios" ? 56 : 0}>
         {bots.length > 0 && !ended ? (
           <View style={{ paddingHorizontal: S.lg, paddingTop: S.md }}>
             <Notice kind="warning">{t("chats.botWarning", { names: bots.map(who).join(", ") })}</Notice>

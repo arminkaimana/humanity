@@ -7,7 +7,7 @@ import { openCloudFolder, providers, type CloudProvider, type Unavailable } from
 import { deleteNotesKey, loadNotesKey, storeNotesKey } from "../platform/device";
 import { Button, Check, Field, Group, Loading, Meta, Notice, P, Row, Sheet, confirmAlert, useTheme } from "./components";
 import { useApp } from "./context";
-import { formatDate } from "./format";
+import { codeLines, formatDate } from "./format";
 import { MONO, RADIUS, S, TYPE } from "./theme";
 
 export const PROVIDER_NAME: Record<CloudProvider, MessageKey> = { icloud: "cloud.icloud", googledrive: "cloud.googledrive", test: "cloud.test" };
@@ -74,7 +74,7 @@ function CodeBox({ code }: { code: string }) {
   return (
     <View accessible accessibilityLabel={`${t("cloud.codeTitle")}: ${code.split("").join(" ")}`} style={{ backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: 1, borderColor: theme.border, paddingVertical: S.lg, paddingHorizontal: S.md, alignItems: "center", marginBottom: S.md }}>
       <Text selectable style={{ fontFamily: MONO, fontSize: 18, letterSpacing: 1, color: theme.text, textAlign: "center" }}>
-        {formatRecoveryCode(code)}
+        {codeLines(formatRecoveryCode(code))}
       </Text>
     </View>
   );

@@ -6,6 +6,12 @@ export function formatDate(iso: string, locale: string, withTime = true): string
   }
 }
 
+/** A 30-character code on two lines of three groups, so that narrow screens never break it inside a group. */
+export function codeLines(formatted: string): string {
+  const groups = formatted.split("-");
+  return groups.length === 6 ? `${groups.slice(0, 3).join("-")}\n${groups.slice(3).join("-")}` : formatted;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;

@@ -15,7 +15,7 @@ module.exports = ({ config }) => {
     extra: {
       ...(config.extra ?? {}),
       icloud: process.env.HUMANITY_ICLOUD === "1",
-      googleClientId: process.env.HUMANITY_GOOGLE_CLIENT_ID ?? null,
+      googleClientId: process.env.HUMANITY_GOOGLE_CLIENT_ID || "",
     },
   };
 };

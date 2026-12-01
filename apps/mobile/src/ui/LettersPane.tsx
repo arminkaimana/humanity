@@ -8,7 +8,7 @@ import { LETTER_MAX_YEARS, LETTER_MIN_DAYS, ReceiveError, checkLetterDraft, isLe
 import { letterKey } from "../platform/device";
 import { Button, Empty, Field, Icon, type IconName, Loading, Notice, Options, P, SectionLabel, Sheet, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
-import { formatDate } from "./format";
+import { codeLines, formatDate } from "./format";
 import { useNav } from "./nav";
 import { MONO, RADIUS, S, TYPE } from "./theme";
 import { DateWheel } from "./DateWheel";
@@ -291,7 +291,7 @@ function CodeBlock({ letter }: { letter: SealedRecord }) {
       <Text style={[TYPE.label, { color: theme.text, fontSize: 15, marginBottom: S.sm }]}>{t("letters.codeFor", { recipient: letter.recipient })}</Text>
       <View accessible accessibilityLabel={`${t("letters.codeFor", { recipient: letter.recipient })}: ${code.split("").join(" ")}`} style={{ backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: 1, borderColor: theme.border, paddingVertical: S.lg, paddingHorizontal: S.md, alignItems: "center", marginBottom: S.sm }}>
         <Text selectable style={{ fontFamily: MONO, fontSize: 17, letterSpacing: 1, color: theme.text, textAlign: "center" }}>
-          {v2.formatLetterCode(code)}
+          {codeLines(v2.formatLetterCode(code))}
         </Text>
       </View>
       <P tone="secondary" size="secondary" style={{ marginBottom: S.lg }}>

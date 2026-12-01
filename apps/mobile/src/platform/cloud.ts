@@ -13,7 +13,9 @@ export type CloudProvider = "icloud" | "googledrive" | "test";
 export type Unavailable = "not_configured" | "not_signed_in" | "not_supported";
 
 const FOLDER = "humanity-notes";
-const extra = (Constants.expoConfig?.extra ?? {}) as { icloud?: boolean; googleClientId?: string | null };
+const raw = (Constants.expoConfig?.extra ?? {}) as { icloud?: unknown; googleClientId?: unknown };
+// Only real values count: build tools may pass an unset variable through as an empty object.
+const extra = { icloud: raw.icloud === true, googleClientId: typeof raw.googleClientId === "string" && raw.googleClientId.length > 0 ? raw.googleClientId : null };
 
 export function providers(): CloudProvider[] {
   const out: CloudProvider[] = Platform.OS === "ios" ? ["icloud", "googledrive"] : ["googledrive"];

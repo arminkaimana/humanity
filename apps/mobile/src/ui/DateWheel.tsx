@@ -59,7 +59,7 @@ export function DateWheel({
             minimumDate={minimum}
             maximumDate={maximum}
             themeVariant={scheme === "dark" ? "dark" : "light"}
-            onChange={(_, d) => d && onChange(day(d))}
+            onValueChange={(_, d) => onChange(day(d))}
           />
         </View>
       ) : (
@@ -73,10 +73,11 @@ export function DateWheel({
               mode="date"
               minimumDate={minimum}
               maximumDate={maximum}
-              onChange={(e, d) => {
+              onValueChange={(_, d) => {
                 setAndroidOpen(false);
-                if (e.type === "set" && d) onChange(day(d));
+                onChange(day(d));
               }}
+              onDismiss={() => setAndroidOpen(false)}
             />
           ) : null}
         </>
