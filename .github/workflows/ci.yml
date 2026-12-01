@@ -26,8 +26,12 @@ jobs:
         run: pnpm -r --if-present typecheck
       - name: Protocol vectors are deterministic
         run: pnpm vectors && git diff --exit-code tests/protocol-vectors && test -z "$(git status --porcelain tests/protocol-vectors)"
+      - name: OpenMLS member for the MLS interoperability test (HIP-0003 Section 8)
+        run: cargo build --release --locked --manifest-path tools/mls-interop/Cargo.toml
       - name: Tests (TypeScript, including the end-to-end node test)
         run: pnpm test
+        env:
+          HUMANITY_REQUIRE_INTEROP: "1"
       - name: Independent Python verifier
         run: |
           python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2

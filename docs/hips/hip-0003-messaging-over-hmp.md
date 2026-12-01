@@ -1,6 +1,6 @@
 # HIP-0003: Messaging over HMP (MLS, transient events)
 
-- Status: Draft (event kinds implemented in TypeScript and Python; holder rules in the node; messenger in `packages/messenger`, used by the app and an example bot)
+- Status: Draft (event kinds implemented in TypeScript and Python; holder rules in the node; messenger in `packages/messenger`, used by the app and an example bot; interoperability with OpenMLS tested)
 - Type: Protocol and Client
 - Created: 2026-12-01
 - Requires: HIP-0001, HIP-0002
@@ -115,7 +115,7 @@ Directories of short handles are optional services on Relays that choose to offe
 ## 8. Implementations
 
 - **MLS library.** The app uses `ts-mls` 2.0.0 (MIT, pure TypeScript). It reportedly passes the RFC 9420 interoperability vectors on Node.js and on Hermes, so it runs inside the React Native app without native code. It has not been independently audited; advisory GHSA-gwp3-968w-m7gv (a removed member could keep reading) was fixed in 1.6.4.
-- **Second implementation.** OpenMLS (Rust), audited by SRLabs (report dated 2026-03-03), is the second implementation for interoperability tests: a group created by one must be joined and used by the other.
+- **Second implementation.** OpenMLS (Rust), audited by SRLabs (report dated 2026-03-03), is the second implementation. `packages/messenger/test/interop.test.ts` drives an OpenMLS 0.8.3 member (`tools/mls-interop`) against ts-mls with the app's cipher suite: each creates a group the other joins, messages go both ways, commits that add and remove members are processed by the other implementation, and both derive the same `HMP mailbox 2` secret. CI builds the OpenMLS member and runs these tests on every change.
 - **HMP envelopes.** The two kinds are validated by the TypeScript implementation and the Python reference verifier, with vectors in `events.json` and `messaging.json`.
 - **Messenger.** `packages/messenger` implements this HIP for the app and for bots, with cipher suite 3. Because Hermes has no WebCrypto, HPKE uses hpke-js with its pure X25519 KEM, and HMAC and HKDF come from `@noble/hashes`. A test checks interoperability with ts-mls's WebCrypto implementation of the same suite.
 - **Who commits.** One member commits: the one at the lowest leaf of the tree who has not announced leaving (at first the creator). Every member computes the same answer from the same state, so concurrent commits cannot happen. That member adds and removes members. Leaving is an application message ("leave"), after which the leaver drops the group's secrets; the committer then removes the leaver with an ordinary Remove. If the committer leaves, the next member takes over. MLS does not let a committer remove itself inline, which this rule respects.
@@ -146,7 +146,7 @@ Principle 13 is unchanged: conversations never enter the permanent archive. HMP-
 
 `tests/protocol-vectors/v2/events.json` has valid `key_package` and `mls_message` events and invalid ones, each breaking one rule. The TypeScript implementation and the Python verifier agree on all of them. The KeyPackage and MLSMessage bytes in these vectors are random, because validity does not parse MLS. MLS itself is covered by the RFC 9420 vectors that both MLS implementations pass.
 
-Before this HIP becomes Final, it needs: the relay rules of Section 4.3 implemented and tested, the app and a bot exchanging messages through a Relay, and an interoperability test between `ts-mls` and OpenMLS.
+The relay rules of Section 4.3, the app and a bot exchanging messages through a Relay, and interoperability between `ts-mls` and OpenMLS are implemented and tested. Before this HIP becomes Final, it still needs review by others and conversations between people on real devices.
 
 ## 12. Open questions
 

@@ -2,7 +2,7 @@
 
 Messaging over HMP ([HIP-0003](../../docs/hips/hip-0003-messaging-over-hmp.md)): MLS (RFC 9420, through [ts-mls](https://github.com/LukaJCB/ts-mls)) carried in transient HMP events that expire from Relays and are never archived. The same code runs in the app and in bots.
 
-**Not audited.** ts-mls has not had an independent security review, and neither has this package.
+**Not audited.** ts-mls has not had an independent security review, and neither has this package. Interoperability with OpenMLS, which has been audited, is tested in `test/interop.test.ts` (see `tools/mls-interop`).
 
 ## A bot in a few lines
 
