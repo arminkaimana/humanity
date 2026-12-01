@@ -4,13 +4,14 @@ import * as v2 from "@humanity/protocol/v2";
 import type { MessageKey } from "../i18n";
 import { isSealed, yearsFrom, type Letter } from "../logic/letters";
 import { isTestNetwork } from "../logic/relay";
-import { ReceiveError, checkLetterDraft, isLetterSealed, letterDifficulty, letterLink, parseLetterReference, type ReceivedRecord, type SealedRecord } from "../logic/sealed";
+import { LETTER_MAX_YEARS, LETTER_MIN_DAYS, ReceiveError, checkLetterDraft, isLetterSealed, letterDifficulty, letterLink, parseLetterReference, type ReceivedRecord, type SealedRecord } from "../logic/sealed";
 import { letterKey } from "../platform/device";
 import { Button, Empty, Field, Icon, type IconName, Loading, Notice, Options, P, SectionLabel, Sheet, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { useNav } from "./nav";
 import { MONO, RADIUS, S, TYPE } from "./theme";
+import { DateWheel } from "./DateWheel";
 
 const YEARS = [1, 5, 10, 18, 25] as const;
 
@@ -176,9 +177,9 @@ function LetterEditor({ initial, seed, onDone }: { initial: Letter | null; seed:
   const [recipient, setRecipient] = useState(initial?.recipient ?? "");
   const [body, setBody] = useState(initial?.body ?? seed ?? "");
   const now = useMemo(() => new Date(), []);
-  const initialYears = initial ? null : 10;
-  const [years, setYears] = useState<(typeof YEARS)[number] | 0>(initialYears ?? 0);
-  const openAt = years === 0 && initial ? new Date(initial.open_at) : yearsFrom(now, years || 10);
+  const [openAt, setOpenAt] = useState<Date>(() => (initial ? new Date(initial.open_at) : yearsFrom(now, 10)));
+  const minimum = useMemo(() => new Date(now.getFullYear(), now.getMonth(), now.getDate() + LETTER_MIN_DAYS), [now]);
+  const maximum = useMemo(() => yearsFrom(now, LETTER_MAX_YEARS), [now]);
   const [tried, setTried] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -229,8 +230,7 @@ function LetterEditor({ initial, seed, onDone }: { initial: Letter | null; seed:
     ]);
   };
 
-  const yearOptions: { value: (typeof YEARS)[number] | 0; label: string }[] = YEARS.map((y) => ({ value: y, label: y === 1 ? t("letters.inOneYear", { date: formatDate(yearsFrom(now, y).toISOString(), locale, false) }) : t("letters.inYears", { n: y, date: formatDate(yearsFrom(now, y).toISOString(), locale, false) }) }));
-  if (initial) yearOptions.unshift({ value: 0, label: t("letters.asChosen", { date: formatDate(initial.open_at, locale, false) }) });
+  const quick = YEARS.map((y) => ({ label: y === 1 ? t("letters.quickOneYear") : t("letters.quickYears", { n: y }), date: yearsFrom(now, y) }));
 
   return (
     <Sheet visible onClose={close} title={t("letters.editorTitle")} closeLabel={t("common.cancel")}>
@@ -261,7 +261,11 @@ function LetterEditor({ initial, seed, onDone }: { initial: Letter | null; seed:
           style={[TYPE.memory, { color: theme.text, minHeight: 240, textAlignVertical: "top", backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: 1, borderColor: tried && (problems.includes("empty") || problems.includes("too_long")) ? theme.danger : theme.border, padding: S.lg }]}
         />
         <View style={{ marginTop: S.xl }}>
-          <Options label={t("letters.opens")} options={yearOptions} value={years} onChange={setYears} />
+          <Text style={[TYPE.label, { color: theme.text, fontSize: 15, marginBottom: S.xs }]}>{t("letters.opens")}</Text>
+          <Text accessibilityLiveRegion="polite" style={[TYPE.title, { color: theme.text, marginBottom: S.md }]}>
+            {formatDate(openAt.toISOString(), locale, false)} · {t("letters.inHowLong", { span: spanText(now, openAt, t) })}
+          </Text>
+          <DateWheel value={openAt} onChange={setOpenAt} minimum={minimum} maximum={maximum} quick={quick} locale={locale} chooseLabel={t("letters.chooseDate")} />
         </View>
         {tried && problems.length ? <Notice kind="error">{problems.map((p) => t(`letters.problem.${p}` as MessageKey)).join(" ")}</Notice> : null}
         {error ? <Notice kind="error">{error}</Notice> : null}
@@ -520,4 +524,15 @@ function ReceiveSheet({ initial, onDone }: { initial: string; onDone: (id: strin
       </ScrollView>
     </Sheet>
   );
+}
+
+/** "in 49 years and 3 months", "in 5 months", "in 12 days" — how long a letter will wait. */
+function spanText(from: Date, to: Date, t: ReturnType<typeof useApp>["t"]): string {
+  let months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+  if (to.getDate() < from.getDate()) months--;
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years > 0) return rest > 0 ? t("letters.spanYearsMonths", { y: years, m: rest }) : t("letters.spanYears", { y: years });
+  if (months > 0) return t("letters.spanMonths", { m: months });
+  return t("letters.spanDays", { d: Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000)) });
 }

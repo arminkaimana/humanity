@@ -62,7 +62,9 @@ export function checkLetterDraft(recipient: string, body: string, openAt: Date, 
   const text = body.trim();
   if (!text) out.push("empty");
   else if (codePoints(text) > v2.LETTER_LIMITS.maxBodyCodePoints || new TextEncoder().encode(text).length > v2.LETTER_LIMITS.maxBodyBytes) out.push("too_long");
-  if (openAt.getTime() < now.getTime() + LETTER_MIN_DAYS * 86_400_000 - 60_000) out.push("too_soon");
+  // At least the next calendar day, so a date chosen on a calendar (opening at the start of that day) is accepted.
+  const earliest = new Date(now.getFullYear(), now.getMonth(), now.getDate() + LETTER_MIN_DAYS);
+  if (openAt.getTime() < earliest.getTime()) out.push("too_soon");
   const max = new Date(now);
   max.setFullYear(max.getFullYear() + LETTER_MAX_YEARS);
   if (openAt.getTime() > max.getTime()) out.push("too_far");

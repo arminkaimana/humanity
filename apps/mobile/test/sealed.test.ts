@@ -48,6 +48,14 @@ describe("sealed letters in the app", () => {
     expect(letterDifficulty({ letter: 12, memory: 20 })).toBe(12);
   });
 
+  it("accepts any day from tomorrow up to 100 years, such as a birthday 50 years ahead", () => {
+    const now = new Date(2026, 11, 1, 23, 30);
+    expect(checkLetterDraft("Anna", "Hello", new Date(2026, 11, 2), now)).toEqual([]);
+    expect(checkLetterDraft("Anna", "Hello", new Date(2026, 11, 1, 23, 59), now)).toEqual(["too_soon"]);
+    expect(checkLetterDraft("Anna", "Happy 50th birthday", new Date(2076, 5, 14), now)).toEqual([]);
+    expect(checkLetterDraft("Anna", "Hello", new Date(2126, 11, 2), now)).toEqual(["too_far"]);
+  });
+
   it("finds the identifier and code in a link or in text typed by hand", () => {
     const id = "ab".repeat(32);
     const code = "0123456789ABCDEFGHJKMNPQRSTVWX";
