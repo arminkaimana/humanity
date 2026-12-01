@@ -1,8 +1,9 @@
 /**
- * The Guardian in the background (SPECIFICATION Section 9.2). The operating system decides when the task runs (at
- * most every 15 minutes, usually less often, typically while charging on Wi-Fi); each run applies exactly the same
- * conditions as a sync in the open app: enabled, the storage limit, and the person's Wi-Fi and charging choices.
- * Every event is verified before it is kept, by the node's own code.
+ * Work done while the app is closed. The operating system decides when the task runs (at most every 15 minutes,
+ * usually less often). Each run:
+ * - checks for new chat messages and letters (logic/inbox.ts) and shows local notifications, without any push service;
+ * - syncs the Guardian (SPECIFICATION Section 9.2) under exactly the same conditions as in the open app: enabled, the
+ *   storage limit, and the person's Wi-Fi and charging choices. Every event is verified before it is kept.
  *
  * The task is defined when this module is imported, which must happen at start-up (index.ts), so that the system can
  * run it while the app is not open.
@@ -16,6 +17,14 @@ import { preparePersonal, prepareGuardian } from "../logic/schema";
 import { SettingsStore } from "../logic/settings";
 import { ExpoSqlDatabase } from "./db";
 import { readConditions } from "./device";
+import { getLocales } from "expo-localization";
+import { HttpRelay, Messenger } from "@humanity/messenger";
+import { pickLocale, translator, type Locale } from "../i18n";
+import { checkInbox, noticeText } from "../logic/inbox";
+import { SqlMessengerStore } from "../logic/messengerStore";
+import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
+import { httpTimeLock } from "../logic/timelock";
+import { notify } from "./notify";
 
 export const GUARDIAN_TASK = "humanity-guardian-sync";
 
@@ -58,13 +67,40 @@ export async function guardianPass(): Promise<BackgroundRun> {
   }
 }
 
+/** Checks chats and letters and shows a notification for what arrived. Never throws; returns what it found. */
+export async function inboxPass(): Promise<{ notices: number; errors: string[] }> {
+  try {
+    const personal = await ExpoSqlDatabase.open("humanity-personal.db");
+    await preparePersonal(personal);
+    const settings = new SettingsStore(personal);
+    const relayUrl = await settings.get("relay", DEFAULT_RELAY);
+    const pref = await settings.get<Locale | "system">("locale", "system");
+    const t = translator(pref === "system" ? pickLocale(getLocales().map((l) => l.languageTag)) : pref);
+    const messenger = await Messenger.open(new SqlMessengerStore(personal), new HttpRelay(relayUrl)).catch(() => null);
+    const { notices, errors } = await checkInbox({ messenger, sealed: new SealedLettersStore(personal), received: new ReceivedLettersStore(personal), relay: new RelayClient(relayUrl), timeLock: httpTimeLock() });
+    for (const n of notices) {
+      const { title, body } = noticeText(n, t);
+      await notify(title, body, n.chat ? { chat: n.chat } : { tab: "notes" }).catch(() => undefined);
+    }
+    await settings.set("inbox.background", { at: new Date().toISOString(), notices: notices.length, errors });
+    return { notices: notices.length, errors };
+  } catch (e) {
+    return { notices: 0, errors: [(e as Error).message] };
+  }
+}
+
 TaskManager.defineTask(GUARDIAN_TASK, async () => {
+  const inbox = await inboxPass();
   const run = await guardianPass();
-  return run.outcome === "failed" ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
+  return run.outcome === "failed" && inbox.errors.length > 0 ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
 });
 
-/** Registers or unregisters the background task to match whether the Guardian is on. */
-export async function syncBackgroundRegistration(enabled: boolean): Promise<void> {
+/**
+ * Registers the background task. It always runs now, because messages and letters are checked even when the Guardian
+ * is off; `enabled` is kept for callers and only decides the Guardian part, inside the task.
+ */
+export async function syncBackgroundRegistration(_enabled: boolean): Promise<void> {
+  const enabled = true;
   try {
     const registered = await TaskManager.isTaskRegisteredAsync(GUARDIAN_TASK);
     if (enabled && !registered) await BackgroundTask.registerTaskAsync(GUARDIAN_TASK, { minimumInterval: 15 });

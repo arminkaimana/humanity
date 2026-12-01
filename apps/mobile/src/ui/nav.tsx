@@ -25,6 +25,9 @@ export interface Nav {
   /** A contact link opened from outside the app (humanity://contact/…), consumed by Chats. */
   contactRef: string | null;
   setContactRef(ref: string | null): void;
+  /** A chat to open, from a tapped notification; consumed by Chats. */
+  chatRef: string | null;
+  setChatRef(id: string | null): void;
 }
 
 export const NavContext = createContext<Nav | null>(null);

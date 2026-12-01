@@ -6,6 +6,7 @@ import { useApp } from "./context";
 import { formatDate } from "./format";
 import { useNav } from "./nav";
 import { Qr } from "./Qr";
+import { askForNotifications, notifyPermission } from "../platform/notify";
 import { MONO, RADIUS, S, TYPE } from "./theme";
 
 const POLL_MS = 8000;
@@ -34,7 +35,7 @@ function useNames(m: Messenger | null, version: number) {
 /** The messenger (HIP-0003): conversations with people and bots, end-to-end encrypted with MLS and carried by HMP. */
 export function ChatsScreen() {
   const { messenger, syncChats, chatsVersion, t } = useApp();
-  const { tab, contactRef, setContactRef } = useNav();
+  const { tab, contactRef, setContactRef, chatRef, setChatRef } = useNav();
   const theme = useTheme();
   const m = messenger.state === "ok" ? messenger.value : null;
   const [chats, setChats] = useState<Chat[]>([]);
@@ -61,6 +62,18 @@ export function ChatsScreen() {
     const timer = setInterval(() => AppState.currentState === "active" && tick(), POLL_MS);
     return () => clearInterval(timer);
   }, [tab, m, syncChats]);
+
+  useEffect(() => {
+    if (chatRef !== null) {
+      setOpen(chatRef);
+      setChatRef(null);
+    }
+  }, [chatRef, setChatRef]);
+
+  // Once there is a chat, ask whether new messages may be shown as notifications (once; the system remembers).
+  useEffect(() => {
+    if (chats.length > 0) void notifyPermission().then((p) => p === "undetermined" && askForNotifications());
+  }, [chats.length]);
 
   useEffect(() => {
     if (contactRef !== null) {

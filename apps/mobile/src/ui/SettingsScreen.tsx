@@ -10,6 +10,25 @@ import { NetworkBanner } from "./NetworkBanner";
 import { S } from "./theme";
 import { ReceiveSheet, SendSheet } from "./TransferSheets";
 import { CloudGroup } from "./CloudSheet";
+import { Linking } from "react-native";
+import { askForNotifications, notifyPermission, type NotifyPermission } from "../platform/notify";
+
+/** Notifications for new messages and opened letters: local only, checked by the phone itself. */
+function NotificationsGroup({ upper }: { upper: boolean }) {
+  const { t } = useApp();
+  const { tab } = useNav();
+  const [p, setP] = useState<NotifyPermission | null>(null);
+  useEffect(() => {
+    if (tab === "settings") void notifyPermission().then(setP);
+  }, [tab]);
+  return (
+    <Group label={t("settings.notifications")} upper={upper} footer={t("settings.notificationsDetail")}>
+      {p === "granted" ? <Row label={t("settings.notifications")} value="✓" icon="notifications-outline" /> : null}
+      {p === "undetermined" ? <Row label={t("settings.notifications")} icon="notifications-outline" chevron onPress={() => void askForNotifications().then(() => notifyPermission().then(setP))} /> : null}
+      {p === "denied" ? <Row label={t("settings.notificationsOff")} icon="notifications-off-outline" chevron onPress={() => void Linking.openSettings()} /> : null}
+    </Group>
+  );
+}
 
 const LOCALE_NAMES: Record<Locale, string> = { en: "English", ru: "Русский", es: "Español" };
 
@@ -70,6 +89,8 @@ export function SettingsScreen() {
       </Group>
 
       <CloudGroup upper={upper} />
+
+      <NotificationsGroup upper={upper} />
 
       <Group label={t("settings.transfer")} upper={upper} footer={t("transfer.footer")}>
         <Row label={t("transfer.send")} icon="arrow-up-circle-outline" chevron onPress={() => setTransfer("send")} />

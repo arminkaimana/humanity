@@ -191,6 +191,17 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     })();
   }, [setCloudProvider]);
 
+  // The background task may have received messages and opened letters while the app was away: coming back to the
+  // front reloads what the screens show.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") return;
+      setChatsVersion((n) => n + 1);
+      setDataVersion((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+
   // Notes sync when the app comes to the front and every few minutes while it is open.
   useEffect(() => {
     void syncCloud();

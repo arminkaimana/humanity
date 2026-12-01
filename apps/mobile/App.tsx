@@ -11,6 +11,7 @@ import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
 import { DARK, FONT_FILES, LIGHT, S, TYPE } from "./src/ui/theme";
 import { NotesScreen } from "./src/ui/NotesScreen";
 import { ChatsScreen } from "./src/ui/ChatsScreen";
+import { onNotificationTapped } from "./src/platform/notify";
 import { WriteScreen } from "./src/ui/WriteScreen";
 import { ReadScreen } from "./src/ui/ReadScreen";
 import { GuardianScreen } from "./src/ui/GuardianScreen";
@@ -34,7 +35,23 @@ function Shell() {
   const [letterRef, setLetterRef] = useState<string | null>(null);
   const [contactRef, setContactRef] = useState<string | null>(null);
   const [letterSeed, setLetterSeed] = useState<string | null>(null);
-  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef, letterSeed, setLetterSeed, contactRef, setContactRef }), [tab, noteSeed, letterRef, letterSeed, contactRef]);
+  const [chatRef, setChatRef] = useState<string | null>(null);
+  const nav = useMemo<Nav>(
+    () => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef, letterSeed, setLetterSeed, contactRef, setContactRef, chatRef, setChatRef }),
+    [tab, noteSeed, letterRef, letterSeed, contactRef, chatRef],
+  );
+
+  // A tapped notification opens its chat, or the letters.
+  useEffect(
+    () =>
+      onNotificationTapped((data) => {
+        if (typeof data.chat === "string") {
+          setChatRef(data.chat);
+          setTab("chats");
+        } else if (data.tab === "notes") setTab("notes");
+      }),
+    [],
+  );
 
   // A letter link (humanity://letter/{id}#{code}, HIP-0002) opens the letter in Notes › Letters. Nothing is fetched
   // until the person confirms there.
