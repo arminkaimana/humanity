@@ -1,7 +1,7 @@
 {
   "name": "humanity",
   "private": true,
-  "description": "HUMANITY — a decentralized, independently recoverable archive of human memory.",
+  "description": "HUMANITY \u2014 a decentralized, independently recoverable archive of human memory.",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@10.17.1",
@@ -30,6 +30,13 @@
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "esbuild"
-    ]
+    ],
+    "packageExtensions": {
+      "drand-client@1.2.5": {
+        "dependencies": {
+          "@noble/hashes": "1.8.0"
+        }
+      }
+    }
   }
 }

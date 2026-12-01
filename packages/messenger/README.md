@@ -1,0 +1,43 @@
+# @humanity/messenger
+
+Messaging over HMP ([HIP-0003](../../docs/hips/hip-0003-messaging-over-hmp.md)): MLS (RFC 9420, through [ts-mls](https://github.com/LukaJCB/ts-mls)) carried in transient HMP events that expire from Relays and are never archived. The same code runs in the app and in bots.
+
+**Not audited.** ts-mls has not had an independent security review, and neither has this package.
+
+## A bot in a few lines
+
+```ts
+import { HttpRelay, MemoryStore, Messenger } from "@humanity/messenger";
+
+const bot = await Messenger.open(new MemoryStore(), new HttpRelay("https://relay.example.org"), { role: "bot" });
+await bot.publishKeyPackages();
+console.log(bot.link()); // open this contact link in the app to start a chat
+
+for (;;) {
+  const { received } = await bot.sync();
+  for (const { chat, message } of received) await bot.sendText(chat, `You said: ${message.text}`);
+  await new Promise((r) => setTimeout(r, 3000));
+}
+```
+
+`examples/echo-bot.ts` is a complete bot that keeps its state in a file:
+
+```bash
+npx tsx examples/echo-bot.ts http://127.0.0.1:8870 ./echo-bot-state.json
+```
+
+A bot is an ordinary member of the chats it is added to and reads everything sent there; the app says so in every such chat. Bots cannot publish memories or seal letters for anyone.
+
+## What it does
+
+- **Identity.** A messaging key (Ed25519) per messenger, used for nothing else. Contact cards (`humanity://contact/…`) carry the key and the relay, never a name.
+- **Key packages** are published as `key_package` events signed by the messaging key; the MLS credential names that key, and receivers check it.
+- **Messages** are `mls_message` events signed with a fresh key each, in mailboxes derived from MLS secrets (a Welcome mailbox per KeyPackage, a group mailbox per epoch).
+- **Cipher suite 3** (X25519, ChaCha20-Poly1305, SHA-256, Ed25519). It runs without WebCrypto (Hermes in React Native): hashing, signatures and the AEAD come from ts-mls's noble provider, HPKE from hpke-js with its pure X25519 KEM, and HMAC and HKDF from `@noble/hashes`. A test checks that it interoperates with ts-mls's WebCrypto implementation.
+
+## Current limits
+
+- Only the member who created a chat adds members, so concurrent commits cannot occur. Leaving and removing members are not implemented yet.
+- Key packages are reused until they expire, which weakens forward secrecy for the first messages of a new chat compared with single-use key packages.
+- One relay per messenger. MLS state lives on one device and is not moved by the app's device transfer.
+- No attachments, push notifications or multiple devices per person yet (HIP-0003 Section 12).
