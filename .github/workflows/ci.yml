@@ -39,6 +39,30 @@ jobs:
       - name: CLI bundle
         run: pnpm --filter @humanity/cli build
 
+  reproducible:
+    # SPECIFICATION Section 10: two builds of the same commit in different directories give the same bytes.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: First build
+        run: node tools/release/release.mjs build --out "$RUNNER_TEMP/a"
+      - name: Second build in another directory
+        run: |
+          git clone --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/second"
+          cd "$RUNNER_TEMP/second"
+          git checkout --quiet "$GITHUB_SHA"
+          pnpm install --frozen-lockfile
+          node tools/release/release.mjs build --out "$RUNNER_TEMP/b"
+      - name: Compare
+        run: diff "$RUNNER_TEMP/a/humanity-release.json" "$RUNNER_TEMP/b/humanity-release.json"
+
   docker:
     runs-on: ubuntu-latest
     needs: test

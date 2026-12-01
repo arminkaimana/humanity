@@ -1,7 +1,7 @@
 {
   "name": "humanity",
   "private": true,
-  "description": "HUMANITY \u2014 a decentralized, independently recoverable archive of human memory.",
+  "description": "HUMANITY — a decentralized, independently recoverable archive of human memory.",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@10.17.1",
@@ -14,7 +14,10 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck",
     "vectors": "pnpm --filter @humanity/protocol run vectors",
-    "verify:python": "python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2"
+    "verify:python": "python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2",
+    "release:build": "node tools/release/release.mjs build",
+    "release:sign": "node tools/release/release.mjs sign",
+    "release:verify": "node tools/release/release.mjs verify"
   },
   "devDependencies": {
     "@types/node": "20.19.43",

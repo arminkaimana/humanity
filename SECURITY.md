@@ -1,6 +1,6 @@
 # Security Policy
 
-**Status:** Draft. HMP 2 is implemented and runs on a test network; nothing has been audited and no release has been made.
+**Status:** Draft. HMP 2 is implemented and runs on a test network; nothing has been audited and no release has been made. Releases are reproducible and signed with OpenSSH signatures ([docs/operations/RELEASES.md](docs/operations/RELEASES.md)); the keys allowed to sign them are listed in [RELEASE_SIGNERS](RELEASE_SIGNERS).
 
 ## Reporting a vulnerability
 

@@ -8,7 +8,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "migrate:local": "wrangler d1 migrations apply humanity-preview-2 --local"
+    "migrate:local": "wrangler d1 migrations apply humanity-preview-2 --local",
+    "build:release": "wrangler deploy --dry-run --env humanity --outdir dist"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

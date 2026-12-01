@@ -1,0 +1,6 @@
+# Keys allowed to sign HUMANITY releases (docs/operations/RELEASES.md). Format: ssh-keygen ALLOWED SIGNERS.
+# A signature only says who built a release; anyone can rebuild the same commit and must get the same bytes.
+#
+# Empty until the operator adds the first release key, generated on a hardware security key or an offline machine
+# (SECURITY.md, key handling rules 3, 5 and 6). One line per key, for example:
+# release@humanmemoryprotocol.org namespaces="humanity-release",valid-after="20261201" sk-ssh-ed25519@openssh.com AAAA...

@@ -14,6 +14,7 @@ coverage/
 !.env.example
 # Public build settings only (no secrets)
 !apps/web/.env.preview
+!apps/web/.env.release
 *.pem
 *.key
 secrets/
@@ -40,3 +41,6 @@ pnpm-debug.log*
 __pycache__/
 *.pyc
 .venv/
+
+# Local release builds (tools/release); signed manifests are attached to releases, not committed here.
+/release/
