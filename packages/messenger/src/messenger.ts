@@ -5,8 +5,10 @@
  * - Every MLS message travels as an `mls_message` signed with a fresh key, in a mailbox that names no one:
  *   Welcomes go to HEX(domain_hash("HMP:MAILBOX:2", KeyPackageRef)), and everything in an epoch to
  *   HEX(MLS-Exporter("HMP mailbox 2", "", 32)) of that epoch.
- * - Only the member who created a conversation commits (adds members). Everyone else only sends application
- *   messages, so concurrent commits, which MLS would have to resolve, cannot happen.
+ * - One member commits: the one at the lowest leaf of the tree who has not announced leaving. At first that is the
+ *   creator; if the creator leaves, the next member takes over. Everyone computes the same answer from the same
+ *   state, so concurrent commits, which MLS would have to resolve, do not happen. Others send only application
+ *   messages; leaving is an application message ("leave") after which the committer removes the member.
  *
  * The same class runs in the app and in bots; the platform supplies a store and a relay.
  */
@@ -19,6 +21,7 @@ import {
   createCommit,
   createGroup,
   decode,
+  defaultProposalTypes,
   defaultCredentialTypes,
   encode,
   generateKeyPackage,
@@ -31,6 +34,7 @@ import {
   mlsExporter,
   mlsMessageDecoder,
   mlsMessageEncoder,
+  nodeTypes,
   privateKeyPackageDecoder,
   privateKeyPackageEncoder,
   processKeyPackage,
@@ -60,6 +64,10 @@ export interface ChatMessage {
   text: string;
   /** The time the sender claims (event created_at). */
   at: string;
+  /** "text" for messages; the others are changes of membership shown in the conversation. */
+  kind: "text" | "joined" | "left" | "removed";
+  /** For membership changes: the member concerned. */
+  about?: string;
 }
 
 export interface Chat {
@@ -68,8 +76,10 @@ export interface Chat {
   title: string | null;
   /** Messaging keys of the other members. */
   members: string[];
-  /** True when this device created the chat and may add members. */
+  /** True when this device is the chat's committer and may add and remove members. */
   owner: boolean;
+  /** Set when this device left or was removed: the chat stays readable here, but nothing more is sent or received. */
+  ended: null | "left" | "removed";
   last: ChatMessage | null;
 }
 
@@ -83,7 +93,7 @@ export interface MessengerOptions {
 }
 
 /** Application content inside MLS. Never visible outside the MLS ciphertext. */
-type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string };
+type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string } | { v: 1; type: "leave" };
 
 interface StoredKeyPackage {
   ref: string;
@@ -95,9 +105,14 @@ interface StoredKeyPackage {
 
 interface StoredGroup {
   id: string;
+  /** Encoded MLS state; empty once the chat ended on this device (the secrets are not kept). */
   state: string;
   title: string | null;
-  owner: boolean;
+  /** Members who announced that they leave and are not removed yet. */
+  left: string[];
+  ended: null | "left" | "removed";
+  /** Other members when the chat ended, for showing it afterwards. */
+  members: string[];
   /** Mailboxes of this and earlier epochs, kept while their messages may still be on Relays. */
   mailboxes: { box: string; until: string }[];
   cursor: string;
@@ -126,7 +141,7 @@ const authService: AuthenticationService = {
 
 export class MessengerError extends Error {
   constructor(
-    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat",
+    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat" | "ended" | "not_member",
     message: string,
   ) {
     super(message);
@@ -282,7 +297,8 @@ export class Messenger {
   private async loadGroup(id: string): Promise<{ g: StoredGroup; state: ClientState }> {
     const raw = await this.store.get(`group:${id}`);
     if (!raw) throw new MessengerError("unknown_chat", "No such chat on this device");
-    const g = JSON.parse(raw) as StoredGroup;
+    const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
+    if (g.ended) throw new MessengerError("ended", g.ended === "left" ? "You left this chat" : "You were removed from this chat");
     const state = decode(clientStateDecoder, fromBase64url(g.state));
     if (!state) throw new Error("stored chat state cannot be read");
     return { g, state };
@@ -309,17 +325,21 @@ export class Messenger {
     const own = await generateKeyPackage({ credential: { credentialType: defaultCredentialTypes.basic, identity: fromBase64url(this.identity.publicKey, 32) }, cipherSuite: this.cs });
     const groupId = randomBytes(16);
     const state = await createGroup({ context: this.context, groupId, keyPackage: own.publicPackage, privateKeyPackage: own.privatePackage });
-    const g: StoredGroup = { id: toHex(groupId), state: "", title, owner: true, mailboxes: [], cursor: "", seen: [] };
+    const g: StoredGroup = { id: toHex(groupId), state: "", title, left: [], ended: null, members: [], mailboxes: [], cursor: "", seen: [] };
     await this.saveGroup(g, state);
     if (keys.length > 0) await this.addMembers(g.id, keys);
     if (title) await this.sendPayload(g.id, { v: 1, type: "title", title });
     return g.id;
   }
 
-  /** Adds members to a chat this device created. */
+  private isCommitter(g: StoredGroup, state: ClientState): boolean {
+    return committerKey(state, g.left) === this.identity.publicKey;
+  }
+
+  /** Adds members. Only the chat's committer can (see the top of this file). */
   async addMembers(chatId: string, keys: string[]): Promise<void> {
     let { g, state } = await this.loadGroup(chatId);
-    if (!g.owner) throw new MessengerError("not_owner", "Only the member who created a chat adds people to it");
+    if (!this.isCommitter(g, state)) throw new MessengerError("not_owner", "Only the chat's committer adds people to it");
     const proposals = [];
     const refs: string[] = [];
     for (const key of keys) {
@@ -338,8 +358,70 @@ export class Messenger {
     }
     const welcome = encode(mlsMessageEncoder, result.welcome!);
     for (const ref of refs) await this.send(v2.welcomeMailbox(fromHexBytes(ref)), welcome);
+    await this.noteChanges(g, state, result.newState, null);
     state = result.newState;
     await this.saveGroup(g, state);
+  }
+
+  /** Removes members. Only the chat's committer can. Removed members can no longer read anything sent afterwards. */
+  async removeMembers(chatId: string, keys: string[]): Promise<void> {
+    const { g, state } = await this.loadGroup(chatId);
+    if (!this.isCommitter(g, state)) throw new MessengerError("not_owner", "Only the chat's committer removes people from it");
+    const present = leaves(state);
+    for (const k of keys) if (k === this.identity.publicKey || !present.some((l) => l.key === k)) throw new MessengerError("not_member", "Not a member that can be removed");
+    await this.commitRemovals(g, state, keys);
+  }
+
+  private async commitRemovals(g: StoredGroup, state: ClientState, keys: string[]): Promise<ClientState> {
+    const targets = leaves(state).filter((l) => keys.includes(l.key) && l.key !== this.identity.publicKey);
+    if (targets.length === 0) return state;
+    const oldBox = await this.epochMailbox(state);
+    const result = await createCommit({
+      context: this.context,
+      state,
+      extraProposals: targets.map((l) => ({ proposalType: defaultProposalTypes.remove, remove: { removed: l.index } })),
+    });
+    result.consumed.forEach(zeroOutUint8Array);
+    g.seen.push(await this.send(oldBox, encode(mlsMessageEncoder, result.commit)));
+    await this.noteChanges(g, state, result.newState, null);
+    await this.saveGroup(g, result.newState);
+    return result.newState;
+  }
+
+  /**
+   * Leaves a chat: tells the others, then forgets the chat's secrets on this device. The history stays readable here.
+   * The committer removes this member from the group when it reads the message.
+   */
+  async leave(chatId: string): Promise<void> {
+    const { state } = await this.loadGroup(chatId);
+    const others = leaves(state).filter((l) => l.key !== this.identity.publicKey);
+    if (others.length > 0) await this.sendPayload(chatId, { v: 1, type: "leave" });
+    const after = (await this.store.get(`group:${chatId}`))!;
+    const g2 = normalizeGroup(JSON.parse(after) as StoredGroup);
+    await this.remember(chatId, { id: `left:${chatId}`, from: this.identity.publicKey, mine: true, text: "", at: stamp(this.opts.now()), kind: "left", about: this.identity.publicKey });
+    await this.end(g2, "left", others.map((l) => l.key));
+  }
+
+  /** Marks a chat ended on this device and drops its MLS secrets. */
+  private async end(g: StoredGroup, how: "left" | "removed", members: string[]): Promise<void> {
+    g.ended = how;
+    g.members = members;
+    g.state = "";
+    g.mailboxes = [];
+    await this.store.set(`group:${g.id}`, JSON.stringify(g));
+  }
+
+  /** Records joins and removals between two states as messages in the conversation. */
+  private async noteChanges(g: StoredGroup, before: ClientState, after: ClientState, at: string | null): Promise<void> {
+    const was = new Set(leaves(before).map((l) => l.key));
+    const now = new Set(leaves(after).map((l) => l.key));
+    const time = at ?? stamp(this.opts.now());
+    for (const k of now) if (!was.has(k) && k !== this.identity.publicKey) await this.remember(g.id, { id: `join:${g.id}:${k}:${time}`, from: k, mine: false, text: "", at: time, kind: "joined", about: k });
+    for (const k of was)
+      if (!now.has(k)) {
+        if (!g.left.includes(k)) await this.remember(g.id, { id: `rm:${g.id}:${k}:${time}`, from: k, mine: false, text: "", at: time, kind: "removed", about: k });
+        g.left = g.left.filter((x) => x !== k);
+      }
   }
 
   /** Sends a text message. */
@@ -352,13 +434,14 @@ export class Messenger {
 
   private async sendPayload(chatId: string, payload: Payload): Promise<ChatMessage> {
     const { g, state } = await this.loadGroup(chatId);
+    if (state.groupActiveState.kind !== "active") throw new MessengerError("ended", "This chat cannot be written to");
     const box = await this.epochMailbox(state);
     const r = await createApplicationMessage({ context: this.context, state, message: utf8(JSON.stringify(payload)) });
     r.consumed.forEach(zeroOutUint8Array);
     const id = await this.send(box, encode(mlsMessageEncoder, r.message));
     g.seen.push(id);
     await this.saveGroup(g, r.newState);
-    const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text: payload.type === "text" ? payload.text : "", at: stamp(this.opts.now()) };
+    const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text: payload.type === "text" ? payload.text : "", at: stamp(this.opts.now()), kind: "text" };
     if (payload.type === "text") await this.remember(chatId, msg);
     return msg;
   }
@@ -371,20 +454,22 @@ export class Messenger {
   }
 
   async messages(chatId: string): Promise<ChatMessage[]> {
-    return (await this.store.list(`msg:${chatId}:`)).map(([, v]) => JSON.parse(v) as ChatMessage);
+    return (await this.store.list(`msg:${chatId}:`)).map(([, v]) => {
+      const m = JSON.parse(v) as ChatMessage;
+      return { ...m, kind: m.kind ?? "text" };
+    });
   }
 
   async chats(): Promise<Chat[]> {
     const out: Chat[] = [];
     for (const [, raw] of await this.store.list("group:")) {
-      const g = JSON.parse(raw) as StoredGroup;
-      const state = decode(clientStateDecoder, fromBase64url(g.state));
-      if (!state) continue;
-      const members = getGroupMembers(state)
-        .map((l) => toBase64url((l.credential as { identity: Uint8Array }).identity))
-        .filter((k) => k !== this.identity.publicKey);
+      const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
+      const state = g.ended ? null : decode(clientStateDecoder, fromBase64url(g.state));
+      if (!g.ended && !state) continue;
+      const members = state ? leaves(state).map((l) => l.key).filter((k) => k !== this.identity.publicKey) : g.members;
       const msgs = await this.messages(g.id);
-      out.push({ id: g.id, title: g.title, members, owner: g.owner, last: msgs[msgs.length - 1] ?? null });
+      const last = [...msgs].reverse().find((m) => m.kind === "text") ?? msgs[msgs.length - 1] ?? null;
+      out.push({ id: g.id, title: g.title, members, owner: state ? this.isCommitter(g, state) : false, ended: g.ended, last });
     }
     return out.sort((a, b) => ((a.last?.at ?? "") < (b.last?.at ?? "") ? 1 : -1));
   }
@@ -403,8 +488,9 @@ export class Messenger {
     const joined = await this.readWelcomes();
     const received: { chat: string; message: ChatMessage }[] = [];
     for (const [, raw] of await this.store.list("group:")) {
-      const id = (JSON.parse(raw) as StoredGroup).id;
-      for (const m of await this.readGroup(id)) received.push({ chat: id, message: m });
+      const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
+      if (g.ended) continue;
+      for (const m of await this.readGroup(g.id)) received.push({ chat: g.id, message: m });
     }
     return { joined, received };
   }
@@ -442,7 +528,7 @@ export class Messenger {
           });
           const id = toHex(state.groupContext.groupId);
           if (await this.store.get(`group:${id}`)) continue;
-          await this.saveGroup({ id, state: "", title: null, owner: false, mailboxes: [], cursor: "", seen: [] }, state);
+          await this.saveGroup({ id, state: "", title: null, left: [], ended: null, members: [], mailboxes: [], cursor: "", seen: [] }, state);
           joined.push(id);
         } catch {
           /* not for us, or damaged: ignore */
@@ -478,6 +564,7 @@ export class Messenger {
         const msg = decode(mlsMessageDecoder, fromBase64url(event.body.payload));
         if (!msg || (msg.wireformat !== wireformats.mls_private_message && msg.wireformat !== wireformats.mls_public_message)) continue;
         try {
+          const prev = state;
           const r = await processMessage({ context: this.context, state, message: msg });
           r.consumed.forEach(zeroOutUint8Array);
           const before = state.groupContext.epoch;
@@ -486,11 +573,23 @@ export class Messenger {
             const sender = senderKey(state, r.senderLeafIndex);
             const payload = parsePayload(r.message);
             if (payload?.type === "text" && sender) {
-              const m: ChatMessage = { id, from: sender, mine: false, text: payload.text, at: event.created_at };
+              const m: ChatMessage = { id, from: sender, mine: false, text: payload.text, at: event.created_at, kind: "text" };
               await this.remember(chatId, m);
               out.push(m);
             } else if (payload?.type === "title") g.title = payload.title;
+            else if (payload?.type === "leave" && sender && !g.left.includes(sender)) {
+              g.left.push(sender);
+              const m: ChatMessage = { id, from: sender, mine: false, text: "", at: event.created_at, kind: "left", about: sender };
+              await this.remember(chatId, m);
+              out.push(m);
+            }
+          } else if (state.groupActiveState.kind === "removedFromGroup") {
+            // A removed member's epoch does not advance; ts-mls marks the state instead.
+            await this.remember(chatId, { id, from: this.identity.publicKey, mine: true, text: "", at: event.created_at, kind: "removed", about: this.identity.publicKey });
+            await this.end(g, "removed", leaves(prev).map((l) => l.key).filter((k) => k !== this.identity.publicKey));
+            return out;
           } else if (state.groupContext.epoch !== before) {
+            await this.noteChanges(g, prev, state, event.created_at);
             epochChanged = true;
             await this.saveGroup(g, state);
             ({ g, state } = await this.loadGroup(chatId));
@@ -503,10 +602,36 @@ export class Messenger {
       if (epochChanged) continue;
       g.cursor = res.next;
       await this.saveGroup(g, state);
-      if (!res.more) break;
+      if (res.more) continue;
+      // The committer removes members who announced that they leave; this may be a member who just took over.
+      const leaving = g.left.filter((k) => leaves(state).some((l) => l.key === k));
+      if (leaving.length > 0 && this.isCommitter(g, state)) {
+        state = await this.commitRemovals(g, state, leaving);
+        continue;
+      }
+      break;
     }
     return out;
   }
+}
+
+/** Members with their leaf indexes, from the ratchet tree. */
+function leaves(state: ClientState): { index: number; key: string }[] {
+  const out: { index: number; key: string }[] = [];
+  state.ratchetTree.forEach((node, i) => {
+    if (i % 2 === 0 && node && node.nodeType === nodeTypes.leaf) out.push({ index: i / 2, key: toBase64url((node.leaf.credential as { identity: Uint8Array }).identity) });
+  });
+  return out;
+}
+
+/** The member who commits: the lowest leaf among members who have not announced leaving. */
+function committerKey(state: ClientState, left: string[]): string | null {
+  return leaves(state).find((l) => !left.includes(l.key))?.key ?? null;
+}
+
+/** Older stored chats (before leaving was possible) lack some fields. */
+function normalizeGroup(g: StoredGroup): StoredGroup {
+  return { ...g, left: g.left ?? [], ended: g.ended ?? null, members: g.members ?? [] };
 }
 
 function senderKey(state: ClientState, leafIndex: number): string | null {
@@ -524,6 +649,7 @@ function parsePayload(bytes: Uint8Array): Payload | null {
     if (p.v !== 1) return null;
     if (p.type === "text" && typeof p.text === "string" && p.text.length > 0) return p;
     if (p.type === "title" && typeof p.title === "string") return p;
+    if (p.type === "leave") return p;
     return null;
   } catch {
     return null;

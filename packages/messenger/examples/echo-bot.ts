@@ -50,7 +50,8 @@ for (;;) {
   try {
     const { joined, received } = await bot.sync();
     for (const chat of joined) console.log(`joined chat ${chat}`);
-    for (const { chat, message } of received) await bot.sendText(chat, `Echo: ${message.text}`);
+    // Membership changes (joined, left, removed) arrive too; a bot answers only text.
+    for (const { chat, message } of received) if (message.kind === "text") await bot.sendText(chat, `Echo: ${message.text}`);
     await bot.publishKeyPackages();
   } catch (e) {
     console.error((e as Error).message);

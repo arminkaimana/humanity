@@ -15,7 +15,7 @@ console.log(bot.link()); // open this contact link in the app to start a chat
 
 for (;;) {
   const { received } = await bot.sync();
-  for (const { chat, message } of received) await bot.sendText(chat, `You said: ${message.text}`);
+  for (const { chat, message } of received) if (message.kind === "text") await bot.sendText(chat, `You said: ${message.text}`);
   await new Promise((r) => setTimeout(r, 3000));
 }
 ```
@@ -35,9 +35,15 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 - **Messages** are `mls_message` events signed with a fresh key each, in mailboxes derived from MLS secrets (a Welcome mailbox per KeyPackage, a group mailbox per epoch).
 - **Cipher suite 3** (X25519, ChaCha20-Poly1305, SHA-256, Ed25519). It runs without WebCrypto (Hermes in React Native): hashing, signatures and the AEAD come from ts-mls's noble provider, HPKE from hpke-js with its pure X25519 KEM, and HMAC and HKDF from `@noble/hashes`. A test checks that it interoperates with ts-mls's WebCrypto implementation.
 
+## Members, leaving and removal
+
+- One member manages each chat: the one at the lowest leaf of the MLS tree who has not announced leaving. At first that is the creator. Every member computes the same answer from the same state, so concurrent commits cannot occur.
+- That member adds people (`addMembers`) and removes them (`removeMembers`). A removed member's device notices, marks the chat ended and drops its secrets.
+- Anyone can leave (`leave`): an encrypted "leave" message, after which the device drops the chat's secrets and keeps the history. The managing member removes the leaver when it reads the message; if the creator leaves, the next member takes over and does it.
+- `sync()` returns membership changes as messages of kind `joined`, `left` and `removed`, besides `text`.
+
 ## Current limits
 
-- Only the member who created a chat adds members, so concurrent commits cannot occur. Leaving and removing members are not implemented yet.
 - Key packages are reused until they expire, which weakens forward secrecy for the first messages of a new chat compared with single-use key packages.
 - One relay per messenger. MLS state lives on one device and is not moved by the app's device transfer.
 - No attachments, push notifications or multiple devices per person yet (HIP-0003 Section 12).

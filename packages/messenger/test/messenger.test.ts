@@ -44,9 +44,10 @@ describe("messenger over HMP", () => {
     await bob.sendText(chat, "Hi Alice!");
     const s2 = await alice.sync();
     expect(s2.received.map((x) => x.message.text)).toEqual(["Hi Alice!"]);
-    expect((await alice.messages(chat)).map((x) => [x.mine, x.text])).toEqual([
-      [true, "Hello Bob, this is Alice."],
-      [false, "Hi Alice!"],
+    expect((await alice.messages(chat)).map((x) => [x.kind, x.mine, x.text])).toEqual([
+      ["joined", false, ""],
+      ["text", true, "Hello Bob, this is Alice."],
+      ["text", false, "Hi Alice!"],
     ]);
     expect((await bob.chats())[0]).toMatchObject({ id: chat, members: [alice.identity.publicKey], owner: false });
 
@@ -131,5 +132,87 @@ describe("contacts", () => {
     expect(JSON.stringify((await r.service.store.list({ kind: "mls_message" })).events)).not.toContain("Bob");
     await alice.removeContact(bob.identity.publicKey);
     expect(await alice.contacts()).toEqual([]);
+  });
+});
+
+describe("leaving and removing", () => {
+  const texts = async (m: Messenger, chat: string) => (await m.messages(chat)).filter((x) => x.kind === "text").map((x) => x.text);
+
+  it("removes a member, who then reads nothing more and cannot write", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const { m: bob } = await person(r);
+    const { m: carol } = await person(r);
+    const chat = await alice.createChat([bob.identity.publicKey, carol.identity.publicKey]);
+    await bob.sync();
+    await carol.sync();
+
+    await alice.removeMembers(chat, [carol.identity.publicKey]);
+    await alice.sendText(chat, "Only Bob reads this.");
+    expect((await bob.sync()).received.map((x) => x.message.text)).toEqual(["Only Bob reads this."]);
+    expect(await texts(bob, chat)).toEqual(["Only Bob reads this."]);
+    expect((await bob.messages(chat)).some((x) => x.kind === "removed" && x.about === carol.identity.publicKey)).toBe(true);
+
+    const c = await carol.sync();
+    expect(c.received).toEqual([]);
+    const carolChat = (await carol.chats()).find((x) => x.id === chat)!;
+    expect(carolChat.ended).toBe("removed");
+    expect((await carol.messages(chat)).at(-1)).toMatchObject({ kind: "removed", about: carol.identity.publicKey });
+    await expect(carol.sendText(chat, "Still here?")).rejects.toMatchObject({ code: "ended" });
+    await expect(bob.removeMembers(chat, [alice.identity.publicKey])).rejects.toMatchObject({ code: "not_owner" });
+    expect((await alice.chats())[0]!.members).toEqual([bob.identity.publicKey]);
+  });
+
+  it("lets a member leave; the committer removes them and the chat goes on", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const { m: bob } = await person(r);
+    const { m: carol } = await person(r);
+    const chat = await alice.createChat([bob.identity.publicKey, carol.identity.publicKey], "Trip");
+    await bob.sync();
+    await carol.sync();
+
+    await carol.leave(chat);
+    expect((await carol.chats())[0]).toMatchObject({ id: chat, ended: "left" });
+    await expect(carol.sendText(chat, "x")).rejects.toMatchObject({ code: "ended" });
+
+    // Alice reads the announcement and, as committer, removes Carol.
+    const a = await alice.sync();
+    expect(a.received.map((x) => x.message.kind)).toEqual(["left"]);
+    expect((await alice.chats())[0]!.members).toEqual([bob.identity.publicKey]);
+    await alice.sendText(chat, "Carol has gone.");
+    expect((await bob.sync()).received.map((x) => [x.message.kind, x.message.text])).toEqual([
+      ["left", ""],
+      ["text", "Carol has gone."],
+    ]);
+    // A departure is shown once, not again as a removal.
+    expect((await bob.messages(chat)).filter((x) => x.about === carol.identity.publicKey).map((x) => x.kind)).toEqual(["left"]);
+    expect(await carol.sync()).toEqual({ joined: [], received: [] });
+  });
+
+  it("hands the chat to the next member when its creator leaves", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const { m: bob } = await person(r);
+    const { m: carol } = await person(r);
+    const chat = await alice.createChat([bob.identity.publicKey, carol.identity.publicKey]);
+    await bob.sync();
+    await carol.sync();
+    expect((await bob.chats())[0]!.owner).toBe(false);
+
+    await alice.leave(chat);
+    await bob.sync(); // Bob is next in the tree: he takes over and removes Alice.
+    expect((await bob.chats())[0]).toMatchObject({ owner: true, members: [carol.identity.publicKey] });
+    await carol.sync();
+    expect((await carol.chats())[0]).toMatchObject({ owner: false, members: [bob.identity.publicKey] });
+
+    // Bob can now add people.
+    const { m: dave } = await person(r);
+    await bob.addMembers(chat, [dave.identity.publicKey]);
+    await bob.sendText(chat, "Welcome, Dave.");
+    expect((await dave.sync()).received.map((x) => x.message.text)).toEqual(["Welcome, Dave."]);
+    await carol.sync();
+    expect(await texts(carol, chat)).toEqual(["Welcome, Dave."]);
+    expect((await carol.messages(chat)).some((x) => x.kind === "joined" && x.about === dave.identity.publicKey)).toBe(true);
   });
 });
