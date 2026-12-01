@@ -10,7 +10,7 @@ Direction decided on 2026-11-30 ([HIP-0001](docs/hips/hip-0001-permissionless-me
 | 4 | First relay and the website on the test network `humanity-preview-3` | Done |
 | 5 | Removal of HMP 1 from the code and documents (tag `hmp1-final`) | Done |
 | 6 | Launch of the public network `humanity` | Decided 2026-11-30; reproducible release tooling done; launch prepared and waiting for the operator to run [LAUNCH.md](docs/operations/LAUNCH.md) |
-| 7 | Local-first app for phones and computers with a built-in Guardian | In progress: `apps/mobile` (iOS and Android) has notes, private letters, share-menu capture, public memories with the hold, verified reading, the opt-in Guardian with background sync, and encrypted device-to-device transfer, verified in the iOS Simulator and on an Android emulator against a local relay. Missing: a physical-device test, desktop. Not published to any store |
+| 7 | App for phones and computers with a built-in Guardian | Redirected 2026-12-01 ([HIP-0002](docs/hips/hip-0002-sealed-letters-and-durable-personal-data.md)): notes move to the person's encrypted cloud, letters become sealed HMP events, and a messenger with developer bots is required. Built so far in `apps/mobile` (iOS and Android): device-only notes and letters, share-menu capture, public memories with the hold, verified reading, the opt-in Guardian with background sync, device-to-device transfer; checked in the iOS Simulator and an Android emulator. Not published to any store |
 | 8 | Independence Test ([INDEPENDENCE_TEST.md](INDEPENDENCE_TEST.md)) | Planned, after step 6 |
 
 ## Step 6: decisions of 2026-11-30
@@ -28,4 +28,9 @@ Done by the agent: release tooling ([RELEASES.md](docs/operations/RELEASES.md)) 
 
 ## Step 7 in more detail
 
-One app, useful with no other users: personal notes, saving from the system share menu, letters to the future kept on the person's devices, device-to-device transfer, export. A built-in Guardian is opt-in, with a storage limit the person chooses and Wi-Fi and charging conditions. Messaging comes later and only on an existing audited protocol. Private data never becomes HMP events.
+One app that people want to share, useful with no other users. HMP is the only protocol of the project.
+
+1. **Notes in the person's cloud.** Encrypted on the device, kept in iCloud or Google Drive; a new phone recovers everything. Needs the operator's Apple iCloud container and Google Cloud OAuth client.
+2. **Sealed letters in HMP** (HIP-0002): a note can become a letter or part of one; letters open after a date, for key holders or whoever has the letter code; protocol vectors in two implementations first.
+3. **Messenger with bots for developers.** The operator chooses between MLS over HMP and Matrix (HIP-0002 Section 9); needs the project's own server.
+4. Share-menu capture, public memories, verified reading, opt-in Guardian, export: done.

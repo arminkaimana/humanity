@@ -1,5 +1,20 @@
 # Specification changelog
 
+## 2.1-draft.1 — 2026-12-01
+
+Decided by the project operator on 2026-12-01 ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) Section 2): "this project has only one protocol, and it is HMP, and everything goes through it"; letters "must be in the network and wait for their address", and notes must live in iCloud or Google Drive because a phone "can be broken or lost" (translated from Russian). The operator was told beforehand that encrypted letters in a permanent public archive cannot be deleted and may become readable if the cipher breaks.
+
+### Weakened (approved by the operator)
+
+- Principle 13: sealed letters under HIP-0002 may enter the public archive, end-to-end encrypted, without recipient identifiers and only with the writer's informed consent. This reverses the HIP-0001 removal of sealed messages from the archive.
+- Section 9, requirement 3: the same exception for the app.
+
+### Changed
+
+- Section 9: notes are kept encrypted in the person's own cloud; a note can become a letter; a messenger with bots for developers is required (requirement 5), its relation to HMP to be decided by the operator.
+- Section 4.2: sealed letters listed as pending HIP-0002.
+- HMP-2 Sections 0 and 11: forward references to HIP-0002. Letters stay invalid HMP events until HIP-0002 is implemented with test vectors in two implementations.
+
 ## 2.0 — 2026-11-30
 
 SPECIFICATION.md rewritten for HMP 2, as decided by the project operator on 2026-11-30 ("nobody will maintain HMP 1, because HMP 2 replaces it completely"; HIP-0001 Sections 2 and 5 list every removed or weakened requirement). Version 1.3 is preserved at the git tag `hmp1-final`.

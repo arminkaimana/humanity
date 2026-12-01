@@ -78,7 +78,7 @@ No implementation may violate these.
 10. No silent modification of published records: events are immutable; withholding is visible and explained.
 11. No irreversible publication without explicit, informed consent and a withdrawal window on the author's device.
 12. No participant is ever required to store or serve any event; official infrastructure does not keep what its policy refuses.
-13. Private data never enters the public archive and is never sent to strangers' devices.
+13. Private data never enters the public archive and is never sent to strangers' devices, except sealed letters ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)), which enter only end-to-end encrypted, without recipient identifiers, and only with the writer's informed consent. HMP is the project's only protocol.
 14. A count of keys, attestations or copies is never presented as truth or trust.
 15. A claimed date is never presented as proof of time.
 16. No fabricated, impersonated or synthetic memories presented as real human contributions, including in demonstrations and launch content; test content is clearly marked as test content on test networks.
@@ -102,6 +102,7 @@ No implementation may violate these.
 
 - The public network `humanity` (an operator decision, [ROADMAP.md](../../ROADMAP.md)).
 - Apps for phones and computers (Section 9).
+- Sealed letters ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md), Draft: not valid HMP events until implemented with test vectors in two implementations).
 - Messaging, private and family data formats, Era Context release format, proof of storage, set reconciliation beyond identifier lists, erasure coding (future HIPs).
 
 # 5. Protocol
@@ -164,13 +165,13 @@ humanmemoryprotocol.org serves the website and one relay from Cloudflare Workers
 
 # 9. Applications (planned)
 
-One local-first application for phones and computers, useful with no other users: notes, saving from the system share menu, letters to the future and family material kept on the person's own devices and services they choose, device-to-device transfer, export. Requirements:
+One application for phones and computers, useful with no other users: notes kept encrypted in the person's own cloud (iCloud, Google Drive) so that losing a device loses nothing, saving from the system share menu, sealed letters to the future carried by HMP ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)), a note turned into a letter or part of one, device-to-device transfer, export, and a messenger with bots for developers. Requirements:
 
 1. Using the app never depends on contributing storage.
 2. The built-in Guardian is opt-in, with a storage limit the person chooses (for example 10 MB to 5 GB), Wi-Fi and charging conditions by default, and segment choice that favors rare segments.
-3. Private content is never turned into HMP events and never sent to strangers' devices.
+3. Private content is never turned into HMP events and never sent to strangers' devices, except sealed letters under HIP-0002, with the writer's explicit confirmation. Notes are encrypted on the device before they reach the person's cloud.
 4. AI integrations (for example a local MCP server) receive scoped, revocable access and can never publish.
-5. Messaging, when added, uses an existing audited protocol; no new cryptographic design.
+5. Messaging is required, with bots for developers. It uses an existing audited protocol and no new cryptographic design; how it relates to HMP is decided by the operator (HIP-0002 Section 9).
 6. Store versions apply the filtering, reporting and blocking the stores require; the protocol stays open.
 
 # 10. Security

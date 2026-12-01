@@ -16,7 +16,7 @@ HMP 2 is a protocol for public messages to the future that anyone can create, ve
 - **Copies are the archive.** Guardians keep full or partial verified copies. Signed manifests describe exactly which events a copy contains, so copies can be compared, merged and checked for completeness against the manifest.
 - **Roles are functions, not positions.** Anyone may run a Relay, a Guardian or a Witness without permission. A Witness signature is additional evidence that someone saw and checked an object; it is never required for an event to exist.
 - **Verification and moderation are separate.** The protocol defines what is valid. Each Relay, Guardian and client decides what it is willing to store, serve or display. Signed filter lists are shared recommendations, never commands.
-- **The protocol is only for public memories.** Private notes, family spaces and messages between people are not HMP events and are never sent to strangers' devices.
+- **The protocol is for public memories, and for sealed letters once [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) is implemented.** Private notes and family spaces are not HMP events and are never sent to strangers' devices.
 
 What HMP 2 cannot do, by design: it cannot guarantee that a single complete archive of everything ever written exists, it cannot prove who an author is, and it cannot force anyone to delete or to keep anything.
 
@@ -536,7 +536,7 @@ A client MAY offer to act as a Guardian. Contribution MUST be opt-in, MUST have 
 
 ## 11. Private data
 
-HMP 2 carries public memories only. Private notes, family spaces, letters addressed to specific people and conversations belong to applications that keep them on the owners' devices and on services the owners choose. They MUST NOT be expressed as HMP events, MUST NOT be sent to Relays or Guardians they did not choose, and MUST NOT be included in manifests, timestamps or filter lists. A future HIP may define interoperable formats for private data; it will be a separate protocol.
+HMP 2 carries public memories only. Private notes, family spaces, letters addressed to specific people and conversations belong to applications that keep them on the owners' devices and on services the owners choose. They MUST NOT be expressed as HMP events, MUST NOT be sent to Relays or Guardians they did not choose, and MUST NOT be included in manifests, timestamps or filter lists. A future HIP may define interoperable formats for private data. [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) (Draft, direction approved by the operator on 2026-12-01) will add one exception: sealed letters, end-to-end encrypted, as the `letter` kind. Until it is implemented with test vectors in two implementations, this section applies to letters as written.
 
 ---
 
