@@ -8,15 +8,16 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 
 | Item | Why | Status | Prepared material |
 | --- | --- | --- | --- |
-| Start the public network `humanity` | Irreversible: published memories can be copied indefinitely | Waiting for decision | [ROADMAP.md](../../ROADMAP.md) step 6, [HMP2_NODE.md](../operations/HMP2_NODE.md) |
-| Official relay policy | Proof of work, rate limit, content check | Defaults in effect on the test network | [POLICY-2.0.md](../moderation/POLICY-2.0.md), `HMP2_POLICY_JSON` |
-| OpenTimestamps submission | Proof of time; contacts public calendars | Off | `ANCHORING_ENABLED`, `ESPLORA_URL` |
+| Start the public network `humanity` | Irreversible: published memories can be copied indefinitely | Decided 2026-11-30; waiting for the operator to run the launch steps | [LAUNCH.md](../operations/LAUNCH.md) |
+| Official relay policy | Proof of work, rate limit, content check | Decided: 16 bits for memories, 100 events per client per day, content check on | `HMP2_POLICY_JSON` in `apps/api/wrangler.toml` (environment `humanity`) |
+| OpenTimestamps submission | Proof of time; contacts public calendars | Decided: on for `humanity` | `ANCHORING_ENABLED`, `ESPLORA_URL` |
 | Independent relays and Guardians | The network must not depend on one deployment | Not started | [HMP2_NODE.md](../operations/HMP2_NODE.md), the website's *Keep a copy* page |
 | Founding memories | An empty archive invites no one; contributions must be real and consented | Not started | [collections/founding/README.md](../../collections/founding/README.md) |
 | Era Context drafts | Human editing before any release | Not started | [context/README.md](../../context/README.md) |
-| Security review | Independent review of protocol, node and website | Not started | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
+| Security review | Independent review of protocol, node and website | Not commissioned (decided 2026-11-30); software labeled "not audited" | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
 | Counsel review (optional) | Website and future store apps | Not started | [PRIVACY.md](../../PRIVACY.md), [docs/legal/README.md](../legal/README.md) |
-| Destroy HMP 1 preview keys | Four Witness keys and one publisher key, now useless | Waiting for operator | Kept outside the repository by the operator |
+| Destroy HMP 1 preview keys | Four Witness keys and one publisher key, now useless; three unused HMP 1 secrets remain in the test Worker | Waiting for operator | [LAUNCH.md](../operations/LAUNCH.md) step 9 |
+| First release key | Releases must be signed before the public network (SPECIFICATION Section 10) | Waiting for operator: hardware or offline key, fingerprint published in two places | [RELEASES.md](../operations/RELEASES.md) |
 | Independence Test | Proof that the network works without its creators | Not started (needs the public network and independent operators) | [INDEPENDENCE_TEST.md](../../INDEPENDENCE_TEST.md) |
 
 ## Log
@@ -25,3 +26,4 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | --- | --- | --- |
 | 2026-11-29 | HMP 1 tracks H1–H8 created; none started | AI agent (prepared) |
 | 2026-11-30 | HMP 1 retired (HIP-0001); tracks replaced by this list. Test relay and website on `humanity-preview-3` deployed with operator approval | AI agent (prepared), operator (decided) |
+| 2026-11-30 | Step 6 decided by an AI agent under the operator's delegation; release tooling and launch steps prepared; launch left to the operator | AI agent (decided, prepared), operator (delegated) |

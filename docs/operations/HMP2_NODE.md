@@ -98,7 +98,7 @@ Events a node withholds (retracted, filtered, its own policy) are exported as to
 
 ## 7. On Cloudflare
 
-The Worker in `apps/api` serves the website and the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`.
+The Worker in `apps/api` serves the website and the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`. The environment `humanity` in `wrangler.toml` is the prepared public network deployment; it is deployed only from a signed release ([LAUNCH.md](LAUNCH.md), [RELEASES.md](RELEASES.md)).
 
 ## 8. What is not done
 

@@ -4,11 +4,11 @@
  */
 import * as v2 from "@humanity/protocol/v2";
 
-/** The official relay. A convenience, never a dependency: any relay address can be used instead. */
+/**
+ * The official relay. A convenience, never a dependency: any relay address can be used instead. The app takes the
+ * network from the relay's /v2/info and labels every network other than `humanity` as a test network.
+ */
 export const DEFAULT_RELAY = "https://humanmemoryprotocol.org";
-/** The network the official relay serves today. It is a test network: memories there may be erased. */
-export const DEFAULT_NETWORK = "humanity-preview-3";
-
 export const isTestNetwork = (network: string) => network !== v2.PUBLIC_NETWORK;
 
 export type FetchFn = (url: string, init?: { method?: string; body?: string; headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;

@@ -7,18 +7,12 @@ main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Keep the workers.dev address as a fallback alongside the custom domains.
+# The top level is the test deployment "humanity-preview" (network humanity-preview-3), reachable at its workers.dev
+# address only. The public network runs in the environment "humanity" below, which owns the custom domains.
 workers_dev = true
-
-# Custom domains (the zone humanmemoryprotocol.org is in the same Cloudflare account).
-routes = [
-  { pattern = "humanmemoryprotocol.org", custom_domain = true },
-  { pattern = "www.humanmemoryprotocol.org", custom_domain = true },
-]
 
 [vars]
 ENVIRONMENT = "staging"
-CANONICAL_HOST = "humanmemoryprotocol.org"
 # HMP 2 network served at /v2 (docs/specification/HMP-2.md Section 8). "humanity" is the public network; any other
 # name is a separate test network. Empty: the relay is off.
 # Test network for the first HMP 2 relay (since 2026-11-30); not the public network "humanity".
@@ -62,3 +56,47 @@ crons = ["0 * * * *"]
 enabled = true
 
 # Secrets (set with `wrangler secret put NAME`; never commit them): ABUSE_SECRET, ANTHROPIC_API_KEY (optional).
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The public network "humanity" on humanmemoryprotocol.org (decided 2026-11-30, ROADMAP.md step 6).
+# Deploy only from a signed release: docs/operations/RELEASES.md and docs/operations/LAUNCH.md.
+# Bindings, variables and triggers are not inherited by environments, so every one is repeated here.
+[env.humanity]
+name = "humanity"
+workers_dev = true
+routes = [
+  { pattern = "humanmemoryprotocol.org", custom_domain = true },
+  { pattern = "www.humanmemoryprotocol.org", custom_domain = true },
+]
+
+[env.humanity.vars]
+ENVIRONMENT = "production"
+CANONICAL_HOST = "humanmemoryprotocol.org"
+HMP2_NETWORK = "humanity"
+CLASSIFIER = "workers-ai"
+# Relay policy (published at /v2/info): 16 bits of proof of work for memories, 8 for every other kind, at most 100
+# accepted events per client per day (counted with a daily keyed hash, never an IP address).
+HMP2_POLICY_JSON = '{"min_difficulty":{"memory":16},"default_min_difficulty":8,"daily_limit_per_client":100}'
+# Timestamp commitments go to the public OpenTimestamps calendars once an hour; proofs are checked against Bitcoin
+# block headers from Esplora. Both are free public services and only ever receive hashes.
+ANCHORING_ENABLED = "true"
+ESPLORA_URL = "https://blockstream.info/api"
+
+[[env.humanity.d1_databases]]
+binding = "DB"
+database_name = "humanity"
+# Set once by `wrangler d1 create humanity` (docs/operations/LAUNCH.md step 1).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../packages/database/migrations"
+
+[env.humanity.ai]
+binding = "AI"
+
+[env.humanity.assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+[env.humanity.triggers]
+crons = ["0 * * * *"]
