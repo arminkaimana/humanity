@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Messenger } from "@humanity/messenger";
+import { Button, Empty, Field, HeaderAction, Icon, Loading, Notice, P, Screen, Sheet, confirmAlert, useTheme } from "./components";
+import { useApp } from "./context";
+import { formatDate } from "./format";
+import { useNav } from "./nav";
+import { Qr } from "./Qr";
+import { MONO, RADIUS, S, TYPE } from "./theme";
+
+const POLL_MS = 8000;
+
+/** A short, readable fingerprint of a messaging key, for people not saved as contacts. */
+export function keyCode(key: string): string {
+  return key.replace(/[-_]/g, "").slice(0, 8).toUpperCase().replace(/(.{4})/, "$1-");
+}
+
+/** Names for keys: saved contact names, else "bot"/"unknown" with a fingerprint. */
+function useNames(m: Messenger | null, version: number) {
+  const [names, setNames] = useState<Record<string, { name: string | null; bot: boolean }>>({});
+  const resolve = useCallback(
+    async (keys: string[]) => {
+      if (!m) return;
+      const out: Record<string, { name: string | null; bot: boolean }> = {};
+      for (const k of keys) out[k] = { name: await m.contactName(k), bot: (await m.roleOf(k)) === "bot" };
+      setNames((prev) => ({ ...prev, ...out }));
+    },
+    [m],
+  );
+  void version;
+  return { names, resolve };
+}
+
+/** The messenger (HIP-0003): conversations with people and bots, end-to-end encrypted with MLS and carried by HMP. */
+export function ChatsScreen() {
+  const { messenger, syncChats, chatsVersion, t } = useApp();
+  const { tab, contactRef, setContactRef } = useNav();
+  const theme = useTheme();
+  const m = messenger.state === "ok" ? messenger.value : null;
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<"card" | "add" | null>(null);
+  const [addText, setAddText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const { names, resolve } = useNames(m, chatsVersion);
+
+  const reload = useCallback(() => {
+    if (!m) return;
+    m.chats().then((list) => {
+      setChats(list);
+      void resolve([...new Set(list.flatMap((c) => c.members))]);
+    }, () => setChats([]));
+  }, [m, resolve]);
+  useEffect(reload, [reload, chatsVersion]);
+
+  // New messages are read while this screen is visible and the app is in front.
+  useEffect(() => {
+    if (tab !== "chats" || !m) return;
+    const tick = () => void syncChats().catch((e: Error) => setError(e.message));
+    tick();
+    const timer = setInterval(() => AppState.currentState === "active" && tick(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [tab, m, syncChats]);
+
+  useEffect(() => {
+    if (contactRef !== null) {
+      setAddText(contactRef);
+      setSheet("add");
+      setContactRef(null);
+    }
+  }, [contactRef, setContactRef]);
+
+  const title = (c: Chat) => c.title ?? (c.members.map((k) => names[k]?.name ?? keyCode(k)).join(", ") || t("chats.justYou"));
+
+  return (
+    <>
+      <Screen
+        title={t("chats.title")}
+        subtitle={
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Icon name="lock-closed" size={14} color={theme.text2} />
+            <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6, flex: 1 }]}>{t("chats.subtitle")}</Text>
+          </View>
+        }
+        right={<HeaderAction label={t("chats.new")} icon="person-add-outline" onPress={() => (setAddText(""), setSheet("add"))} />}
+      >
+        {messenger.state === "loading" ? <Loading label={t("common.loading")} /> : null}
+        {messenger.state === "error" ? <Notice kind="error">{t("common.error", { message: messenger.error })}</Notice> : null}
+        {error ? <Notice kind="warning">{t("chats.offline")}</Notice> : null}
+        {m && chats.length === 0 ? <Empty action={<Button full={false} center label={t("chats.myCard")} icon="qr-code-outline" onPress={() => setSheet("card")} />}>{t("chats.empty")}</Empty> : null}
+        {chats.length > 0 ? (
+          <View style={{ backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline, overflow: "hidden" }}>
+            {chats.map((c, i) => {
+              const bot = c.members.some((k) => names[k]?.bot);
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${title(c)}${bot ? `, ${t("chats.hasBot")}` : ""}${c.last ? `, ${c.last.text}` : ""}`}
+                  onPress={() => setOpen(c.id)}
+                  style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", paddingHorizontal: S.lg, paddingVertical: S.md, minHeight: 64 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }, pressed && { backgroundColor: theme.surface1 }]}
+                >
+                  <Icon name={c.members.length > 1 ? "people-outline" : bot ? "hardware-chip-outline" : "person-outline"} size={22} color={theme.text2} />
+                  <View style={{ flex: 1, marginLeft: S.md }}>
+                    <Text numberOfLines={1} style={[TYPE.body, { color: theme.text, fontWeight: "600" }]}>
+                      {title(c)}
+                    </Text>
+                    <Text numberOfLines={1} style={[TYPE.meta, { color: theme.text3, marginTop: 2 }]}>
+                      {c.last ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
+                    </Text>
+                  </View>
+                  <Icon name="chevron-forward" size={16} color={theme.text3} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {m && chats.length > 0 ? (
+          <View style={{ marginTop: S.lg }}>
+            <Button kind="secondary" label={t("chats.myCard")} icon="qr-code-outline" onPress={() => setSheet("card")} />
+          </View>
+        ) : null}
+        <P tone="tertiary" size="meta" style={{ marginTop: S.lg }}>
+          {t("chats.notAudited")}
+        </P>
+      </Screen>
+      {m && sheet === "card" ? <CardSheet m={m} onClose={() => setSheet(null)} /> : null}
+      {m && sheet === "add" ? (
+        <AddSheet
+          m={m}
+          initial={addText}
+          onClose={(chat) => {
+            setSheet(null);
+            reload();
+            if (chat) setOpen(chat);
+          }}
+        />
+      ) : null}
+      {m && open ? <ChatSheet m={m} chatId={open} names={names} onClose={() => (setOpen(null), reload())} /> : null}
+    </>
+  );
+}
+
+function CardSheet({ m, onClose }: { m: Messenger; onClose: () => void }) {
+  const { t } = useApp();
+  const theme = useTheme();
+  const link = m.link();
+  return (
+    <Sheet visible onClose={onClose} title={t("chats.myCard")} closeLabel={t("common.done")}>
+      <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }}>
+        <P tone="secondary">{t("chats.cardLead")}</P>
+        <View style={{ marginVertical: S.lg }}>
+          <Qr value={link} label={t("chats.qrLabel")} />
+        </View>
+        <Text selectable style={{ fontFamily: MONO, fontSize: 13, color: theme.text2, textAlign: "center", marginBottom: S.lg }}>
+          {keyCode(m.identity.publicKey)}
+        </Text>
+        <Button label={t("chats.shareCard")} icon="share-outline" onPress={() => void Share.share({ message: t("chats.shareText", { link }) }).catch(() => {})} />
+        <P tone="tertiary" size="meta" style={{ marginTop: S.lg }}>
+          {t("chats.cardNote")}
+        </P>
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+function AddSheet({ m, initial, onClose }: { m: Messenger; initial: string; onClose: (chat: string | null) => void }) {
+  const { t, chatsChanged } = useApp();
+  const [text, setText] = useState(initial);
+  const [name, setName] = useState("");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const card: ContactCard | null = parseContactLink(text);
+  const self = card?.key === m.identity.publicKey;
+
+  const start = async () => {
+    if (!card) return setError(t("chats.badCard"));
+    if (self) return setError(t("chats.ownCard"));
+    if (!name.trim()) return setError(t("chats.nameNeeded"));
+    setWorking(true);
+    setError(null);
+    try {
+      await m.saveContact(card, name);
+      const existing = (await m.chats()).find((c) => c.members.length === 1 && c.members[0] === card.key);
+      const chat = existing?.id ?? (await m.createChat([card.key]));
+      chatsChanged();
+      onClose(chat);
+    } catch (e) {
+      setError(e instanceof MessengerError && e.code === "no_key_package" ? t("chats.noKeyPackage") : t("chats.offline"));
+    } finally {
+      setWorking(false);
+    }
+  };
+  return (
+    <Sheet visible onClose={() => onClose(null)} title={t("chats.new")} closeLabel={t("common.cancel")}>
+      <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }} keyboardShouldPersistTaps="handled">
+        <P tone="secondary">{t("chats.addLead")}</P>
+        <Field label={t("chats.cardField")} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} multiline style={{ fontFamily: MONO, minHeight: 80, textAlignVertical: "top" }} />
+        {card && !self ? <Notice>{t("chats.cardOk", { code: keyCode(card.key) })}</Notice> : null}
+        <Field label={t("chats.nameField")} help={t("chats.nameHelp")} value={name} onChangeText={setName} maxLength={64} />
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        {working ? <Loading label={t("chats.starting")} /> : <Button label={t("chats.start")} icon="chatbubbles-outline" onPress={() => void start()} />}
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string; names: Record<string, { name: string | null; bot: boolean }>; onClose: () => void }) {
+  const { t, locale, chatsVersion, chatsChanged } = useApp();
+  const theme = useTheme();
+  const [chat, setChat] = useState<Chat | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const list = useRef<FlatList<ChatMessage>>(null);
+
+  const reload = useCallback(() => {
+    void m.chats().then((all) => setChat(all.find((c) => c.id === chatId) ?? null));
+    void m.messages(chatId).then(setMessages);
+  }, [m, chatId]);
+  useEffect(reload, [reload, chatsVersion]);
+
+  const who = (k: string) => names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`;
+  const bots = (chat?.members ?? []).filter((k) => names[k]?.bot);
+  const title = chat ? (chat.title ?? (chat.members.map(who).join(", ") || t("chats.justYou"))) : "";
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text) return;
+    setSending(true);
+    setError(null);
+    try {
+      await m.sendText(chatId, text);
+      setDraft("");
+      reload();
+      chatsChanged();
+    } catch (e) {
+      setError(e instanceof MessengerError && e.code === "too_long" ? t("chats.tooLong") : t("chats.notSent"));
+    } finally {
+      setSending(false);
+    }
+  };
+  const forget = () =>
+    confirmAlert(t("chats.forget"), t("chats.forgetConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => void m.forgetChat(chatId).then(onClose) },
+    ]);
+
+  return (
+    <Sheet visible onClose={onClose} title={title} closeLabel={t("common.done")} right={<HeaderAction label={t("chats.forget")} icon="trash-outline" onPress={forget} />}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={56}>
+        {bots.length > 0 ? (
+          <View style={{ paddingHorizontal: S.lg, paddingTop: S.md }}>
+            <Notice kind="warning">{t("chats.botWarning", { names: bots.map(who).join(", ") })}</Notice>
+          </View>
+        ) : null}
+        <FlatList
+          ref={list}
+          data={messages}
+          keyExtractor={(x) => x.id}
+          contentContainerStyle={{ padding: S.lg }}
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          ListEmptyComponent={<P tone="tertiary">{t("chats.noMessages")}</P>}
+          renderItem={({ item }) => (
+            <View style={{ alignItems: item.mine ? "flex-end" : "flex-start", marginBottom: S.sm }}>
+              {!item.mine && (chat?.members.length ?? 0) > 1 ? <Text style={[TYPE.meta, { color: theme.text3, marginBottom: 2 }]}>{who(item.from)}</Text> : null}
+              <View style={{ maxWidth: "82%", backgroundColor: item.mine ? theme.accent : theme.surface2, borderRadius: 16, paddingHorizontal: S.md, paddingVertical: S.sm }}>
+                <Text selectable style={[TYPE.body, { color: item.mine ? theme.bg : theme.text }]}>
+                  {item.text}
+                </Text>
+              </View>
+              <Text style={[TYPE.meta, { color: theme.text3, marginTop: 2, fontSize: 11 }]}>{formatDate(item.at, locale)}</Text>
+            </View>
+          )}
+        />
+        {error ? (
+          <View style={{ paddingHorizontal: S.lg }}>
+            <Notice kind="error">{error}</Notice>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "flex-end", padding: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+          <TextInput
+            accessibilityLabel={t("chats.messageField")}
+            placeholder={t("chats.messageField")}
+            placeholderTextColor={theme.text3}
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            maxLength={4000}
+            style={[TYPE.body, { flex: 1, color: theme.text, backgroundColor: theme.surface2, borderRadius: 18, paddingHorizontal: S.md, paddingTop: 10, paddingBottom: 10, maxHeight: 140 }]}
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("chats.send")} disabled={sending || !draft.trim()} onPress={() => void send()} style={{ marginLeft: S.sm, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: sending || !draft.trim() ? 0.4 : 1 }}>
+            <Icon name="arrow-up-circle" size={34} color={theme.accentText} />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Sheet>
+  );
+}
+

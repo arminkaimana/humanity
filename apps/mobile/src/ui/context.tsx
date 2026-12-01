@@ -6,6 +6,8 @@ import { LOCALES, pickLocale, translator, type Locale, type Translate } from "..
 import { HeldStore } from "../logic/held";
 import { LettersStore } from "../logic/letters";
 import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
+import { HttpRelay, Messenger } from "@humanity/messenger";
+import { SqlMessengerStore } from "../logic/messengerStore";
 import { httpTimeLock } from "../logic/timelock";
 import type { TimeLock } from "@humanity/protocol/v2";
 import { NotesStore } from "../logic/notes";
@@ -48,6 +50,12 @@ interface AppValue {
   /** drand time lock over HTTPS, used to open letters on their date. */
   timeLock: TimeLock;
   held: HeldStore;
+  /** The messenger (HIP-0003), opened on the current relay. */
+  messenger: Load<Messenger>;
+  /** Reads new messages from the relay; screens reload when `chatsVersion` changes. */
+  syncChats(): Promise<void>;
+  chatsVersion: number;
+  chatsChanged(): void;
   /** The personal database, for moving everything to another device. */
   personalDb: ExpoSqlDatabase;
   /** Changes whenever personal data was added from outside (a transfer), so screens reload. */
@@ -118,6 +126,37 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   const received = useMemo(() => new ReceivedLettersStore(opened.personal), [opened]);
   const timeLock = useMemo(() => httpTimeLock(), []);
   const [dataVersion, setDataVersion] = useState(0);
+  const [messenger, setMessenger] = useState<Load<Messenger>>({ state: "loading" });
+  const [chatsVersion, setChatsVersion] = useState(0);
+  const syncing = useRef(false);
+
+  // The messenger opens on the current relay and keeps key packages published there, so others can start chats.
+  useEffect(() => {
+    let live = true;
+    setMessenger({ state: "loading" });
+    Messenger.open(new SqlMessengerStore(opened.personal), new HttpRelay(relayUrl)).then(
+      (m) => {
+        if (!live) return;
+        setMessenger({ state: "ok", value: m });
+        m.publishKeyPackages().catch(() => {});
+      },
+      (e: Error) => live && setMessenger({ state: "error", error: e.message }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [opened, relayUrl]);
+
+  const syncChats = useCallback(async () => {
+    if (messenger.state !== "ok" || syncing.current) return;
+    syncing.current = true;
+    try {
+      const r = await messenger.value.sync();
+      if (r.joined.length || r.received.length) setChatsVersion((n) => n + 1);
+    } finally {
+      syncing.current = false;
+    }
+  }, [messenger]);
 
   useEffect(() => {
     let live = true;
@@ -228,6 +267,10 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     received,
     timeLock,
     held,
+    messenger,
+    syncChats,
+    chatsVersion,
+    chatsChanged: () => setChatsVersion((n) => n + 1),
     personalDb: opened.personal,
     dataVersion,
     dataChanged: () => setDataVersion((n) => n + 1),

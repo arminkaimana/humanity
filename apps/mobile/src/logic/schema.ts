@@ -91,6 +91,18 @@ CREATE TABLE received_letters (
 );
 `,
   },
+  {
+    id: "app_0004_messenger",
+    sql: `
+-- The messenger's state (HIP-0003): the messaging key, MLS group state, key packages waiting for Welcomes, contacts
+-- named on this device and received messages. Kept only here; it is never part of a transfer, because MLS state
+-- must not be used on two devices at once.
+CREATE TABLE messenger_kv (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`,
+  },
 ];
 
 const hmp2 = initialMigrations.filter((m) => m.id === "0007_hmp2" || m.id === "0008_hmp2_transient");

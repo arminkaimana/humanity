@@ -10,6 +10,7 @@ import { NavContext, type Nav, type NoteSeed, type Tab } from "./src/ui/nav";
 import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
 import { DARK, FONT_FILES, LIGHT, S, TYPE } from "./src/ui/theme";
 import { NotesScreen } from "./src/ui/NotesScreen";
+import { ChatsScreen } from "./src/ui/ChatsScreen";
 import { WriteScreen } from "./src/ui/WriteScreen";
 import { ReadScreen } from "./src/ui/ReadScreen";
 import { GuardianScreen } from "./src/ui/GuardianScreen";
@@ -17,6 +18,7 @@ import { SettingsScreen } from "./src/ui/SettingsScreen";
 import type { MessageKey } from "./src/i18n";
 
 const TABS: { id: Tab; label: MessageKey; icon: IconName; active: IconName }[] = [
+  { id: "chats", label: "tab.chats", icon: "chatbubbles-outline", active: "chatbubbles" },
   { id: "notes", label: "tab.notes", icon: "lock-closed-outline", active: "lock-closed" },
   { id: "write", label: "tab.write", icon: "create-outline", active: "create" },
   { id: "read", label: "tab.read", icon: "library-outline", active: "library" },
@@ -27,16 +29,23 @@ const TABS: { id: Tab; label: MessageKey; icon: IconName; active: IconName }[] =
 function Shell() {
   const { t } = useApp();
   const theme = useTheme();
-  const [tab, setTab] = useState<Tab>("notes");
+  const [tab, setTab] = useState<Tab>("chats");
   const [noteSeed, setNoteSeed] = useState<NoteSeed | null>(null);
   const [letterRef, setLetterRef] = useState<string | null>(null);
-  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef }), [tab, noteSeed, letterRef]);
+  const [contactRef, setContactRef] = useState<string | null>(null);
+  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef, contactRef, setContactRef }), [tab, noteSeed, letterRef, contactRef]);
 
   // A letter link (humanity://letter/{id}#{code}, HIP-0002) opens the letter in Notes › Letters. Nothing is fetched
   // until the person confirms there.
   useEffect(() => {
     const take = (url: string | null | undefined) => {
-      if (!url || !/^humanity:\/\/letter\//i.test(url)) return;
+      if (!url) return;
+      if (/^humanity:\/\/contact\//i.test(url)) {
+        setContactRef(url);
+        setTab("chats");
+        return;
+      }
+      if (!/^humanity:\/\/letter\//i.test(url)) return;
       setLetterRef(url);
       setTab("notes");
     };
@@ -76,6 +85,9 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top", "left", "right"]}>
         {/* Every tab stays mounted, so a draft, an open note or signing in progress survives switching tabs. */}
+        <View style={{ flex: 1, display: tab === "chats" ? "flex" : "none" }}>
+          <ChatsScreen />
+        </View>
         <View style={{ flex: 1, display: tab === "notes" ? "flex" : "none" }}>
           <NotesScreen />
         </View>

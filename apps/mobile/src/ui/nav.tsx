@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-export type Tab = "notes" | "write" | "read" | "guardian" | "settings";
+export type Tab = "chats" | "notes" | "write" | "read" | "guardian" | "settings";
 
 export interface NoteSeed {
   text: string;
@@ -19,6 +19,9 @@ export interface Nav {
   /** A letter link opened from outside the app (humanity://letter/…), consumed by the letters pane. */
   letterRef: string | null;
   setLetterRef(ref: string | null): void;
+  /** A contact link opened from outside the app (humanity://contact/…), consumed by Chats. */
+  contactRef: string | null;
+  setContactRef(ref: string | null): void;
 }
 
 export const NavContext = createContext<Nav | null>(null);
