@@ -758,8 +758,10 @@ SEP_LETTER = "HMP:LETTER:2"
 SEP_LETTER_KEY = "HMP:LETTER_KEY:2"
 SEP_LETTER_SLOT = "HMP:LETTER_SLOT:2"
 SEP_LETTER_CODE = "HMP:LETTER_CODE:2"
+SEP_MAILBOX = "HMP:MAILBOX:2"
 
-KINDS = ("attestation", "filter_list", "key_rotation", "letter", "manifest", "memory", "peer_hint", "retraction")
+KINDS = ("attestation", "filter_list", "key_package", "key_rotation", "letter", "manifest", "memory", "mls_message", "peer_hint", "retraction")
+TRANSIENT_KINDS = ("key_package", "mls_message")
 EVENT_FIELDS = ("protocol", "version", "network", "kind", "author", "created_at", "nonce", "difficulty", "prev", "body")
 
 MAX_EVENT_BYTES = 16384
@@ -1270,6 +1272,69 @@ def _check_letter(issues, b, created_at):
 
 
 
+# -----------------------------------------------------------------------------
+# 4c. Transient messaging kinds (HMP-2.md Sections 3.7, 4.9, 4.10, HIP-0003)
+# -----------------------------------------------------------------------------
+# Validity is structural; MLS itself is not parsed here.
+
+MLS_SCHEME = "hmp-mls-1"
+KEY_PACKAGE_ROLES = ("bot", "person")
+MAX_KEY_PACKAGE_BYTES = 8192
+MAX_MLS_PAYLOAD_BYTES = 11000
+MAX_KEY_PACKAGE_RELAYS = 5
+MAX_KEY_PACKAGE_DAYS = 90
+MAX_MESSAGE_DAYS = 30
+
+
+def welcome_mailbox(key_package_ref):
+    return domain_hash(SEP_MAILBOX, key_package_ref).hex()
+
+
+def _check_expiry(issues, expires_at, created_at, max_days):
+    if not is_rfc3339_utc(expires_at):
+        issues.add("$.body.expires_at", "format", "Expected RFC 3339 UTC timestamp")
+        return
+    if not is_rfc3339_utc(created_at):
+        return
+    span = _epoch_seconds(expires_at) - _epoch_seconds(created_at)
+    if span <= 0:
+        issues.add("$.body.expires_at", "value", "Must be later than created_at")
+    elif span > max_days * 86400:
+        issues.add("$.body.expires_at", "value", "Must be at most %d days after created_at" % max_days)
+
+
+def _check_key_package(issues, b, created_at, network):
+    issues.exact_keys("$.body", b, ("scheme", "cipher_suite", "key_package", "role", "relays", "expires_at"))
+    if b.get("scheme") != MLS_SCHEME:
+        issues.add("$.body.scheme", "value", "Unsupported messaging scheme")
+    if not is_int_in(b.get("cipher_suite"), 1, 65535):
+        issues.add("$.body.cipher_suite", "value", "Expected an integer 1..65535")
+    _b64_length(issues, "$.body.key_package", b.get("key_package"), lambda n: 1 <= n <= MAX_KEY_PACKAGE_BYTES, "a KeyPackage")
+    if not (isinstance(b.get("role"), str) and b.get("role") in KEY_PACKAGE_ROLES):
+        issues.add("$.body.role", "value", "Expected person or bot")
+    relays = b.get("relays")
+    if not isinstance(relays, list) or not 1 <= len(relays) <= MAX_KEY_PACKAGE_RELAYS:
+        issues.add("$.body.relays", "type", "Expected 1..5 relay URLs")
+    else:
+        for i, u in enumerate(relays):
+            if not is_endpoint(u, network):
+                issues.add("$.body.relays[%d]" % i, "format", "Invalid relay URL")
+        hashable = [json.dumps(u, sort_keys=True) for u in relays]
+        if len(set(hashable)) != len(hashable):
+            issues.add("$.body.relays", "duplicate", "Relays must be distinct")
+    _check_expiry(issues, b.get("expires_at"), created_at, MAX_KEY_PACKAGE_DAYS)
+
+
+def _check_mls_message(issues, b, created_at):
+    issues.exact_keys("$.body", b, ("scheme", "mailbox", "payload", "expires_at"))
+    if b.get("scheme") != MLS_SCHEME:
+        issues.add("$.body.scheme", "value", "Unsupported messaging scheme")
+    if not is_sha256_hex(b.get("mailbox")):
+        issues.add("$.body.mailbox", "format", "Expected 64 lowercase hex characters")
+    _b64_length(issues, "$.body.payload", b.get("payload"), lambda n: 1 <= n <= MAX_MLS_PAYLOAD_BYTES, "an MLS message")
+    _check_expiry(issues, b.get("expires_at"), created_at, MAX_MESSAGE_DAYS)
+
+
 def _letter_content_issues(c):
     issues = _Issues()
     if not is_object(c):
@@ -1335,6 +1400,14 @@ def validate_event_shape(value):
         _check_letter(issues, body, value.get("created_at"))
         if value.get("prev") is not None:
             issues.add("$.prev", "value", "Letters are never linked to other events")
+    elif kind == "key_package":
+        _check_key_package(issues, body, value.get("created_at"), network)
+        if value.get("prev") is not None:
+            issues.add("$.prev", "value", "Key packages are never linked to other events")
+    elif kind == "mls_message":
+        _check_mls_message(issues, body, value.get("created_at"))
+        if value.get("prev") is not None:
+            issues.add("$.prev", "value", "Messages are never linked to other events")
     return issues.items
 
 
@@ -1729,6 +1802,14 @@ class VectorRunner(BaseVectorRunner):
             tag = derive_lineage_tag(bytes.fromhex(c["secret_hex"]), c["network"], c["iterations"])
             self.check("lineage %s" % c["network"], tag == c["tag"])
 
+    def run_messaging(self):
+        v = self.load("messaging.json")
+        for c in v["welcome_mailbox"]:
+            self.check("welcome mailbox", welcome_mailbox(bytes.fromhex(c["key_package_ref"])) == c["mailbox"])
+        for c in v["expired"]:
+            expired = _epoch_seconds(c["expires_at"]) <= _epoch_seconds(c["now"])
+            self.check("expiry at %s" % c["now"], expired == c["expired"])
+
     def run_letters(self):
         v = self.load("letters.json")
         for c in v["letter_key"]:
@@ -1801,6 +1882,7 @@ class VectorRunner(BaseVectorRunner):
             ("timestamps.json", self.run_timestamps),
             ("lineage.json", self.run_lineage),
             ("letters.json", self.run_letters),
+            ("messaging.json", self.run_messaging),
             ("interpretation.json", self.run_interpretation),
             ("archive/", self.run_archive),
         ):

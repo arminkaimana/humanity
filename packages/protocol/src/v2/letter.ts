@@ -216,7 +216,8 @@ export function validateLetterContent(value: unknown): ValidationIssue[] {
 
 const B64 = /^[A-Za-z0-9_-]*$/;
 
-function b64Length(issues: Issues, path: string, value: unknown, allowed: (n: number) => boolean, what: string): Uint8Array | null {
+/** Checks a canonical base64url value and the length of what it decodes to. */
+export function b64Length(issues: Issues, path: string, value: unknown, allowed: (n: number) => boolean, what: string): Uint8Array | null {
   if (typeof value !== "string" || !B64.test(value)) {
     issues.add(path, "format", "Expected base64url");
     return null;

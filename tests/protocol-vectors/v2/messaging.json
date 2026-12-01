@@ -1,0 +1,30 @@
+{
+  "description": "Transient messaging kinds (HMP-2.md Sections 3.7, 4.9, 4.10, HIP-0003). `welcome_mailbox` derives the mailbox of a KeyPackageRef. `expired` says whether a transient event's body has expired at a moment (a holder rule, not validity). The events themselves are in events.json.",
+  "welcome_mailbox": [
+    {
+      "key_package_ref": "260eb8f8e121f66e53b67447e8cbe88bef346bf56cf083ff74f6072485d1ac1e",
+      "mailbox": "4a747b98a2be600ceea65e59d3feaa280d6c5901fd62aface92937268c52961b"
+    },
+    {
+      "key_package_ref": "c13cead5b63479b80e85a4ed3353eb9694c6d49a1b025650c069fc72662711ec",
+      "mailbox": "e1c89cec39c419943e4caa55797aa4b5f8632dedb7fffe47cb352724cf0af590"
+    }
+  ],
+  "expired": [
+    {
+      "expires_at": "2026-12-30T12:00:00Z",
+      "now": "2026-12-30T11:59:59Z",
+      "expired": false
+    },
+    {
+      "expires_at": "2026-12-30T12:00:00Z",
+      "now": "2026-12-30T12:00:00Z",
+      "expired": true
+    },
+    {
+      "expires_at": "0999-01-01T00:00:00Z",
+      "now": "2026-01-01T00:00:00Z",
+      "expired": true
+    }
+  ]
+}

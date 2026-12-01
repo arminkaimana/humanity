@@ -135,6 +135,17 @@ describe("HMP 2 behavior", () => {
   });
 });
 
+describe("messaging (messaging.json)", async () => {
+  const v2 = await import("../src/v2/index.js");
+  const m = load("messaging.json");
+  it("derives Welcome mailboxes and expiry", () => {
+    for (const c of m.welcome_mailbox) expect(v2.welcomeMailbox(fromHex(c.key_package_ref, 32))).toBe(c.mailbox);
+    for (const c of m.expired) expect(v2.isExpired({ expires_at: c.expires_at }, new Date(v2.timestampSeconds(c.now) * 1000))).toBe(c.expired);
+    expect(v2.isTransientKind("mls_message")).toBe(true);
+    expect(v2.isTransientKind("letter")).toBe(false);
+  });
+});
+
 describe("sealed letters (letters.json)", async () => {
   const v2 = await import("../src/v2/index.js");
   const { offlineTimeLock } = await import("../scripts/drand-tlock.js");

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RelayClient, isTestNetwork, normalizeRelayUrl } from "../src/logic/relay";
+import { generateKeyPair, v2 } from "@humanity/protocol";
 import { NET, memory, testRelay } from "./helpers";
 
 describe("reading from a relay", () => {
@@ -31,6 +32,21 @@ describe("reading from a relay", () => {
     expect([...first.memories, ...second.memories].map((m) => m.id)).toEqual(ids);
     expect((await client.lookup(ids[0]!)).state).toBe("ok");
     expect((await client.lookup("0".repeat(64))).state).toBe("not_found");
+  });
+
+  it("lists messages by mailbox over HTTP and refuses malformed mailboxes", async () => {
+    const r = await testRelay({ minDifficulty: 0 });
+    const key = generateKeyPair();
+    const box = "ab".repeat(32);
+    const msg = v2.createEvent(
+      { network: NET, kind: "mls_message", createdAt: "2026-11-30T11:00:00Z", body: { scheme: "hmp-mls-1", mailbox: box, payload: "AAAA", expires_at: "2026-12-30T11:00:00Z" } },
+      key.secretKey,
+      key.publicKey,
+    );
+    expect((await r.fetchFn(`${r.base}/v2/events`, { method: "POST", body: JSON.stringify(msg.signed), headers: { "content-type": "application/json" } })).status).toBe(202);
+    const page = JSON.parse(await (await r.fetchFn(`${r.base}/v2/events?kind=mls_message&mailbox=${box},${"cd".repeat(32)}`)).text()) as { events: unknown[] };
+    expect(page.events).toHaveLength(1);
+    expect((await r.fetchFn(`${r.base}/v2/events?mailbox=ABC`)).status).toBe(400);
   });
 
   it("accepts https relays and local development addresses only", () => {

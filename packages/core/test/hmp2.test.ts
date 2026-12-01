@@ -161,3 +161,72 @@ describe("HMP 2 relay and Guardian services", () => {
     expect(report.timestamps_without_ots).toEqual([roots[0]]);
   });
 });
+
+describe("transient events (HMP-2 Section 3.7, HIP-0003)", () => {
+  const T0 = new Date("2026-12-01T12:00:00Z");
+  const bytes = (n: number, fill: number) => new Uint8Array(n).fill(fill);
+  const b64 = (u: Uint8Array) => Buffer.from(u).toString("base64url");
+  const keyPackage = (key = generateKeyPair(), expires = "2026-12-31T12:00:00Z") =>
+    v2.createEvent(
+      { network: NET, kind: "key_package", createdAt: "2026-12-01T11:00:00Z", body: { scheme: "hmp-mls-1", cipher_suite: 1, key_package: b64(bytes(300, 1)), role: "person", relays: ["http://localhost:8870"], expires_at: expires } },
+      key.secretKey,
+      key.publicKey,
+    );
+  const message = (mailbox: string, expires = "2026-12-08T12:00:00Z") => {
+    const key = generateKeyPair();
+    return v2.createEvent({ network: NET, kind: "mls_message", createdAt: "2026-12-01T11:00:00Z", body: { scheme: "hmp-mls-1", mailbox, payload: b64(bytes(256, 2)), expires_at: expires } }, key.secretKey, key.publicKey);
+  };
+
+  async function relayAt(now: Date) {
+    const c = new ManualClock(now);
+    const policy = { ...hmp2.defaultRelayPolicy(NET, "secret-for-tests-0123456789"), minDifficulty: {}, defaultMinDifficulty: 0 };
+    return { clock: c, relay: new hmp2.RelayService(await db(), policy, c) };
+  }
+
+  it("serves messages by mailbox until they expire, then forgets them", async () => {
+    const { clock: c, relay } = await relayAt(T0);
+    const box1 = "11".repeat(32);
+    const box2 = "22".repeat(32);
+    const m1 = message(box1);
+    const m2 = message(box2, "2026-12-20T12:00:00Z");
+    const kp = keyPackage();
+    for (const e of [m1, m2, kp]) expect((await relay.submit(e.signed, "client")).status).toBe(202);
+
+    expect((await relay.store.list({ mailboxes: [box1] })).events.map((e) => v2.computeEventId(e.event))).toEqual([m1.id]);
+    expect((await relay.store.list({ kind: "key_package", author: kp.signed.event.author })).events).toHaveLength(1);
+    // Never part of the identifier lists used to compare copies, nor of manifest scopes.
+    expect((await relay.store.ids({})).ids).toEqual([]);
+    expect(await relay.store.scopeIds([...v2.EVENT_KINDS], 0, 0)).toEqual({ held: [], tombstoned: [] });
+
+    c.set(new Date("2026-12-08T12:00:00Z"));
+    expect((await relay.store.list({ mailboxes: [box1, box2] })).events.map((e) => v2.computeEventId(e.event))).toEqual([m2.id]);
+    expect(await relay.store.get(m1.id)).toBeNull();
+    await expect(relay.event(m1.id)).rejects.toMatchObject({ status: 404 });
+    expect(await relay.store.purgeExpired()).toBe(1);
+    expect(await relay.store.has(m1.id)).toBe(false);
+    expect(await relay.store.has(m2.id)).toBe(true);
+  });
+
+  it("refuses an event that has already expired", async () => {
+    const { relay } = await relayAt(new Date("2026-12-09T00:00:00Z"));
+    await expect(relay.submit(message("33".repeat(32)).signed, "client")).rejects.toMatchObject({ status: 403, code: "expired" });
+  });
+
+  it("is never kept by a Guardian, nor exported in an archive", async () => {
+    const { relay } = await relayAt(T0);
+    const memory = mem();
+    for (const e of [memory, message("44".repeat(32)), keyPackage()]) await relay.submit(e.signed, "client");
+    const peer: hmp2.PeerClient = { name: "relay", list: (q) => relay.store.list({ ...q }) };
+    const store = new hmp2.EventStore(await db(), NET, new ManualClock(T0));
+    // Even a scope that names the transient kinds keeps only archived kinds.
+    const guardian = new hmp2.GuardianSync(store, [peer], { kinds: [...v2.EVENT_KINDS], segmentBits: 0, segments: [] }, new ManualClock(T0));
+    const report = await guardian.syncOnce();
+    expect(report.peers[0]!.stored).toBe(1);
+    expect(await store.has(memory.id)).toBe(true);
+    const manifests = await guardian.publishManifests(generateKeyPair(), null);
+    expect(manifests[0]!.signed.event.body).toMatchObject({ count: 1 });
+    expect((manifests[0]!.signed.event.body as v2.ManifestBody).scope.kinds.some((k) => v2.isTransientKind(k))).toBe(false);
+    const files = await hmp2.exportArchiveV2(relay.store, null as never);
+    expect([...files.keys()].filter((p) => p.startsWith("events/"))).toEqual([v2.eventPath(memory.id)]);
+  });
+});

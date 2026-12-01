@@ -136,7 +136,8 @@ export class GuardianSync {
     let bytes = (await this.store.stats()).bytes;
     let quotaReached = false;
     const reports: PeerReport[] = [];
-    const kinds = this.scope.kinds ?? [...v2.EVENT_KINDS];
+    // Guardians never keep transient events (Section 3.7), whatever the configured scope says.
+    const kinds = (this.scope.kinds ?? [...v2.EVENT_KINDS]).filter((k) => !v2.isTransientKind(k));
     for (const peer of this.peers) {
       const rep: PeerReport = { peer: peer.name, fetched: 0, stored: 0, already_held: 0, rejected: 0, rejected_examples: [], error: null };
       try {
@@ -191,7 +192,7 @@ export class GuardianSync {
    * The set contains every event this node holds in the scope, including events it withholds.
    */
   async publishManifests(key: KeyPair, label: string | null, difficulty = 0): Promise<{ id: string; signed: SignedEvent; count: number }[]> {
-    const kinds = [...(this.scope.kinds ?? v2.EVENT_KINDS)].filter((k) => k !== "manifest").sort() as v2.EventKind[];
+    const kinds = [...(this.scope.kinds ?? v2.EVENT_KINDS)].filter((k) => k !== "manifest" && !v2.isTransientKind(k)).sort() as v2.EventKind[];
     const out: { id: string; signed: SignedEvent; count: number }[] = [];
     const asOf = iso(this.clock.now());
     for (const s of this.scopes()) {

@@ -61,6 +61,10 @@ export async function importArchiveV2(store: EventStore, files: ReadonlyMap<stri
         report.rejected.push({ path, codes: r.ok ? ["id_mismatch"] : [...new Set(r.issues.map((i) => i.code))] });
         continue;
       }
+      if (v2.isTransientKind(r.event.kind)) {
+        report.rejected.push({ path, codes: ["transient"] });
+        continue;
+      }
       if ((await store.put(value as SignedEvent, r.id)) === "created") report.stored++;
       else report.already_held++;
       continue;

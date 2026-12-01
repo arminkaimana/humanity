@@ -162,6 +162,9 @@ export class RelayService {
       if (Date.parse(event.created_at) - this.clock.now().getTime() > this.policy.maxFutureSeconds * 1000) {
         throw new AppError(403, "created_in_future", "created_at is too far in the future; check the device clock");
       }
+      if (v2.isTransientKind(event.kind) && v2.isExpired(event.body as { expires_at: string }, this.clock.now())) {
+        throw new AppError(403, "expired", "This transient event has already expired");
+      }
       await this.rateLimit(clientIdentifier);
       if (event.kind === "memory" && this.contentCheck) {
         const decision = await this.contentCheck(event as v2.Event<v2.MemoryBody>);
@@ -169,7 +172,18 @@ export class RelayService {
       }
     }
     const result = await this.store.put(value as SignedEvent, r.id);
+    if (result === "created" && v2.isTransientKind(event.kind)) await this.purgeExpiredSometimes();
     return { status: result === "created" ? 202 : 200, id: r.id };
+  }
+
+  private lastPurge = 0;
+
+  /** Deletes expired transient events at most once an hour, so that Relays forget messages without a scheduler. */
+  private async purgeExpiredSometimes(): Promise<void> {
+    const now = this.clock.now().getTime();
+    if (now - this.lastPurge < 3600_000) return;
+    this.lastPurge = now;
+    await this.store.purgeExpired();
   }
 
   /** Serves an event, or throws 404 / 451 (withheld, with the reason and the event that caused it). */

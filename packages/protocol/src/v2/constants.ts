@@ -6,7 +6,7 @@
 export const V2_VERSION = 2 as const;
 export const PUBLIC_NETWORK = "humanity" as const;
 
-export const EVENT_KINDS = ["attestation", "filter_list", "key_rotation", "letter", "manifest", "memory", "peer_hint", "retraction"] as const;
+export const EVENT_KINDS = ["attestation", "filter_list", "key_package", "key_rotation", "letter", "manifest", "memory", "mls_message", "peer_hint", "retraction"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export const V2_LIMITS = {

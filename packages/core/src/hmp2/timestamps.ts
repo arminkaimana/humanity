@@ -33,7 +33,7 @@ export class TimestampService {
     const max = this.d.maxBatch ?? 10000;
     const roots: string[] = [];
     for (;;) {
-      const rows = await this.d.db.all<{ id: string }>("SELECT id FROM hmp2_events WHERE timestamp_root IS NULL ORDER BY seq LIMIT ?", [max]);
+      const rows = await this.d.db.all<{ id: string }>("SELECT id FROM hmp2_events WHERE timestamp_root IS NULL AND expires_at IS NULL ORDER BY seq LIMIT ?", [max]);
       if (rows.length === 0) return roots;
       const ids = v2.toIdSet(rows.map((r) => r.id));
       const commitment = v2.buildTimestampCommitment(this.d.network, ids);

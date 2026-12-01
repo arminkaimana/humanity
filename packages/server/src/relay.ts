@@ -54,6 +54,12 @@ function listQuery(c: Context): hmp2.ListQuery {
     q.kinds = list;
   }
   if (author) q.author = author;
+  const mailbox = c.req.query("mailbox");
+  if (mailbox) {
+    const list = mailbox.split(",");
+    if (list.length > v2.MESSAGING_LIMITS.maxMailboxesPerQuery || !list.every((m) => /^[0-9a-f]{64}$/.test(m))) throw new AppError(400, "bad_parameter", "mailbox takes up to 50 comma-separated 64-character hex mailboxes");
+    q.mailboxes = list;
+  }
   if (after !== undefined) {
     if (!/^[0-9]{1,15}$/.test(after)) throw new AppError(400, "bad_parameter", "Invalid cursor");
     q.after = after;

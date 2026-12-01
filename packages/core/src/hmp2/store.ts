@@ -28,6 +28,8 @@ export interface ListQuery {
   kind?: string;
   kinds?: string[];
   author?: string;
+  /** Mailboxes of mls_message events (Section 4.10). */
+  mailboxes?: string[];
   segmentBits?: number;
   segment?: number;
   after?: string;
@@ -81,9 +83,14 @@ export class EventStore {
     if (v2.computeEventId(event) !== id) throw new Error("identifier mismatch");
     const json = canonicalize(signed);
     const now = iso(this.clock.now());
+    // Transient events (Section 3.7) carry their expiry and, for messages, their mailbox in indexed columns.
+    const body = event.body as { expires_at?: unknown; mailbox?: unknown };
+    const transient = v2.isTransientKind(event.kind);
+    const expiresAt = transient && typeof body.expires_at === "string" ? body.expires_at : null;
+    const mailbox = event.kind === "mls_message" && typeof body.mailbox === "string" ? body.mailbox : null;
     const r = await this.db.run(
-      "INSERT OR IGNORE INTO hmp2_events (id, network, kind, author, created_at, segment16, bytes, signed_json, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [id, event.network, event.kind, event.author, event.created_at, v2.segmentOf(id, 16), new TextEncoder().encode(json).length, json, now],
+      "INSERT OR IGNORE INTO hmp2_events (id, network, kind, author, created_at, segment16, bytes, signed_json, received_at, expires_at, mailbox) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, event.network, event.kind, event.author, event.created_at, v2.segmentOf(id, 16), new TextEncoder().encode(json).length, json, now, expiresAt, mailbox],
     );
     if (r.changes === 0) return "exists";
     await this.applyEffects(id, event);
@@ -154,14 +161,15 @@ export class EventStore {
   }
 
   async get(id: string): Promise<{ signed: SignedEvent; withheld: { reason: string; by: string | null } | null } | null> {
-    const row = await this.db.first<EventRow>("SELECT * FROM hmp2_events WHERE id = ?", [id]);
-    if (!row) return null;
+    const row = await this.db.first<EventRow & { expires_at: string | null }>("SELECT * FROM hmp2_events WHERE id = ?", [id]);
+    if (!row || (row.expires_at !== null && row.expires_at <= iso(this.clock.now()))) return null;
     return { signed: JSON.parse(row.signed_json) as SignedEvent, withheld: row.withheld_reason ? { reason: row.withheld_reason, by: row.withheld_by } : null };
   }
 
   private where(q: ListQuery): { sql: string; params: (string | number)[] } {
-    const clauses = ["withheld_reason IS NULL", "seq > ?"];
-    const params: (string | number)[] = [parseCursor(q.after)];
+    // Expired transient events are never served or listed (Section 3.7).
+    const clauses = ["withheld_reason IS NULL", "seq > ?", "(expires_at IS NULL OR expires_at > ?)"];
+    const params: (string | number)[] = [parseCursor(q.after), iso(this.clock.now())];
     if (q.kind) {
       clauses.push("kind = ?");
       params.push(q.kind);
@@ -173,6 +181,10 @@ export class EventStore {
     if (q.author) {
       clauses.push("author = ?");
       params.push(q.author);
+    }
+    if (q.mailboxes && q.mailboxes.length > 0) {
+      clauses.push(`mailbox IN (${q.mailboxes.map(() => "?").join(",")})`);
+      params.push(...q.mailboxes);
     }
     if (q.segmentBits !== undefined && q.segmentBits > 0) {
       const [lo, hi] = segmentRange(q.segmentBits, q.segment ?? 0);
@@ -199,13 +211,16 @@ export class EventStore {
   async ids(q: ListQuery): Promise<{ ids: string[]; next: string; more: boolean }> {
     const limit = Math.min(Math.max(q.limit ?? 1000, 1), 5000);
     const w = this.where(q);
-    const rows = await this.db.all<{ seq: number; id: string }>(`SELECT seq, id FROM hmp2_events WHERE ${w.sql} ORDER BY seq LIMIT ?`, [...w.params, limit]);
+    // Transient events are never part of the lists used to compare copies (Section 3.7).
+    const rows = await this.db.all<{ seq: number; id: string }>(`SELECT seq, id FROM hmp2_events WHERE ${w.sql} AND expires_at IS NULL ORDER BY seq LIMIT ?`, [...w.params, limit]);
     const next = rows.length > 0 ? String(rows[rows.length - 1]!.seq) : String(parseCursor(q.after));
     return { ids: rows.map((r) => r.id), next, more: rows.length === limit };
   }
 
   /** All identifiers in a scope, sorted, including withheld events and tombstones (what this node can account for). */
-  async scopeIds(kinds: readonly string[], segmentBits: number, segment: number): Promise<{ held: string[]; tombstoned: string[] }> {
+  async scopeIds(allKinds: readonly string[], segmentBits: number, segment: number): Promise<{ held: string[]; tombstoned: string[] }> {
+    const kinds = allKinds.filter((k) => !v2.isTransientKind(k));
+    if (kinds.length === 0) return { held: [], tombstoned: [] };
     const [lo, hi] = segmentRange(segmentBits, segment);
     const placeholders = kinds.map(() => "?").join(",");
     const rows = await this.db.all<{ id: string; withheld_reason: string | null }>(
@@ -215,6 +230,12 @@ export class EventStore {
     const held = rows.filter((r) => r.withheld_reason === null).map((r) => r.id);
     const tombstoned = rows.filter((r) => r.withheld_reason !== null).map((r) => r.id);
     return { held: held.sort(), tombstoned: tombstoned.sort() };
+  }
+
+  /** Deletes transient events whose expiry has passed (Section 3.7). Returns how many were deleted. */
+  async purgeExpired(): Promise<number> {
+    const r = await this.db.run("DELETE FROM hmp2_events WHERE expires_at IS NOT NULL AND expires_at <= ?", [iso(this.clock.now())]);
+    return r.changes;
   }
 
   async stats(): Promise<StoreStats> {
@@ -237,7 +258,8 @@ export class EventStore {
     let after = 0;
     for (;;) {
       const rows = await this.db.all<EventRow>("SELECT * FROM hmp2_events WHERE seq > ? ORDER BY seq LIMIT 500", [after]);
-      for (const r of rows) yield r;
+      // Transient events never enter archives (Section 3.7).
+      for (const r of rows) if (!v2.isTransientKind(r.kind)) yield r;
       if (rows.length < 500) return;
       after = rows[rows.length - 1]!.seq;
     }

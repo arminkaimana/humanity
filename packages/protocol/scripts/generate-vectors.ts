@@ -29,6 +29,9 @@ import {
   timeOfRound,
   unpadLetter,
   type LetterBody,
+  welcomeMailbox,
+  isExpired,
+  timestampSeconds,
   type LetterContent,
   type TimeLock,
   eventPath,
@@ -239,6 +242,24 @@ const L2 = testKey("v2-letter-2");
 const letterPast = add("letter whose round is public, for two keys and a code", make(L1, "letter", sealedPast.body, { createdAt: "2023-09-01T00:00:00Z" }));
 add("letter sealed until 2044 with a key and two codes", make(L2, "letter", sealedFuture.body));
 
+// Transient messaging kinds (Sections 3.7, 4.9, 4.10, HIP-0003). Validity does not parse MLS, so the MLS bytes are a
+// deterministic stream; the Welcome mailbox is derived from a stand-in KeyPackageRef.
+const mlsBytes = letterStream("mls");
+const M1 = testKey("v2-messaging-key");
+const M2 = testKey("v2-message-1");
+const keyPackageBody = {
+  scheme: "hmp-mls-1",
+  cipher_suite: 1,
+  key_package: toBase64url(mlsBytes(310)),
+  role: "person",
+  relays: ["https://relay.example.org", "http://localhost:8870"],
+  expires_at: "2027-02-28T12:00:00Z",
+};
+const keyPackageEvent = add("key package of a person, expiring after 90 days", make(M1, "key_package", keyPackageBody));
+add("key package of a bot", make(M1, "key_package", { ...keyPackageBody, cipher_suite: 3, role: "bot", relays: ["https://relay.example.org"], expires_at: "2026-12-01T12:00:00Z" }));
+const messageBody = { scheme: "hmp-mls-1", mailbox: welcomeMailbox(sha256(utf8("HMP-TEST-KEY-PACKAGE-REF"))), payload: toBase64url(mlsBytes(512)), expires_at: "2026-12-30T12:00:00Z" };
+const messageEvent = add("MLS message to a Welcome mailbox, expiring after 30 days", make(M2, "mls_message", messageBody));
+
 // ---------------------------------------------------------------------------
 // Invalid events: each breaks exactly one rule and is otherwise correctly signed.
 const base = valid[0]!.signed.event as Event<MemoryBody>;
@@ -350,6 +371,32 @@ const badLetter = (name: string, mutate: (e: Record<string, any>) => void) => {
   invalid.push({ name, signed: rawSign(L1, e) });
 };
 const futureRound = (sealedFuture.body as LetterBody).timelock;
+const badTransient = (name: string, from: { signed: SignedEvent }, key: KeyPair, mutate: (e: Record<string, any>) => void) => {
+  const e = clone(from.signed.event) as Record<string, any>;
+  e.nonce = nonce();
+  mutate(e);
+  invalid.push({ name, signed: rawSign(key, e) });
+};
+badTransient("key package with prev", keyPackageEvent, M1, (e) => (e.prev = m1.id));
+badTransient("key package with unknown scheme", keyPackageEvent, M1, (e) => (e.body.scheme = "hmp-mls-0"));
+badTransient("key package cipher suite zero", keyPackageEvent, M1, (e) => (e.body.cipher_suite = 0));
+badTransient("key package empty", keyPackageEvent, M1, (e) => (e.body.key_package = ""));
+badTransient("key package over 8192 bytes", keyPackageEvent, M1, (e) => (e.body.key_package = toBase64url(new Uint8Array(8193))));
+badTransient("key package with unknown role", keyPackageEvent, M1, (e) => (e.body.role = "admin"));
+badTransient("key package without relays", keyPackageEvent, M1, (e) => (e.body.relays = []));
+badTransient("key package with duplicate relays", keyPackageEvent, M1, (e) => (e.body.relays = ["https://relay.example.org", "https://relay.example.org"]));
+badTransient("key package with a local relay on the public network", keyPackageEvent, M1, (e) => ((e.network = "humanity"), (e.body.relays = ["http://localhost:8870"])));
+badTransient("key package expiring after 91 days", keyPackageEvent, M1, (e) => (e.body.expires_at = "2027-03-01T12:00:01Z"));
+badTransient("key package expiring at creation", keyPackageEvent, M1, (e) => (e.body.expires_at = e.created_at));
+badTransient("key package naming a person", keyPackageEvent, M1, (e) => (e.body.name = "Anna"));
+badTransient("message with prev", messageEvent, M2, (e) => (e.prev = m1.id));
+badTransient("message with uppercase mailbox", messageEvent, M2, (e) => (e.body.mailbox = e.body.mailbox.toUpperCase()));
+badTransient("message with short mailbox", messageEvent, M2, (e) => (e.body.mailbox = e.body.mailbox.slice(0, 62)));
+badTransient("message payload over 11000 bytes", messageEvent, M2, (e) => (e.body.payload = toBase64url(new Uint8Array(11001))));
+badTransient("message payload with padding characters", messageEvent, M2, (e) => (e.body.payload = e.body.payload + "=="));
+badTransient("message expiring after 30 days", messageEvent, M2, (e) => (e.body.expires_at = "2026-12-30T12:00:01Z"));
+badTransient("message expiring before creation", messageEvent, M2, (e) => (e.body.expires_at = "2026-11-30T11:59:59Z"));
+badTransient("message naming its group", messageEvent, M2, (e) => (e.body.group = "family"));
 badLetter("letter with prev", (e) => (e.prev = m1.id));
 badLetter("letter with unknown scheme", (e) => (e.body.scheme = "hmp-letter-0"));
 badLetter("letter with unknown beacon", (e) => (e.body.timelock.beacon = "drand-default"));
@@ -407,7 +454,7 @@ const rand = (n: number) => {
 const replacements: unknown[] = [null, "", 0, -1, 1, 64, 65, 9007199254740991, true, [], {}, "x", "HMP", "humanity", "memory", "a".repeat(64), "A".repeat(43), "2026-11-30T12:00:00Z", "2101-01-01T00:00:00Z", " padded ", "line\nbreak", "e\u0301", "\u0007", "😀".repeat(30)];
 const leaves = (v: unknown, path: (string | number)[] = []): (string | number)[][] =>
   typeof v === "object" && v !== null ? Object.entries(v).flatMap(([k, x]) => [[...path, Array.isArray(v) ? Number(k) : k], ...leaves(x, [...path, Array.isArray(v) ? Number(k) : k])]) : [];
-const keyOf = (pub: string) => [A, B, C, D, E, F, G, R, L1, L2].find((k) => k.publicKey === pub)!;
+const keyOf = (pub: string) => [A, B, C, D, E, F, G, R, L1, L2, M1, M2].find((k) => k.publicKey === pub)!;
 const fuzzCases: { signed: SignedEvent; valid: boolean }[] = [];
 for (let round = 0; round < 40; round++) {
   for (const v of valid) {
@@ -567,6 +614,21 @@ const codeSalt = fromHex("000102030405060708090a0b0c0d0e0f");
 const smallContent = canonicalBytes(letterContent);
 const openedByKey = await openLetter(sealedPast.body, NET, { secretKey: letterKeys.anna.secretKey }, replayTimeLock);
 const openedByCode = await openLetter(sealedFuture.body, NET, { code: formatLetterCode(sealedFuture.codes[1]!) }, sealedFuture.timeKey);
+// Messaging: Welcome mailbox derivation and expiry spans (Sections 3.7, 4.10)
+write("messaging.json", {
+  description:
+    "Transient messaging kinds (HMP-2.md Sections 3.7, 4.9, 4.10, HIP-0003). `welcome_mailbox` derives the mailbox of a KeyPackageRef. `expired` says whether a transient event's body has expired at a moment (a holder rule, not validity). The events themselves are in events.json.",
+  welcome_mailbox: ["HMP-TEST-KEY-PACKAGE-REF", "another ref"].map((label) => {
+    const ref = sha256(utf8(label));
+    return { key_package_ref: toHex(ref), mailbox: welcomeMailbox(ref) };
+  }),
+  expired: [
+    { expires_at: "2026-12-30T12:00:00Z", now: "2026-12-30T11:59:59Z", expired: false },
+    { expires_at: "2026-12-30T12:00:00Z", now: "2026-12-30T12:00:00Z", expired: true },
+    { expires_at: "0999-01-01T00:00:00Z", now: "2026-01-01T00:00:00Z", expired: true },
+  ].map((c) => ({ ...c, expired: isExpired({ expires_at: c.expires_at }, new Date(timestampSeconds(c.now) * 1000)) })),
+});
+
 write("letters.json", {
   description:
     "Sealed letters (HMP-2.md Section 4.8). `letter_key`, `code_keys`, `codes`, `rounds` and `padding` are reproduced by every implementation. `opening` needs X-Wing, XChaCha20-Poly1305 and tlock and is reproduced where those are available. The letter events themselves are in events.json.",

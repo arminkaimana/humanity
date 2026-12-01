@@ -31,6 +31,7 @@ import {
   type EventKind,
 } from "./constants.js";
 import { checkLetterBody } from "./letter.js";
+import { checkKeyPackageBody, checkMlsMessageBody } from "./messaging.js";
 
 export interface Event<B = unknown> {
   protocol: "HMP";
@@ -383,6 +384,14 @@ export function validateEventShape(value: unknown): ValidationIssue[] {
       case "letter":
         checkLetterBody(issues, body, value.created_at);
         if (value.prev !== null) issues.add("$.prev", "value", "Letters are never linked to other events");
+        break;
+      case "key_package":
+        checkKeyPackageBody(issues, body, value.created_at, (u) => isEndpointV2(u, value.network));
+        if (value.prev !== null) issues.add("$.prev", "value", "Key packages are never linked to other events");
+        break;
+      case "mls_message":
+        checkMlsMessageBody(issues, body, value.created_at);
+        if (value.prev !== null) issues.add("$.prev", "value", "Messages are never linked to other events");
         break;
     }
   }

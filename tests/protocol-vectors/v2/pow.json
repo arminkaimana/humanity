@@ -80,6 +80,18 @@
     {
       "id": "3fae689a2fa5f6a054e21169bfeae6ab6e822009781e2a029361c0d91997082c",
       "leading_zero_bits": 2
+    },
+    {
+      "id": "cc94ab06f403024eba102b9db3e98001ca94d0d4383cae4fb25ebf3ed14fcb14",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "0846cbb48198928ff4582049747fc777b3e3c1e357fc2ba99b633a676cad030e",
+      "leading_zero_bits": 4
+    },
+    {
+      "id": "d3a63ad12cdbaa70d0dc1bf071b920fad1bbcd06a39c0877aec765a1a6ffb5da",
+      "leading_zero_bits": 0
     }
   ]
 }
