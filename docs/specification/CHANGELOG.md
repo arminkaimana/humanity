@@ -11,7 +11,7 @@ Decided by the project operator on 2026-12-01 ([HIP-0002](../hips/hip-0002-seale
 
 ### Changed
 
-- Section 9: notes are kept encrypted in the person's own cloud; a note can become a letter; a messenger with bots for developers is required (requirement 5), its relation to HMP to be decided by the operator.
+- Section 9: notes are kept encrypted in the person's own cloud; a note can become a letter; a messenger with bots for developers is required (requirement 5). The operator chose MLS (RFC 9420) carried over HMP Relays as short-lived events that never enter the permanent archive, rather than Matrix as a second protocol.
 - Section 4.2: sealed letters listed as pending HIP-0002.
 - HMP-2 Sections 0 and 11: forward references to HIP-0002. Letters stay invalid HMP events until HIP-0002 is implemented with test vectors in two implementations.
 

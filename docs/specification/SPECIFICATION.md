@@ -171,7 +171,7 @@ One application for phones and computers, useful with no other users: notes kept
 2. The built-in Guardian is opt-in, with a storage limit the person chooses (for example 10 MB to 5 GB), Wi-Fi and charging conditions by default, and segment choice that favors rare segments.
 3. Private content is never turned into HMP events and never sent to strangers' devices, except sealed letters under HIP-0002, with the writer's explicit confirmation. Notes are encrypted on the device before they reach the person's cloud.
 4. AI integrations (for example a local MCP server) receive scoped, revocable access and can never publish.
-5. Messaging is required, with bots for developers. It uses an existing audited protocol and no new cryptographic design; how it relates to HMP is decided by the operator (HIP-0002 Section 9).
+5. Messaging is required, with bots for developers. It uses an existing audited protocol and no new cryptographic design; it is MLS (RFC 9420) carried over HMP Relays as short-lived events that never enter the permanent archive (HIP-0002 Section 9, decided by the operator on 2026-12-01).
 6. Store versions apply the filtering, reporting and blocking the stores require; the protocol stays open.
 
 # 10. Security

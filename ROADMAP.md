@@ -32,5 +32,5 @@ One app that people want to share, useful with no other users. HMP is the only p
 
 1. **Notes in the person's cloud.** Encrypted on the device, kept in iCloud or Google Drive; a new phone recovers everything. Needs the operator's Apple iCloud container and Google Cloud OAuth client.
 2. **Sealed letters in HMP** (HIP-0002): a note can become a letter or part of one; letters open after a date, for key holders or whoever has the letter code; protocol vectors in two implementations first.
-3. **Messenger with bots for developers.** The operator chooses between MLS over HMP and Matrix (HIP-0002 Section 9); needs the project's own server.
+3. **Messenger with bots for developers:** MLS (RFC 9420) over HMP Relays, short-lived events outside the archive (HIP-0002 Section 9); a later HIP specifies it; needs the project's own server.
 4. Share-menu capture, public memories, verified reading, opt-in Guardian, export: done.

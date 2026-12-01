@@ -143,14 +143,28 @@ Principle 13 changes from "Private data never enters the public archive" to an e
 - Relays and Guardians that accept letters announce it in `/v2/info` with a `letter` entry in their kind policy. Keeping letters is voluntary, like keeping anything (principle 12).
 - The app's current device-only letters migrate into sealed letters when the writer chooses. They are never sealed automatically.
 
-## 9. Messaging (direction, not yet specified)
+## 9. Messaging: MLS over HMP (direction decided, not yet specified)
 
-The operator requires a messenger with bots for developers, like Telegram's, and said that the project has only one protocol, HMP. Conversations are high-volume, mutable and often ephemeral. Placing them unencrypted or permanently in a public archive would expose people far more than letters do. Two designs remain open, and the operator decides between them before any messaging code is written:
+The operator requires a messenger with bots for developers, like Telegram's. On 2026-12-01 the operator chose **MLS over HMP**, keeping HMP the project's only protocol. The alternative, Matrix for conversations, was rejected because it would be a second protocol.
 
-1. **HMP-native messaging on MLS** (RFC 9420, the IETF standard for end-to-end encrypted group messaging). Here MLS messages travel as short-lived HMP events through Relays, never through Guardians or archives. Bots are ordinary group members with their own keys.
-2. **Matrix for conversations**, with HMP for memories and letters. This is faster to build and has existing audited code and bots, but it is a second protocol.
+The direction, to be specified in a later HIP with test vectors before any messaging code ships:
 
-Either way, no new cryptographic design is introduced (SPECIFICATION Section 9, requirement 5).
+- **Cryptography is MLS** (RFC 9420), the IETF standard for end-to-end encrypted group messaging, with forward secrecy and post-compromise security. HMP defines no new cryptography for messaging. Candidate implementations:
+  - `ts-mls` in TypeScript;
+  - OpenMLS or AWS `mls-rs` in Rust, through native bindings.
+  The choice depends on review status and interoperability tests between two of them.
+- **Transport is HMP.**
+  - MLS messages, Welcome messages and KeyPackages travel as signed HMP events of new short-lived kinds.
+  - Relays that accept them keep them only until delivery or for a short retention period, at most 30 days. Guardians never keep them, and they are never part of manifests, archives or timestamps. This is a stronger rule than for letters: conversations never enter the permanent archive.
+  - Events carry no readable group or member identifiers. Recipients fetch by short-lived mailbox tags derived from MLS secrets.
+- **Identity.**
+  - A person's messaging key is separate from their memory and letter keys.
+  - Contacts are added by QR code, link, or a short handle registered on a Relay that offers a directory. No phone number or email is required.
+- **Bots** are ordinary MLS group members with their own keys.
+  - A developer runs a bot with an open SDK and the `humanity` node software, against any Relay.
+  - The app shows clearly in every conversation that a bot is a member and can read the conversation.
+  - Bots cannot publish memories or seal letters on anyone's behalf.
+- **The project's own server** runs a Relay with messaging enabled. Renting it is an operator step; anyone may run another.
 
 ## 10. Test vectors
 
@@ -168,4 +182,4 @@ These are required before this HIP can become Final:
 - More than one time-lock beacon, or threshold escrow of `K_t` among Guardians the writer chooses.
 - Re-encrypting long-lived letters under newer algorithms. This works only for the writer and recipients who hold the keys. It produces new events, while old ciphertexts remain where they were copied.
 - Whether Guardians should prefer or avoid letters when choosing segments.
-- Messaging design (Section 9).
+- Messaging: event kinds, mailbox tags, retention, directory and bot SDK (Section 9, a later HIP).
