@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Note } from "../logic/notes";
 import { shareTextFile } from "../platform/device";
-import { Button, Empty, HeaderAction, Icon, Notice, Screen, Sheet, useTheme } from "./components";
+import { Button, Empty, HeaderAction, Icon, Notice, Screen, Segmented, Sheet, useTheme } from "./components";
+import { LettersPane } from "./LettersPane";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { useNav } from "./nav";
@@ -20,8 +21,10 @@ function PrivateMark() {
 }
 
 export function NotesScreen() {
-  const { notes, t, locale } = useApp();
+  const { notes, t, locale, dataVersion } = useApp();
   const { noteSeed, setNoteSeed } = useNav();
+  const [mode, setMode] = useState<"notes" | "letters">("notes");
+  const [composingLetter, setComposingLetter] = useState(false);
   const theme = useTheme();
   const [query, setQuery] = useState("");
   const [list, setList] = useState<Note[]>([]);
@@ -32,11 +35,12 @@ export function NotesScreen() {
     notes.list(query).then(setList, () => setList([]));
     notes.list().then((all) => setTotal(all.length), () => setTotal(0));
   }, [notes, query]);
-  useEffect(reload, [reload]);
+  useEffect(reload, [reload, dataVersion]);
 
   // Text handed over from Write ("Keep it private instead") opens as a new private note.
   useEffect(() => {
     if (noteSeed !== null) {
+      setMode("notes");
       setEditing({ note: null, seed: noteSeed });
       setNoteSeed(null);
     }
@@ -51,8 +55,17 @@ export function NotesScreen() {
 
   return (
     <>
-      <Screen title={t("notes.title")} subtitle={<PrivateMark />} right={<HeaderAction label={t("notes.newShort")} icon="add" onPress={() => setEditing({ note: null })} />}>
-        {total > 0 ? (
+      <Screen title={t("notes.title")} subtitle={<PrivateMark />} right={<HeaderAction label={t("notes.newShort")} icon="add" onPress={() => (mode === "notes" ? setEditing({ note: null }) : setComposingLetter(true))} />}>
+        <Segmented
+          options={[
+            { value: "notes", label: t("notes.segNotes") },
+            { value: "letters", label: t("notes.segLetters") },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+        {mode === "letters" ? <LettersPane composing={composingLetter} setComposing={setComposingLetter} /> : null}
+        {mode === "notes" && total > 0 ? (
           <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.surface1, borderRadius: RADIUS.control, paddingHorizontal: S.md, minHeight: 44, marginBottom: S.lg }}>
             <Icon name="search" size={18} color={theme.text3} />
             <TextInput
@@ -68,9 +81,9 @@ export function NotesScreen() {
             />
           </View>
         ) : null}
-        {total === 0 ? <Empty action={<Button full={false} center label={t("notes.new")} icon="add" onPress={() => setEditing({ note: null })} />}>{t("notes.empty")}</Empty> : null}
-        {total > 0 && list.length === 0 ? <Text style={[TYPE.body, { color: theme.text2 }]}>{t("notes.noResults", { query: query.trim() })}</Text> : null}
-        {list.length > 0 ? (
+        {mode === "notes" && total === 0 ? <Empty action={<Button full={false} center label={t("notes.new")} icon="add" onPress={() => setEditing({ note: null })} />}>{t("notes.empty")}</Empty> : null}
+        {mode === "notes" && total > 0 && list.length === 0 ? <Text style={[TYPE.body, { color: theme.text2 }]}>{t("notes.noResults", { query: query.trim() })}</Text> : null}
+        {mode === "notes" && list.length > 0 ? (
           <View style={{ backgroundColor: theme.surface2, borderRadius: RADIUS.group, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline, overflow: "hidden" }}>
             {list.map((n, i) => (
               <Pressable
@@ -95,7 +108,7 @@ export function NotesScreen() {
             ))}
           </View>
         ) : null}
-        {total > 0 ? (
+        {mode === "notes" && total > 0 ? (
           <View style={{ marginTop: S.lg }}>
             <Button kind="plain" icon="share-outline" label={t("notes.export")} onPress={exportMenu} full={false} />
           </View>

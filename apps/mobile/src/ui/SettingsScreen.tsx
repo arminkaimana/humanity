@@ -8,11 +8,13 @@ import { useApp } from "./context";
 import { useNav } from "./nav";
 import { NetworkBanner } from "./NetworkBanner";
 import { S } from "./theme";
+import { ReceiveSheet, SendSheet } from "./TransferSheets";
 
 const LOCALE_NAMES: Record<Locale, string> = { en: "English", ru: "Русский", es: "Español" };
 
 export function SettingsScreen() {
-  const { t, locale, localePref, setLocalePref, relayUrl, setRelayUrl, info } = useApp();
+  const { t, locale, localePref, setLocalePref, relayUrl, setRelayUrl, info, dataChanged } = useApp();
+  const [transfer, setTransfer] = useState<"send" | "receive" | null>(null);
   const { tab } = useNav();
   const [draft, setDraft] = useState(relayUrl);
   const [invalid, setInvalid] = useState(false);
@@ -66,11 +68,28 @@ export function SettingsScreen() {
         {keyId ? <Row label={t("settings.deviceKeyDelete")} icon="trash-outline" destructive onPress={removeKey} /> : null}
       </Group>
 
+      <Group label={t("settings.transfer")} upper={upper} footer={t("transfer.footer")}>
+        <Row label={t("transfer.send")} icon="arrow-up-circle-outline" chevron onPress={() => setTransfer("send")} />
+        <Row label={t("transfer.receive")} icon="arrow-down-circle-outline" chevron onPress={() => setTransfer("receive")} />
+      </Group>
+
       <Group label={t("settings.about")} upper={upper}>
         <View style={{ padding: S.lg, paddingBottom: S.xs }}>
           <P>{t("settings.aboutText")}</P>
         </View>
       </Group>
+      {transfer === "send" ? <SendSheet onClose={() => setTransfer(null)} /> : null}
+      {transfer === "receive" ? (
+        <ReceiveSheet
+          onClose={(changed) => {
+            setTransfer(null);
+            if (changed) {
+              dataChanged();
+              loadDeviceKey().then((k) => setKeyId(k?.publicKey ?? null), () => setKeyId(null));
+            }
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

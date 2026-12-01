@@ -1,7 +1,7 @@
 /**
  * Two separate databases on the device.
  *
- * - The personal database holds private notes, memories held before publication and settings. Nothing in it is ever
+ * - The personal database holds private notes, private letters, memories held before publication and settings. Nothing in it is ever
  *   turned into an HMP event except a public memory the person explicitly signs.
  * - The Guardian database holds only verified public HMP 2 events copied from relays, in the same tables the node uses,
  *   so it can be deleted as a whole without touching anything personal.
@@ -38,6 +38,22 @@ CREATE TABLE settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+`,
+  },
+  {
+    id: "app_0002_letters",
+    sql: `
+-- Private letters to the future (SPECIFICATION Section 9): sealed on this device until the date the writer chose.
+-- They are never turned into HMP events and never sent anywhere.
+CREATE TABLE letters (
+  id TEXT PRIMARY KEY,
+  recipient TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  open_at TEXT NOT NULL,
+  opened_at TEXT
+);
+CREATE INDEX letters_open ON letters (open_at);
 `,
   },
 ];

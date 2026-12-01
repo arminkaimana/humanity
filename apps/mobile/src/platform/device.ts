@@ -1,5 +1,9 @@
-/** Device services: connection and charging state, sharing files, and the optional author key kept in secure storage. */
+/**
+ * Device services: connection and charging state, sharing and opening files, and the optional author key kept in
+ * secure storage.
+ */
 import * as Battery from "expo-battery";
+import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
@@ -39,6 +43,14 @@ export async function shareTextFile(filename: string, text: string, mimeType: st
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: filename });
 }
 
+/** Lets the person pick one file; returns its name and text, or null if they cancelled. */
+export async function pickTextFile(): Promise<{ name: string; text: string } | null> {
+  const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false, type: ["application/json", "application/octet-stream", "text/plain", "*/*"] });
+  if (r.canceled || !r.assets[0]) return null;
+  const asset = r.assets[0];
+  return { name: asset.name, text: await new File(asset.uri).text() };
+}
+
 const KEY_ITEM = "humanity.author-secret-key";
 
 export async function loadDeviceKey(): Promise<v2.KeyPair | null> {
@@ -58,6 +70,17 @@ export async function deviceKey(): Promise<v2.KeyPair> {
   const key = v2.generateKeyPair();
   await SecureStore.setItemAsync(KEY_ITEM, key.secretKey, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
   return key;
+}
+
+/** The secret of the key kept on this device, only to move it to another device the person chose. */
+export async function deviceKeySecret(): Promise<string | null> {
+  return SecureStore.getItemAsync(KEY_ITEM);
+}
+
+/** Keeps a key moved from another device, replacing any key already kept here. Refuses anything that is not a key. */
+export async function storeDeviceKey(secret: string): Promise<void> {
+  v2.keyPairFromSecret(secret);
+  await SecureStore.setItemAsync(KEY_ITEM, secret, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
 }
 
 export async function deleteDeviceKey(): Promise<void> {

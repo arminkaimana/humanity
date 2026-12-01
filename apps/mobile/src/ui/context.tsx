@@ -4,6 +4,7 @@ import { getLocales } from "expo-localization";
 import { systemClock, type StoreStats, type SyncReport } from "@humanity/core/portable";
 import { LOCALES, pickLocale, translator, type Locale, type Translate } from "../i18n";
 import { HeldStore } from "../logic/held";
+import { LettersStore } from "../logic/letters";
 import { NotesStore } from "../logic/notes";
 import { DEFAULT_RELAY, RelayClient, type RelayInfo } from "../logic/relay";
 import { AUTO_SYNC_INTERVAL_MS, blockers, defaultGuardianSettings, guardianStats, syncGuardian, type Blocker, type GuardianSettings } from "../logic/guardian";
@@ -34,7 +35,13 @@ interface AppValue {
   info: Load<RelayInfo>;
   reloadInfo(): void;
   notes: NotesStore;
+  letters: LettersStore;
   held: HeldStore;
+  /** The personal database, for moving everything to another device. */
+  personalDb: ExpoSqlDatabase;
+  /** Changes whenever personal data was added from outside (a transfer), so screens reload. */
+  dataVersion: number;
+  dataChanged(): void;
   guardian: GuardianState;
   guardianDb: ExpoSqlDatabase;
   updateGuardian(patch: Partial<GuardianSettings>): Promise<void>;
@@ -95,6 +102,8 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   const relay = useMemo(() => new RelayClient(relayUrl), [relayUrl]);
   const notes = useMemo(() => new NotesStore(opened.personal), [opened]);
   const held = useMemo(() => new HeldStore(opened.personal), [opened]);
+  const letters = useMemo(() => new LettersStore(opened.personal), [opened]);
+  const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -192,7 +201,11 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     info,
     reloadInfo: () => setInfoTick((n) => n + 1),
     notes,
+    letters,
     held,
+    personalDb: opened.personal,
+    dataVersion,
+    dataChanged: () => setDataVersion((n) => n + 1),
     guardian,
     guardianDb: opened.guardianDb,
     updateGuardian,

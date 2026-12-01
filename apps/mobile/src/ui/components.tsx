@@ -339,3 +339,27 @@ export function PickerSheet<T extends string>({ visible, title, closeLabel, opti
     </Sheet>
   );
 }
+
+/** Two or three mutually exclusive views of one screen, as a native-looking segmented control. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const t = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: t.surface1, borderRadius: RADIUS.control, padding: 2, marginBottom: S.lg }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            style={{ flex: 1, minHeight: 36, borderRadius: RADIUS.control - 2, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.surface2 : "transparent", borderWidth: on ? StyleSheet.hairlineWidth : 0, borderColor: t.hairline }}
+          >
+            <Text style={[TYPE.secondary, { color: on ? t.text : t.text2, fontWeight: on ? "600" : "400" }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
