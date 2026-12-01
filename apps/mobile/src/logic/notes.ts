@@ -1,4 +1,4 @@
-/** Private notes kept only on this device. They never become HMP events and are never sent anywhere. */
+/** Private notes. They never become HMP events; if the person turns it on, they are also kept encrypted in their own cloud (cloudNotes.ts). */
 import type { SqlDatabase } from "@humanity/database";
 
 export interface Note {
@@ -50,8 +50,10 @@ export class NotesStore {
     await this.db.run("UPDATE notes SET title = ?, body = ?, search_text = ?, updated_at = ? WHERE id = ?", [title.trim(), body, searchText(title.trim(), body), this.now().toISOString(), id]);
   }
 
+  /** Deletes a note. A tombstone remains so that the deletion also reaches the person's cloud and other devices. */
   async remove(id: string): Promise<void> {
     await this.db.run("DELETE FROM notes WHERE id = ?", [id]);
+    await this.db.run("INSERT INTO note_tombstones (id, deleted_at) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET deleted_at = excluded.deleted_at", [id, this.now().toISOString()]);
   }
 
   /** Every note as plain JSON that any program can read. */

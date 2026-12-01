@@ -103,6 +103,21 @@ CREATE TABLE messenger_kv (
 );
 `,
   },
+  {
+    id: "app_0005_cloud_notes",
+    sql: `
+-- Notes in the person's own cloud (HIP-0002 Section 6). Deleted notes leave a tombstone so that the deletion reaches
+-- the cloud and other devices; note_sync records the version of each note last agreed with the cloud.
+CREATE TABLE note_tombstones (
+  id TEXT PRIMARY KEY,
+  deleted_at TEXT NOT NULL
+);
+CREATE TABLE note_sync (
+  id TEXT PRIMARY KEY,
+  synced_at TEXT NOT NULL
+);
+`,
+  },
 ];
 
 const hmp2 = initialMigrations.filter((m) => m.id === "0007_hmp2" || m.id === "0008_hmp2_transient");

@@ -9,6 +9,7 @@ import { useNav } from "./nav";
 import { NetworkBanner } from "./NetworkBanner";
 import { S } from "./theme";
 import { ReceiveSheet, SendSheet } from "./TransferSheets";
+import { CloudGroup } from "./CloudSheet";
 
 const LOCALE_NAMES: Record<Locale, string> = { en: "English", ru: "Русский", es: "Español" };
 
@@ -67,6 +68,8 @@ export function SettingsScreen() {
         )}
         {keyId ? <Row label={t("settings.deviceKeyDelete")} icon="trash-outline" destructive onPress={removeKey} /> : null}
       </Group>
+
+      <CloudGroup upper={upper} />
 
       <Group label={t("settings.transfer")} upper={upper} footer={t("transfer.footer")}>
         <Row label={t("transfer.send")} icon="arrow-up-circle-outline" chevron onPress={() => setTransfer("send")} />

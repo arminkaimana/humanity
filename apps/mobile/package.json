@@ -22,6 +22,7 @@
     "expo": "~58.1.0",
     "expo-background-task": "~58.0.13",
     "expo-battery": "~58.0.4",
+    "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.22",
     "expo-document-picker": "~58.0.5",
@@ -38,6 +39,7 @@
     "qrcode-generator": "2.0.4",
     "react": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-cloud-storage": "3.3.0",
     "react-native-safe-area-context": "~5.11.1",
     "tlock-js": "0.9.0"
   },

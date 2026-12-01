@@ -8,7 +8,7 @@ import { File, Paths } from "expo-file-system";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
-import { fromBase64url } from "@humanity/protocol";
+import { fromBase64url, toBase64url } from "@humanity/protocol";
 import * as v2 from "@humanity/protocol/v2";
 import type { Connection, Power } from "../logic/guardian";
 
@@ -112,4 +112,23 @@ export async function adoptLetterKey(secret: string): Promise<boolean> {
   if (await SecureStore.getItemAsync(LETTER_KEY_ITEM)) return false;
   await SecureStore.setItemAsync(LETTER_KEY_ITEM, secret, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
   return true;
+}
+
+const NOTES_KEY_ITEM = "humanity.notes-key";
+const NOTES_CODE_ITEM = "humanity.notes-recovery-code";
+
+/** The key that encrypts notes in the person's cloud, and its recovery code (HIP-0002 Section 6). */
+export async function loadNotesKey(): Promise<{ key: Uint8Array; code: string } | null> {
+  const [key, code] = await Promise.all([SecureStore.getItemAsync(NOTES_KEY_ITEM), SecureStore.getItemAsync(NOTES_CODE_ITEM)]);
+  return key && code ? { key: fromBase64url(key, 32), code } : null;
+}
+
+export async function storeNotesKey(key: Uint8Array, code: string): Promise<void> {
+  await SecureStore.setItemAsync(NOTES_KEY_ITEM, toBase64url(key), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  await SecureStore.setItemAsync(NOTES_CODE_ITEM, code, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+}
+
+export async function deleteNotesKey(): Promise<void> {
+  await SecureStore.deleteItemAsync(NOTES_KEY_ITEM);
+  await SecureStore.deleteItemAsync(NOTES_CODE_ITEM);
 }

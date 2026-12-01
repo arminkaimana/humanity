@@ -8,6 +8,9 @@ import { LettersStore } from "../logic/letters";
 import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
 import { HttpRelay, Messenger } from "@humanity/messenger";
 import { SqlMessengerStore } from "../logic/messengerStore";
+import { syncNotes, type SyncReport as NotesSyncReport } from "../logic/cloudNotes";
+import { openCloudFolder, type CloudProvider, type Unavailable } from "../platform/cloud";
+import { loadNotesKey } from "../platform/device";
 import { httpTimeLock } from "../logic/timelock";
 import type { TimeLock } from "@humanity/protocol/v2";
 import { NotesStore } from "../logic/notes";
@@ -18,6 +21,13 @@ import { SettingsStore } from "../logic/settings";
 import { ExpoSqlDatabase } from "../platform/db";
 import { readConditions } from "../platform/device";
 import { syncBackgroundRegistration, type BackgroundRun } from "../platform/background";
+
+export interface CloudState {
+  provider: CloudProvider | null;
+  syncing: boolean;
+  last: { at: string; report: NotesSyncReport } | null;
+  error: Unavailable | "failed" | "no_key" | null;
+}
 
 export type Load<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "error"; error: string };
 
@@ -56,6 +66,11 @@ interface AppValue {
   syncChats(): Promise<void>;
   chatsVersion: number;
   chatsChanged(): void;
+  /** Notes in the person's cloud (HIP-0002 Section 6): the chosen provider, or null when off. */
+  cloud: CloudState;
+  setCloudProvider(provider: CloudProvider | null): Promise<void>;
+  /** Syncs notes with the cloud now, if it is on. */
+  syncCloud(): Promise<void>;
   /** The personal database, for moving everything to another device. */
   personalDb: ExpoSqlDatabase;
   /** Changes whenever personal data was added from outside (a transfer), so screens reload. */
@@ -83,6 +98,7 @@ interface Opened {
   relayUrl: string;
   localePref: Locale | "system";
   guardian: GuardianSettings;
+  cloud: { provider: CloudProvider | null; last: CloudState["last"] };
 }
 
 async function openAll(): Promise<Opened> {
@@ -98,6 +114,7 @@ async function openAll(): Promise<Opened> {
     relayUrl: await settings.get("relay", DEFAULT_RELAY),
     localePref: await settings.get<Locale | "system">("locale", "system"),
     guardian: { ...defaultGuardianSettings(), ...(await settings.get<Partial<GuardianSettings>>("guardian", {})) },
+    cloud: await settings.get<Opened["cloud"]>("cloud", { provider: null, last: null }),
   };
 }
 
@@ -128,6 +145,49 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   const [dataVersion, setDataVersion] = useState(0);
   const [messenger, setMessenger] = useState<Load<Messenger>>({ state: "loading" });
   const [chatsVersion, setChatsVersion] = useState(0);
+  const [cloud, setCloud] = useState<CloudState>({ provider: opened.cloud.provider, syncing: false, last: opened.cloud.last, error: null });
+  const cloudRef = useRef(cloud);
+  cloudRef.current = cloud;
+
+  const syncCloud = useCallback(async () => {
+    const c = cloudRef.current;
+    if (!c.provider || c.syncing) return;
+    setCloud((s) => ({ ...s, syncing: true, error: null }));
+    try {
+      const keys = await loadNotesKey();
+      if (!keys) return setCloud((s) => ({ ...s, syncing: false, error: "no_key" }));
+      const opened2 = await openCloudFolder(c.provider);
+      if ("unavailable" in opened2) return setCloud((s) => ({ ...s, syncing: false, error: opened2.unavailable }));
+      const report = await syncNotes(opened.personal, opened2.folder, keys.key);
+      const last = { at: new Date().toISOString(), report };
+      await opened.settings.set("cloud", { provider: c.provider, last });
+      setCloud((s) => ({ ...s, syncing: false, last }));
+      if (report.downloaded || report.deleted || report.conflicts) setDataVersion((n) => n + 1);
+    } catch {
+      setCloud((s) => ({ ...s, syncing: false, error: "failed" }));
+    }
+  }, [opened]);
+
+  const setCloudProvider = useCallback(
+    async (provider: CloudProvider | null) => {
+      await opened.settings.set("cloud", { provider, last: null });
+      cloudRef.current = { provider, syncing: false, last: null, error: null };
+      setCloud(cloudRef.current);
+      if (provider) await syncCloud();
+    },
+    [opened, syncCloud],
+  );
+
+  // Notes sync when the app comes to the front and every few minutes while it is open.
+  useEffect(() => {
+    void syncCloud();
+    const timer = setInterval(() => void syncCloud(), 5 * 60_000);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && void syncCloud());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [syncCloud]);
   const syncing = useRef(false);
 
   // The messenger opens on the current relay and keeps key packages published there, so others can start chats.
@@ -267,6 +327,9 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     received,
     timeLock,
     held,
+    cloud,
+    setCloudProvider,
+    syncCloud,
     messenger,
     syncChats,
     chatsVersion,

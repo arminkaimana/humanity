@@ -18,6 +18,9 @@ export interface Nav {
   setNoteSeed(seed: NoteSeed | null): void;
   /** A letter link opened from outside the app (humanity://letter/…), consumed by the letters pane. */
   letterRef: string | null;
+  /** Text of a note being turned into a letter, consumed by the letters pane. */
+  letterSeed: string | null;
+  setLetterSeed(text: string | null): void;
   setLetterRef(ref: string | null): void;
   /** A contact link opened from outside the app (humanity://contact/…), consumed by Chats. */
   contactRef: string | null;

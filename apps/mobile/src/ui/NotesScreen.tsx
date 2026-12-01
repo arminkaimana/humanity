@@ -4,25 +4,26 @@ import type { Note } from "../logic/notes";
 import { shareTextFile } from "../platform/device";
 import { Button, Empty, HeaderAction, Icon, Notice, Screen, Segmented, Sheet, useTheme, confirmAlert } from "./components";
 import { LettersPane } from "./LettersPane";
+import { PROVIDER_NAME } from "./CloudSheet";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { useNav, type NoteSeed } from "./nav";
 import { RADIUS, S, TYPE } from "./theme";
 
 function PrivateMark({ letters = false }: { letters?: boolean }) {
-  const { t } = useApp();
+  const { t, cloud } = useApp();
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Icon name="lock-closed" size={14} color={theme.text2} />
-      <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6 }]}>{letters ? t("letters.sealedMark") : t("notes.privateShort")}</Text>
+      <Text style={[TYPE.secondary, { color: theme.text2, marginLeft: 6 }]}>{letters ? t("letters.sealedMark") : cloud.provider ? t("notes.privateCloud", { provider: t(PROVIDER_NAME[cloud.provider]) }) : t("notes.privateShort")}</Text>
     </View>
   );
 }
 
 export function NotesScreen() {
   const { notes, t, locale, dataVersion } = useApp();
-  const { noteSeed, setNoteSeed, letterRef } = useNav();
+  const { noteSeed, setNoteSeed, letterRef, letterSeed } = useNav();
   const [mode, setMode] = useState<"notes" | "letters">("notes");
   const [composingLetter, setComposingLetter] = useState(false);
   const theme = useTheme();
@@ -40,6 +41,13 @@ export function NotesScreen() {
   useEffect(() => {
     if (letterRef !== null) setMode("letters");
   }, [letterRef]);
+  useEffect(() => {
+    if (letterSeed !== null) {
+      setEditing(null);
+      setMode("letters");
+      setComposingLetter(true);
+    }
+  }, [letterSeed]);
 
   // Text handed over from Write ("Keep it private instead") or shared into the app opens as a new private note.
   useEffect(() => {
@@ -124,7 +132,8 @@ export function NotesScreen() {
 }
 
 function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed; onDone: () => void }) {
-  const { notes, t } = useApp();
+  const { notes, t, syncCloud } = useApp();
+  const { setLetterSeed } = useNav();
   const theme = useTheme();
   const [title, setTitle] = useState(note?.title ?? "");
   const [body, setBody] = useState(note?.body ?? seed?.text ?? "");
@@ -134,6 +143,7 @@ function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed
     if (note) await notes.update(note.id, title, body);
     else if (title.trim() || body.trim()) await notes.create(title, body);
     onDone();
+    void syncCloud();
   };
   const close = () => {
     if (!dirty) return onDone();
@@ -145,7 +155,7 @@ function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed
   const remove = () =>
     confirmAlert(t("notes.deleteConfirm"), undefined, [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.delete"), style: "destructive", onPress: () => void notes.remove(note!.id).then(onDone) },
+      { text: t("common.delete"), style: "destructive", onPress: () => void notes.remove(note!.id).then(() => (onDone(), void syncCloud())) },
     ]);
 
   return (
@@ -186,8 +196,21 @@ function NoteEditor({ note, seed, onDone }: { note: Note | null; seed?: NoteSeed
           autoFocus={!note && !seed}
           style={[TYPE.body, { color: theme.text, minHeight: 280, textAlignVertical: "top", paddingVertical: S.sm }]}
         />
-        {note ? (
+        {body.trim() ? (
           <View style={{ marginTop: S.xl }}>
+            <Button
+              kind="secondary"
+              label={t("notes.toLetter")}
+              icon="mail-outline"
+              onPress={() => {
+                // The letter carries a copy of the text; the note itself stays as it is (saved first if changed).
+                void save().then(() => setLetterSeed(title.trim() ? `${title.trim()}\n\n${body.trim()}` : body.trim()));
+              }}
+            />
+          </View>
+        ) : null}
+        {note ? (
+          <View style={{ marginTop: S.sm }}>
             <Button kind="danger" label={t("common.delete")} onPress={remove} />
           </View>
         ) : null}

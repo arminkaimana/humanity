@@ -23,7 +23,7 @@ type Opened = { kind: "sealed"; id: string } | { kind: "received"; id: string } 
  */
 export function LettersPane({ composing, setComposing }: { composing: boolean; setComposing: (v: boolean) => void }) {
   const { letters, sealed, received, relay, timeLock, t, locale, dataVersion } = useApp();
-  const { letterRef, setLetterRef } = useNav();
+  const { letterRef, setLetterRef, letterSeed, setLetterSeed } = useNav();
   const [local, setLocal] = useState<Letter[]>([]);
   const [mine, setMine] = useState<SealedRecord[]>([]);
   const [theirs, setTheirs] = useState<ReceivedRecord[]>([]);
@@ -103,7 +103,9 @@ export function LettersPane({ composing, setComposing }: { composing: boolean; s
       {composing || resealing ? (
         <LetterEditor
           initial={resealing}
+          seed={resealing ? null : letterSeed}
           onDone={(id) => {
+            setLetterSeed(null);
             setComposing(false);
             setResealing(null);
             reload();
@@ -168,11 +170,11 @@ function SealedMark() {
   );
 }
 
-function LetterEditor({ initial, onDone }: { initial: Letter | null; onDone: (sealedId: string | null) => void }) {
+function LetterEditor({ initial, seed, onDone }: { initial: Letter | null; seed: string | null; onDone: (sealedId: string | null) => void }) {
   const { letters, sealed, info, timeLock, t, locale } = useApp();
   const theme = useTheme();
   const [recipient, setRecipient] = useState(initial?.recipient ?? "");
-  const [body, setBody] = useState(initial?.body ?? "");
+  const [body, setBody] = useState(initial?.body ?? seed ?? "");
   const now = useMemo(() => new Date(), []);
   const initialYears = initial ? null : 10;
   const [years, setYears] = useState<(typeof YEARS)[number] | 0>(initialYears ?? 0);
@@ -234,6 +236,7 @@ function LetterEditor({ initial, onDone }: { initial: Letter | null; onDone: (se
     <Sheet visible onClose={close} title={t("letters.editorTitle")} closeLabel={t("common.cancel")}>
       <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }} keyboardShouldPersistTaps="handled">
         <SealedMark />
+        {seed ? <Notice>{t("letters.fromNote")}</Notice> : null}
         {network && isTestNetwork(network.network) ? <Notice kind="warning">{t("letters.testNetwork", { network: network.network })}</Notice> : null}
         <Text style={[TYPE.label, { color: theme.text, fontSize: 15, marginBottom: S.xs }]}>{t("letters.to")}</Text>
         <TextInput

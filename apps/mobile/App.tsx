@@ -33,7 +33,8 @@ function Shell() {
   const [noteSeed, setNoteSeed] = useState<NoteSeed | null>(null);
   const [letterRef, setLetterRef] = useState<string | null>(null);
   const [contactRef, setContactRef] = useState<string | null>(null);
-  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef, contactRef, setContactRef }), [tab, noteSeed, letterRef, contactRef]);
+  const [letterSeed, setLetterSeed] = useState<string | null>(null);
+  const nav = useMemo<Nav>(() => ({ tab, go: setTab, noteSeed, setNoteSeed, letterRef, setLetterRef, letterSeed, setLetterSeed, contactRef, setContactRef }), [tab, noteSeed, letterRef, letterSeed, contactRef]);
 
   // A letter link (humanity://letter/{id}#{code}, HIP-0002) opens the letter in Notes › Letters. Nothing is fetched
   // until the person confirms there.
