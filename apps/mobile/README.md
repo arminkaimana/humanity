@@ -18,7 +18,7 @@ A local-first app for iOS and Android built with Expo (SDK 58, React Native 0.88
 Restrained and timeless, within SPECIFICATION Section 6.1 (`src/ui/theme.ts`):
 
 - **Color tokens.** Only the five palette colors and their tints. Text meets 4.5:1 on every surface; borders and selected states meet 3:1. Gold is a fill or a rule, never text on ivory; `accentText` is the gold that may carry words. At most one gold button per screen.
-- **Type.** The system font for the interface. The system serif (New York on iOS, Noto Serif on Android) for titles and memory text, which has lining numerals and Cyrillic. Nothing is downloaded.
+- **Type.** The system font for the interface. Source Serif 4 (Adobe, SIL Open Font License 1.1, licence in `assets/fonts/OFL.md`) for titles and memory text, in three optical sizes: Text for reading, Subhead for titles, Display for screen titles. It has lining numerals, Latin, Cyrillic and Greek; other scripts fall back to the system font per glyph. The fonts are bundled in the app, loaded with `expo-font` before the first screen, and embedded natively by the `expo-font` config plugin in builds. Nothing is fetched from the network at run time.
 - **Memories as artifacts, not posts.** A provenance line, the text in the reading serif, a short gold rule and a colophon (`MemoryView`). No boxes, counts or avatars.
 - **Writing as a deliberate act.** Four steps in a sheet (message, signature, optional details, review). The 24-hour hold is shown as the time left and the exact time it ends, not as a countdown.
 - **Private and public are never confused.** Notes carry a lock and "Private"; public writing carries "Public. Anyone may read and copy this." and offers "Keep it private instead", which moves the text into a new note.

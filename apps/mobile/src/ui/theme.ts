@@ -82,15 +82,25 @@ export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as 
 export const RADIUS = { control: 10, group: 12, button: 12 } as const;
 
 /**
- * Serif for titles and memory text: the system serif (New York on iOS, Noto Serif on Android). Both have lining
- * numerals, so "0" never reads as "o", and cover Latin, Cyrillic and Greek. Nothing is downloaded.
+ * Serif for titles and memory text: Source Serif 4 (Adobe, SIL Open Font License 1.1), bundled in assets/fonts and
+ * loaded before the first screen. Three optical sizes: Text for reading, Subhead for titles, Display for the large
+ * screen titles. Lining numerals by default, so "0" never reads as "o"; covers Latin, Cyrillic and Greek. Family
+ * names equal the PostScript names, so the same names work in Expo Go (loaded at run time) and in native builds
+ * (embedded by the expo-font config plugin). For scripts the font lacks, the system falls back per glyph.
  */
-export const SERIF = Platform.select({ ios: "ui-serif", android: "serif", default: "serif" });
+export const FONT_FILES = {
+  "SourceSerif4-Regular": require("../../assets/fonts/SourceSerif4-Regular.ttf"),
+  "SourceSerif4Subhead-Semibold": require("../../assets/fonts/SourceSerif4Subhead-Semibold.ttf"),
+  "SourceSerif4Display-Semibold": require("../../assets/fonts/SourceSerif4Display-Semibold.ttf"),
+} as const;
+export const SERIF = "SourceSerif4-Regular";
+const SERIF_SUBHEAD = "SourceSerif4Subhead-Semibold";
+const SERIF_DISPLAY = "SourceSerif4Display-Semibold";
 export const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
 export const TYPE = {
-  display: { fontFamily: SERIF, fontSize: 32, lineHeight: 38, fontWeight: "600" as const, letterSpacing: -0.3, fontVariant: ["lining-nums" as const] },
-  title: { fontFamily: SERIF, fontSize: 22, lineHeight: 28, fontWeight: "600" as const, fontVariant: ["lining-nums" as const] },
+  display: { fontFamily: SERIF_DISPLAY, fontSize: 32, lineHeight: 38, letterSpacing: -0.3, fontVariant: ["lining-nums" as const] },
+  title: { fontFamily: SERIF_SUBHEAD, fontSize: 22, lineHeight: 28, fontVariant: ["lining-nums" as const] },
   label: { fontSize: 13, lineHeight: 18, fontWeight: "600" as const },
   body: { fontSize: 17, lineHeight: 24 },
   secondary: { fontSize: 15, lineHeight: 21 },

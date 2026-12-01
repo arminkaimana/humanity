@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemeContext, useTheme, type IconName } from "./src/ui/components";
 import { AppProvider, useApp } from "./src/ui/context";
 import { NavContext, type Nav, type Tab } from "./src/ui/nav";
-import { DARK, LIGHT, S, TYPE } from "./src/ui/theme";
+import { DARK, FONT_FILES, LIGHT, S, TYPE } from "./src/ui/theme";
 import { NotesScreen } from "./src/ui/NotesScreen";
 import { WriteScreen } from "./src/ui/WriteScreen";
 import { ReadScreen } from "./src/ui/ReadScreen";
@@ -82,6 +83,9 @@ function Splash({ error }: { error: string | null }) {
 export default function App() {
   const scheme = useColorScheme();
   const theme = scheme === "light" ? LIGHT : DARK;
+  // Bundled fonts load in milliseconds; if loading fails the text falls back to the system font rather than blocking.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
   return (
     <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
