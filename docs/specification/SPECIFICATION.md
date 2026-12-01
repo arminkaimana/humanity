@@ -164,7 +164,7 @@ humanmemoryprotocol.org serves the website and one relay from Cloudflare Workers
 
 # 9. Applications (planned)
 
-One application for phones and computers, useful with no other users: notes kept encrypted in the person's own cloud (iCloud, Google Drive) so that losing a device loses nothing, saving from the system share menu, sealed letters to the future carried by HMP ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)), a note turned into a letter or part of one, device-to-device transfer, export, and a messenger with bots for developers. Requirements:
+One application for phones and computers, useful with no other users: notes kept encrypted in the person's own cloud through the phone's own mechanisms (iCloud on Apple devices, the phone's Google backup on Android) so that losing a device loses nothing, saving from the system share menu, sealed letters to the future carried by HMP ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)), a note turned into a letter or part of one, device-to-device transfer, export, and a messenger with bots for developers. Requirements:
 
 1. Using the app never depends on contributing storage.
 2. The built-in Guardian is opt-in, with a storage limit the person chooses (for example 10 MB to 5 GB), Wi-Fi and charging conditions by default, and segment choice that favors rare segments.

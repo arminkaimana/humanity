@@ -57,11 +57,12 @@ The current HMP-2 Section 10.2 safeguards apply, adapted for letters:
 
 ## 6. Personal data outside HMP: notes in the person's cloud
 
-Notes are not HMP events. They are kept in the person's own cloud: iCloud on Apple devices, Google Drive's application data folder on Android, or a folder the person chooses on computers.
+Notes are not HMP events. They are kept in the person's own cloud through the phone's own mechanisms, with nothing to sign in to inside the app:
 
-- Notes are encrypted on the device with XChaCha20-Poly1305 before upload, one file per note, so the cloud provider cannot read them. Deletions leave encrypted tombstones; a note changed on two devices keeps both versions.
-- The notes key is wrapped in the cloud under a key derived by HKDF-SHA256 from a 30-character recovery code (150 bits) that the person writes down. A new or replacement device recovers everything with the cloud account and the code. Implemented in `apps/mobile/src/logic/cloudNotes.ts`.
-- Keeping the key in the platform's synced keychain (iCloud Keychain, Android Block Store) instead of a written code would spare people the code; the storage library the app uses cannot sync keys yet, so this remains an option for later. Losing both the phone and the code loses the notes; this is said when the code is shown.
+- **Apple devices: iCloud.** Notes are synced through the app's iCloud Drive container, one file per note, encrypted on the device with XChaCha20-Poly1305 so that Apple cannot read them. Deletions leave encrypted tombstones; a note changed on two devices keeps both versions. The person turns it on with one tap; iCloud itself is switched on in the phone's settings.
+- **Android: the phone's backup to the person's Google account.** The personal database (notes, letters, chats) is part of Android's Auto Backup, which Google encrypts end to end with the screen lock. The app's backup rules send it only when that encryption is available, and leave out the public Guardian copy and the device's secure storage. A new phone set up from the backup gets everything back. This is a daily backup restored when a phone is set up, not a live sync between two phones.
+- **Keys follow the person.** The notes key, its recovery code and the letter key are kept in the platform's synced key store as well as on the device: iCloud Keychain on Apple devices, Block Store on Android, both end to end encrypted by the platform (`apps/mobile/modules/humanity-keys`). A new iPhone signed in to the same Apple ID opens the notes in iCloud by itself.
+- **The recovery code is optional.** The notes key is also wrapped in the cloud under a key derived by HKDF-SHA256 from a 30-character recovery code (150 bits). It is needed only without iCloud Keychain, or to open the notes on a phone of another platform; Apple's and Google's clouds are not connected. Implemented in `apps/mobile/src/logic/cloudNotes.ts`.
 - The device copy is a working cache; the app works offline and syncs when it can.
 - A note can be turned into a letter or attached to a letter being written; the letter then carries a copy of the text. The note itself stays private.
 - Export to plain files remains available.
