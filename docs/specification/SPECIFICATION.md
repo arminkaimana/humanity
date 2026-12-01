@@ -93,7 +93,7 @@ No implementation may violate these.
 
 ## 4.1 Implemented
 
-- HMP 2 events of eight kinds, including sealed letters (HMP-2 Section 4.8, [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md); opening is reproduced in TypeScript only so far), proof of work, author chains, segments, manifests, timestamp commitments, archives ([HMP-2.md](HMP-2.md)), in TypeScript and in an independent Python verifier, with shared test vectors.
+- HMP 2 events of ten kinds, including sealed letters (HMP-2 Section 4.8, [HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md); opening is reproduced in TypeScript only so far) and the transient messaging kinds that carry MLS and are never archived (HMP-2 Sections 3.7, 4.9, 4.10, [HIP-0003](../hips/hip-0003-messaging-over-hmp.md), Draft), proof of work, author chains, segments, manifests, timestamp commitments, archives ([HMP-2.md](HMP-2.md)), in TypeScript and in an independent Python verifier, with shared test vectors.
 - A node with Relay and Guardian modes (`humanity node`), on Node.js with SQLite, in Docker, and as a relay on Cloudflare Workers with D1.
 - The `humanity` command: write, hold, publish, retract and rotate keys; run nodes; export, import and verify archives.
 - The website at humanmemoryprotocol.org, on the test network `humanity-preview-3`.

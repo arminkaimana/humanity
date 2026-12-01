@@ -85,7 +85,7 @@ Principle 13 changes from "Private data never enters the public archive" to an e
 - Relays and Guardians that accept letters announce it in `/v2/info` with a `letter` entry in their kind policy. Keeping letters is voluntary, like keeping anything (principle 12).
 - The app's earlier device-only letters migrate into sealed letters when the writer chooses ("Seal into the network"). They are never sealed automatically.
 
-## 9. Messaging: MLS over HMP (direction decided, not yet specified)
+## 9. Messaging: MLS over HMP (specified in [HIP-0003](hip-0003-messaging-over-hmp.md))
 
 The operator requires a messenger with bots for developers, like Telegram's. On 2026-12-01 the operator chose **MLS over HMP**, keeping HMP the project's only protocol. The alternative, Matrix for conversations, was rejected because it would be a second protocol.
 

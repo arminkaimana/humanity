@@ -1,5 +1,14 @@
 # Specification changelog
 
+## 2.1-draft.3 — 2026-12-01
+
+Transient messaging kinds of [HIP-0003](../hips/hip-0003-messaging-over-hmp.md) (Draft), carrying MLS as the operator decided in 2.1-draft.1. No requirement was removed or weakened: conversations still never enter the permanent archive, and the new rules only add duties for holders.
+
+- HMP-2 Section 3.7 (new): transient events. Relays MUST NOT serve them after `expires_at` and SHOULD delete them within a day. Guardians MUST NOT keep them, and they MUST NOT appear in manifests, archives, timestamp commitments, `holds` attestations or `/v2/ids`.
+- HMP-2 Sections 4.9 and 4.10 (new): `key_package` (MLS KeyPackages, expiring after at most 90 days, role `person` or `bot`) and `mls_message` (MLS messages in mailboxes derived from MLS secrets, signed with a fresh key, expiring after at most 30 days).
+- HMP-2 Sections 0, 1, 1.2, 3.1, 8.1, 8.2, 9.1, 11, 12, 14: MLS primitive row, the `HMP:MAILBOX:2` separator, the two kinds, the `mailbox=` query, holder rules, private data, a threat row, the vectors in `events.json` and `messaging.json`.
+- The node implements the holder rules: expiry, deletion, mailbox queries, and exclusion from Guardians, manifests, timestamps and archives.
+
 ## 2.1-draft.2 — 2026-12-01
 
 The `letter` kind of HIP-0002, implemented. No requirement was removed or weakened beyond what 2.1-draft.1 records.

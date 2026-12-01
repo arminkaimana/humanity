@@ -45,3 +45,4 @@ Take the next free number in this directory. If two HIPs collide elsewhere, the 
 | --- | --- | --- | --- |
 | [0001](hip-0001-permissionless-memory-protocol.md) | Permissionless memory protocol (HMP 2) | Protocol | Draft |
 | [0002](hip-0002-sealed-letters-and-durable-personal-data.md) | Sealed letters in HMP and durable personal data | Protocol and Client | Proposed |
+| [0003](hip-0003-messaging-over-hmp.md) | Messaging over HMP (MLS, transient events) | Protocol and Client | Draft |

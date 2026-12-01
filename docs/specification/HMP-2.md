@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 2
 
-**Status:** Draft 2 (2026-11-30), with the `letter` kind of HIP-0002 (2026-12-01). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
+**Status:** Draft 2 (2026-11-30), with the `letter` kind of HIP-0002 and the transient messaging kinds of HIP-0003 (2026-12-01; HIP-0003 is a Draft). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174.
 
@@ -16,7 +16,7 @@ HMP 2 is a protocol for public messages to the future that anyone can create, ve
 - **Copies are the archive.** Guardians keep full or partial verified copies. Signed manifests describe exactly which events a copy contains, so copies can be compared, merged and checked for completeness against the manifest.
 - **Roles are functions, not positions.** Anyone may run a Relay, a Guardian or a Witness without permission. A Witness signature is additional evidence that someone saw and checked an object; it is never required for an event to exist.
 - **Verification and moderation are separate.** The protocol defines what is valid. Each Relay, Guardian and client decides what it is willing to store, serve or display. Signed filter lists are shared recommendations, never commands.
-- **The protocol is for public memories and sealed letters.** A letter (Section 4.8) is end-to-end encrypted and opens after a date, only for its recipients. Private notes and conversations are not archived HMP events.
+- **The protocol is for public memories and sealed letters, and it carries conversations without keeping them.** A letter (Section 4.8) is end-to-end encrypted and opens after a date, only for its recipients. Conversations are MLS messages in transient events (Sections 3.7, 4.9, 4.10) that expire from Relays and never enter the archive. Private notes are not HMP events.
 
 What HMP 2 cannot do, by design: it cannot guarantee that a single complete archive of everything ever written exists, it cannot prove who an author is, and it cannot force anyone to delete or to keep anything.
 
@@ -37,6 +37,7 @@ What HMP 2 cannot do, by design: it cannot guarantee that a single complete arch
 | Time proofs | OpenTimestamps over Bitcoin | opentimestamps.org |
 | Letter encryption (Section 4.8) | XChaCha20-Poly1305; HKDF-SHA256; X-Wing (ML-KEM-768 + X25519) | draft-irtf-cfrg-xchacha; RFC 5869; draft-connolly-cfrg-xwing-kem |
 | Letter time lock (Section 4.8) | drand quicknet beacon, tlock in age format | drand.love; age-encryption.org |
+| Messaging (Sections 4.9, 4.10) | MLS, cipher suites 1 and 3 | RFC 9420 |
 
 ### 1.1 Domain separation
 
@@ -62,6 +63,7 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:LETTER_KEY:2` | HKDF info of the letter content key |
 | `HMP:LETTER_SLOT:2` | Additional data of a letter slot |
 | `HMP:LETTER_CODE:2` | HKDF info of a letter-code key |
+| `HMP:MAILBOX:2` | Welcome mailbox of an MLS KeyPackage (Section 4.10) |
 | `HMP:KEY_ID:1` | Key identifier (unchanged from HMP 1) |
 
 A separator MUST NOT be reused for a different purpose. A changed format requires a new separator. HMP 1 separators other than `HMP:KEY_ID:1` are retired and MUST NOT be used by HMP 2 objects.
@@ -117,7 +119,8 @@ and an event is
   "protocol": "HMP",
   "version": 2,
   "network": network name,
-  "kind": "memory" | "retraction" | "key_rotation" | "manifest" | "attestation" | "filter_list" | "peer_hint" | "letter",
+  "kind": "memory" | "retraction" | "key_rotation" | "manifest" | "attestation" | "filter_list" | "peer_hint" | "letter"
+          | "key_package" | "mls_message",
   "author": public key,
   "created_at": RFC 3339 UTC,
   "nonce": 32 lowercase hex characters,
@@ -175,6 +178,14 @@ A signed event is valid when all of the following hold:
 5. `sig` verifies under `author` with `HMP:EVENT_SIG:2` over `event_id_bytes`.
 
 Validity is a local, context-free check. It never depends on a server, another event, a time source or a list of authorized keys. Rules that relate events to each other (retractions, rotations, chains, manifests) are interpretation rules applied by readers, never conditions of validity.
+
+### 3.7 Transient events
+
+`key_package` and `mls_message` are **transient kinds** ([HIP-0003](../hips/hip-0003-messaging-over-hmp.md)). Their body has an `expires_at` later than `created_at`.
+
+- A Relay MUST NOT serve or list a transient event after its `expires_at`, and SHOULD delete it within one day after that. It MAY refuse one whose `expires_at` has passed.
+- Guardians MUST NOT keep transient events (Section 9.1). Transient events MUST NOT appear in manifests, archives, timestamp commitments, `holds` attestations or `/v2/ids` lists.
+- Expiry is a holder rule, not a validity rule: an expired event remains valid.
 
 ---
 
@@ -381,6 +392,45 @@ pad(x)  = x || 0x80 || 0x00 ... up to the smallest size class above len(x)
 
 Recipient names never appear outside the payload.
 
+### 4.9 `key_package`
+
+MLS KeyPackages with which others can add the author to conversations ([HIP-0003](../hips/hip-0003-messaging-over-hmp.md)). Transient (Section 3.7).
+
+```
+{
+  "scheme": "hmp-mls-1",
+  "cipher_suite": integer 1..65535,
+  "key_package": base64url (1..8192 bytes),
+  "role": "person" | "bot",
+  "relays": [relay URL, ...],
+  "expires_at": RFC 3339 UTC
+}
+```
+
+- `key_package` is an MLS KeyPackage (RFC 9420 Section 10). Its credential is a basic credential whose identity is the 32 bytes of `author`. Clients MUST check this before use; validity does not parse MLS.
+- `relays` has 1 to 5 distinct URLs, each following the endpoint rule of Section 4.7: where the author reads messages.
+- `expires_at` is later than `created_at` and at most 90 days after it.
+- `role` is the author's claim. Clients MUST show members whose key packages claim `bot` as bots.
+- The author is the person's messaging key, used for nothing else. `prev` is `null`.
+
+### 4.10 `mls_message`
+
+One MLS message (RFC 9420 Section 6): a Welcome, Commit, Proposal or application message. Transient (Section 3.7).
+
+```
+{
+  "scheme": "hmp-mls-1",
+  "mailbox": 64 lowercase hex characters,
+  "payload": base64url (1..11000 bytes),
+  "expires_at": RFC 3339 UTC
+}
+```
+
+- `expires_at` is later than `created_at` and at most 30 days after it. `prev` is `null`.
+- Group mailbox of an epoch: `HEX(MLS-Exporter("HMP mailbox 2", "", 32))`. Messages of an epoch, including the Commit that ends it, go to that epoch's mailbox.
+- Welcome mailbox: `HEX(domain_hash("HMP:MAILBOX:2", KeyPackageRef))`, for the KeyPackage used to add the new member (RFC 9420 Section 5.2).
+- Creating software MUST sign every `mls_message` with a fresh key used for nothing else, MUST send content only as MLS PrivateMessages, and SHOULD pad them to a multiple of 256 bytes.
+
 ## 5. Merkle trees
 
 ### 5.1 Construction
@@ -474,9 +524,10 @@ A Relay accepts events, keeps them under its own policy and serves them. Anyone 
 GET  /v2/info                          Relay description and policy
 POST /v2/events                        Submit one signed event
 GET  /v2/events/{event_id}             One signed event
-GET  /v2/events?kind=&kinds=&author=&segment_bits=&segment=&after=&limit=
+GET  /v2/events?kind=&kinds=&author=&mailbox=&segment_bits=&segment=&after=&limit=
                                         { "events": [...], "next": cursor, "more": boolean }: served events in the order
-                                        this relay received them
+                                        this relay received them; mailbox= takes up to 50 comma-separated mailboxes
+                                        (Section 4.10)
 GET  /v2/ids?kind=&kinds=&author=&segment_bits=&segment=&after=&limit=
                                         { "ids": [...], "next": cursor, "more": boolean }: identifiers served, for
                                         comparison of copies
@@ -509,6 +560,7 @@ POST /v2/timestamps                    Submit a timestamp proof
 - A Relay MAY refuse any event for any reason stated in its policy, including a minimum difficulty, a rate limit, a filter list, a legal obligation or limited space. Refusal by one Relay does not affect validity.
 - A Relay that withholds an event it once served answers `451` with `{ "error": { "code": "withheld", "details": { "id", "reason", "by": retraction or filter list identifier | null } } }` and keeps the tombstone.
 - A Relay SHOULD NOT keep IP addresses longer than needed for rate limiting, and SHOULD use rotating keyed hashes for that purpose.
+- A Relay follows the expiry rules of Section 3.7 for transient events, and omits them from `/v2/ids`.
 
 ---
 
@@ -521,7 +573,7 @@ A Guardian keeps a verified copy of all segments or of chosen segments:
 1. Obtain events from any sources: Relays, other Guardians, local network peers, files, disks.
 2. Verify each event (Section 3.6) before storing it. Store nothing that fails.
 3. Compare its identifier lists with peers per segment (Section 8.1 `/v2/ids`) and fetch what is missing.
-4. Apply its own policy: which kinds, which segments, which filter lists, how much space.
+4. Apply its own policy: which kinds, which segments, which filter lists, how much space. Transient events (Section 3.7) are never kept.
 5. Publish manifests and `holds` attestations if it wants to be counted, and a `peer_hint` if it wants to serve.
 
 A Guardian never needs permission, never needs to identify itself, and never has to store content it is unwilling to hold.
@@ -600,7 +652,7 @@ A client MAY offer to act as a Guardian. Contribution MUST be opt-in, MUST have 
 
 ## 11. Private data
 
-HMP 2 carries public memories and sealed letters. Letters are the only private content an HMP event may hold, end-to-end encrypted as Section 4.8 requires and only with the writer's informed consent ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)). Private notes, family spaces and conversations belong to applications that keep them on the owners' devices and services they choose. They MUST NOT be expressed as archived HMP events, MUST NOT be sent to Relays or Guardians the owners did not choose, and MUST NOT be included in manifests, timestamps or filter lists.
+HMP 2 carries public memories and sealed letters. Letters are the only private content an HMP event may hold, end-to-end encrypted as Section 4.8 requires and only with the writer's informed consent ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md)). Conversations travel as MLS messages in transient events (Section 3.7, [HIP-0003](../hips/hip-0003-messaging-over-hmp.md)): end-to-end encrypted, sent only to Relays the participants chose, expiring after at most 30 days and never archived. Private notes and family spaces belong to applications that keep them on the owners' devices and services they choose. Conversations and other private data MUST NOT be expressed as archived HMP events, MUST NOT be sent to Relays or Guardians the owners did not choose, and MUST NOT be included in manifests, timestamps or filter lists.
 
 Holders MAY refuse letters, like any kind. A letter in the archive cannot be deleted by anyone; its confidentiality lasts only as long as X-Wing and XChaCha20-Poly1305 hold (Section 12).
 
@@ -626,6 +678,7 @@ Holders MAY refuse letters, like any kind. A letter in the archive cannot be del
 | Relay metadata | Short retention, keyed hashes, any transport including Tor | A Relay sees the connection it receives |
 | Cryptographic obsolescence | New versions with new separators; re-timestamping old commitments under new algorithms | Old signatures lose meaning if Ed25519 is broken before re-timestamping |
 | Encrypted letters in a permanent archive | X-Wing (post-quantum hybrid) key slots, 256-bit content keys, fresh author key per letter, no recipient identifiers, padded sizes | A future break of these primitives exposes every archived letter to everyone holding a copy; opening date and size class are public; the time lock (BLS12-381) is not post-quantum and only delays recipients |
+| Messages and key packages on Relays | MLS end-to-end encryption; fresh author key per message; mailboxes from MLS secrets; expiry after at most 30 (messages) or 90 (key packages) days; never archived | A Relay that ignores expiry keeps ciphertext; it sees connections, times, sizes and mailboxes read; key packages show when a messaging key is active |
 | Malicious software update | Signed, reproducible releases from independent builders | Users must verify what they install |
 
 ---
@@ -648,6 +701,7 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 | `sets.json` | Section 5: set roots, inclusion proofs, invalid lists |
 | `timestamps.json` | Section 7.1: commitment digest, valid and invalid proofs (the `ots` field is a placeholder) |
 | `lineage.json` | Section 4.1 lineage tags |
+| `events.json` (transient kinds) | Sections 4.9 and 4.10: valid `key_package` and `mls_message` events and invalid ones; the MLS bytes are random because validity does not parse MLS |
 | `letters.json` | Section 4.8: content key and code key derivation, letter codes, round times, padding; opening by key and by code, and refusals. The Python verifier reproduces all but opening, which needs X-Wing, XChaCha20-Poly1305 and tlock |
 | `interpretation.json` | Sections 3.5, 4.2, 4.3: forks, rotation conflicts, retraction status, invalid `prev`, events after compromise |
 | `archive/`, `archive-report.json` | Section 9: the complete report for a sample archive and the errors for tampered copies |
