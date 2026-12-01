@@ -59,7 +59,9 @@ The current HMP-2 Section 10.2 safeguards apply, adapted for letters:
 
 Notes are not HMP events. They are kept in the person's own cloud: iCloud on Apple devices, Google Drive's application data folder on Android, or a folder the person chooses on computers.
 
-- Notes are encrypted on the device with XChaCha20-Poly1305 before upload. The key lives in the platform's synced keychain (iCloud Keychain, Android Block Store), so a new or replacement device recovers everything after signing in, and the cloud provider cannot read the notes.
+- Notes are encrypted on the device with XChaCha20-Poly1305 before upload, one file per note, so the cloud provider cannot read them. Deletions leave encrypted tombstones; a note changed on two devices keeps both versions.
+- The notes key is wrapped in the cloud under a key derived by HKDF-SHA256 from a 30-character recovery code (150 bits) that the person writes down. A new or replacement device recovers everything with the cloud account and the code. Implemented in `apps/mobile/src/logic/cloudNotes.ts`.
+- Keeping the key in the platform's synced keychain (iCloud Keychain, Android Block Store) instead of a written code would spare people the code; the storage library the app uses cannot sync keys yet, so this remains an option for later. Losing both the phone and the code loses the notes; this is said when the code is shown.
 - The device copy is a working cache; the app works offline and syncs when it can.
 - A note can be turned into a letter or attached to a letter being written; the letter then carries a copy of the text. The note itself stays private.
 - Export to plain files remains available.
