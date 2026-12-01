@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { randomBytes } from "@noble/hashes/utils.js";
+import { Linking, Platform, ScrollView, Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
-import { CloudNotesError, createVault, formatRecoveryCode, hasVault, newRecoveryCode, openVault } from "../logic/cloudNotes";
+import { CloudNotesError, formatRecoveryCode, normalizeRecoveryCode, openVault } from "../logic/cloudNotes";
+import { enableCloud } from "../platform/cloudSetup";
 import { openCloudFolder, providers, type CloudProvider, type Unavailable } from "../platform/cloud";
-import { deleteNotesKey, loadNotesKey, storeNotesKey } from "../platform/device";
-import { Button, Check, Field, Group, Loading, Meta, Notice, P, Row, Sheet, confirmAlert, useTheme } from "./components";
+import { deleteNotesKey, loadNotesKey, storeNotesKey, syncedKeysStatus } from "../platform/device";
+import { Button, Field, Group, Loading, Meta, Notice, P, Row, Sheet, confirmAlert, useTheme } from "./components";
 import { useApp } from "./context";
 import { codeLines, formatDate } from "./format";
 import { MONO, RADIUS, S, TYPE } from "./theme";
 
-export const PROVIDER_NAME: Record<CloudProvider, MessageKey> = { icloud: "cloud.icloud", googledrive: "cloud.googledrive", test: "cloud.test" };
+export const PROVIDER_NAME: Record<CloudProvider, MessageKey> = { icloud: "cloud.icloud", test: "cloud.test" };
 
 /** The Settings group for notes in the person's cloud. */
 export function CloudGroup({ upper }: { upper: boolean }) {
   const { t, cloud, syncCloud, setCloudProvider, locale } = useApp();
   const [open, setOpen] = useState(false);
   const [showCode, setShowCode] = useState<string | null>(null);
+  const [keys, setKeys] = useState<Awaited<ReturnType<typeof syncedKeysStatus>> | null>(null);
+  useEffect(() => void syncedKeysStatus().then(setKeys), []);
   const status = cloud.syncing
     ? t("cloud.syncing")
     : cloud.error
@@ -36,9 +38,25 @@ export function CloudGroup({ upper }: { upper: boolean }) {
       { text: t("cloud.showCode"), onPress: () => void loadNotesKey().then((k) => k && setShowCode(k.code)) },
     ]);
 
+  // Android: notes go with the phone's own backup to the person's Google account; there is nothing to turn on here.
+  if (Platform.OS === "android" && !cloud.provider)
+    return (
+      <>
+        <Group label={t("cloud.title")} upper={upper} footer={t("cloud.androidFooter")}>
+          <View style={{ padding: S.lg, paddingBottom: S.sm }}>
+            <P>{t("cloud.androidText")}</P>
+            {keys === "no_screen_lock" ? <Notice kind="warning">{t("cloud.androidNoLock")}</Notice> : null}
+          </View>
+          <Row label={t("cloud.androidSettings")} icon="settings-outline" chevron onPress={() => void Linking.sendIntent("android.settings.SETTINGS").catch(() => Linking.openSettings())} />
+          {providers().length > 0 ? <Row label={t("cloud.test")} icon="folder-outline" chevron onPress={() => setOpen(true)} /> : null}
+        </Group>
+        {open ? <CloudSetupSheet onClose={() => setOpen(false)} /> : null}
+      </>
+    );
+
   return (
     <>
-      <Group label={t("cloud.title")} upper={upper} footer={t("cloud.footer")}>
+      <Group label={t("cloud.title")} upper={upper} footer={Platform.OS !== "ios" ? t("cloud.footerOther") : keys === "available" ? t("cloud.footerSynced") : t("cloud.footer")}>
         {cloud.provider ? (
           <>
             <View style={{ padding: S.lg, paddingBottom: S.xs }}>
@@ -46,7 +64,7 @@ export function CloudGroup({ upper }: { upper: boolean }) {
               <Meta label={t("cloud.status")} value={status} />
             </View>
             <Row label={t("cloud.syncNow")} icon="sync-outline" onPress={() => void syncCloud()} />
-            <Row label={t("cloud.showCode")} icon="key-outline" onPress={reveal} />
+            <Row label={t("cloud.showCode")} detail={Platform.OS === "ios" ? t("cloud.showCodeDetail") : undefined} icon="key-outline" onPress={reveal} />
             <Row label={t("cloud.turnOff")} icon="cloud-offline-outline" destructive onPress={turnOff} />
           </>
         ) : (
@@ -80,20 +98,16 @@ function CodeBox({ code }: { code: string }) {
   );
 }
 
-type Step = { kind: "choose" } | { kind: "new"; provider: CloudProvider; code: string } | { kind: "restore"; provider: CloudProvider };
-
-/** Turning on cloud notes: a new recovery code for a new cloud, or the existing code for notes already there. */
+/** Choosing where: one tap turns it on; typing the recovery code is needed only when notes exist and no code arrived. */
 function CloudSetupSheet({ onClose }: { onClose: () => void }) {
   const { t, setCloudProvider } = useApp();
   const theme = useTheme();
-  const [step, setStep] = useState<Step>({ kind: "choose" });
+  const [restoreFor, setRestoreFor] = useState<CloudProvider | null>(null);
   const [state, setState] = useState<Record<string, Unavailable | "ok" | "checking">>({});
-  const [written, setWritten] = useState(false);
   const [codeInput, setCodeInput] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useMemo(() => providers(), []);
-  const key = useMemo(() => randomBytes(32), []);
 
   useEffect(() => {
     for (const p of list) {
@@ -109,9 +123,10 @@ function CloudSetupSheet({ onClose }: { onClose: () => void }) {
     setError(null);
     setWorking(true);
     try {
-      const r = await openCloudFolder(provider);
-      if ("unavailable" in r) return setError(t(`cloud.error.${r.unavailable}` as MessageKey));
-      setStep((await hasVault(r.folder)) ? { kind: "restore", provider } : { kind: "new", provider, code: newRecoveryCode() });
+      const r = await enableCloud(provider, setCloudProvider);
+      if (r === "done") onClose();
+      else if (r === "restore") setRestoreFor(provider);
+      else setError(t(`cloud.error.${r}` as MessageKey));
     } catch {
       setError(t("cloud.error.failed"));
     } finally {
@@ -119,31 +134,15 @@ function CloudSetupSheet({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const finishNew = async (provider: CloudProvider, code: string) => {
+  const restore = async (provider: CloudProvider) => {
+    const code = normalizeRecoveryCode(codeInput);
+    if (!code) return setError(t("cloud.error.wrong_code"));
     setWorking(true);
     setError(null);
     try {
       const r = await openCloudFolder(provider);
       if ("unavailable" in r) return setError(t(`cloud.error.${r.unavailable}` as MessageKey));
-      await createVault(r.folder, key, code);
-      await storeNotesKey(key, code);
-      await setCloudProvider(provider);
-      onClose();
-    } catch (e) {
-      setError(e instanceof CloudNotesError && e.code === "vault_exists" ? t("cloud.error.vault_exists") : t("cloud.error.failed"));
-    } finally {
-      setWorking(false);
-    }
-  };
-
-  const finishRestore = async (provider: CloudProvider) => {
-    setWorking(true);
-    setError(null);
-    try {
-      const r = await openCloudFolder(provider);
-      if ("unavailable" in r) return setError(t(`cloud.error.${r.unavailable}` as MessageKey));
-      const notesKey = await openVault(r.folder, codeInput);
-      await storeNotesKey(notesKey, codeInput.toUpperCase().replace(/[\s-]/g, ""));
+      await storeNotesKey(await openVault(r.folder, code), code);
       await setCloudProvider(provider);
       onClose();
     } catch (e) {
@@ -156,7 +155,13 @@ function CloudSetupSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet visible onClose={onClose} title={t("cloud.title")} closeLabel={t("common.cancel")}>
       <ScrollView contentContainerStyle={{ padding: S.lg, paddingBottom: S.xxxl }} keyboardShouldPersistTaps="handled">
-        {step.kind === "choose" ? (
+        {restoreFor ? (
+          <>
+            <P>{t("cloud.restoreLead", { provider: t(PROVIDER_NAME[restoreFor]) })}</P>
+            <Field label={t("cloud.codeTitle")} value={codeInput} onChangeText={setCodeInput} autoCapitalize="characters" autoCorrect={false} autoComplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style={{ fontFamily: MONO }} />
+            {working ? <Loading label={t("cloud.syncing")} /> : <Button label={t("cloud.restore")} icon="cloud-download-outline" onPress={() => void restore(restoreFor)} />}
+          </>
+        ) : (
           <>
             <P tone="secondary">{t("cloud.chooseLead")}</P>
             <Group>
@@ -165,33 +170,15 @@ function CloudSetupSheet({ onClose }: { onClose: () => void }) {
                   key={p}
                   label={t(PROVIDER_NAME[p])}
                   detail={state[p] === "ok" ? t("cloud.ready") : state[p] === "checking" || !state[p] ? t("common.loading") : t(`cloud.error.${state[p]}` as MessageKey)}
-                  icon={p === "icloud" ? "cloud-outline" : p === "googledrive" ? "logo-google" : "folder-outline"}
+                  icon={p === "icloud" ? "cloud-outline" : "folder-outline"}
                   chevron={state[p] === "ok"}
-                  onPress={state[p] === "ok" ? () => void choose(p) : undefined}
+                  onPress={state[p] === "ok" && !working ? () => void choose(p) : undefined}
                 />
               ))}
             </Group>
+            {working ? <Loading label={t("cloud.syncing")} /> : null}
           </>
-        ) : null}
-        {step.kind === "new" ? (
-          <>
-            <P>{t("cloud.newLead")}</P>
-            <CodeBox code={step.code} />
-            <P tone="secondary" size="secondary">
-              {t("cloud.codeHelp")}
-            </P>
-            <Check label={t("cloud.written")} checked={written} onChange={setWritten} />
-            <View style={{ height: S.md }} />
-            {working ? <Loading label={t("cloud.syncing")} /> : <Button label={t("cloud.start")} icon="cloud-upload-outline" disabled={!written} onPress={() => void finishNew(step.provider, step.code)} />}
-          </>
-        ) : null}
-        {step.kind === "restore" ? (
-          <>
-            <P>{t("cloud.restoreLead", { provider: t(PROVIDER_NAME[step.provider]) })}</P>
-            <Field label={t("cloud.codeTitle")} value={codeInput} onChangeText={setCodeInput} autoCapitalize="characters" autoCorrect={false} autoComplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style={{ fontFamily: MONO }} />
-            {working ? <Loading label={t("cloud.syncing")} /> : <Button label={t("cloud.restore")} icon="cloud-download-outline" onPress={() => void finishRestore(step.provider)} />}
-          </>
-        ) : null}
+        )}
         {error ? <Notice kind="error">{error}</Notice> : null}
         <Text style={[TYPE.meta, { color: theme.text3, marginTop: S.lg }]}>{t("cloud.privacy")}</Text>
       </ScrollView>

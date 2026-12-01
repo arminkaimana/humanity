@@ -1,24 +1,25 @@
 /**
- * Cloud folders for notes (HIP-0002 Section 6): iCloud (iOS) and Google Drive's app data folder, through
- * react-native-cloud-storage. Both need accounts set up by the project operator (app.config.js); until then they report
- * why they are unavailable. Development builds also offer a test folder on the phone, to check syncing and restoring
- * without any cloud.
+ * Cloud folders for notes (HIP-0002 Section 6). On Apple devices: the app's iCloud Drive container, through
+ * react-native-cloud-storage; it needs the container registered by the project operator (app.config.js) and nothing
+ * from the person but being signed in to iCloud. Android needs no folder: the personal database is part of the
+ * phone's own Google backup (modules/humanity-keys backup rules). Development builds also offer a test folder on the
+ * phone, to check syncing and restoring without any cloud.
  */
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { Directory, File, Paths } from "expo-file-system";
 import type { CloudFolder } from "../logic/cloudNotes";
 
-export type CloudProvider = "icloud" | "googledrive" | "test";
+export type CloudProvider = "icloud" | "test";
 export type Unavailable = "not_configured" | "not_signed_in" | "not_supported";
 
 const FOLDER = "humanity-notes";
-const raw = (Constants.expoConfig?.extra ?? {}) as { icloud?: unknown; googleClientId?: unknown };
-// Only real values count: build tools may pass an unset variable through as an empty object.
-const extra = { icloud: raw.icloud === true, googleClientId: typeof raw.googleClientId === "string" && raw.googleClientId.length > 0 ? raw.googleClientId : null };
+const raw = (Constants.expoConfig?.extra ?? {}) as { icloud?: unknown };
+// Only a real value counts: build tools may pass an unset variable through as an empty object.
+const extra = { icloud: raw.icloud === true };
 
 export function providers(): CloudProvider[] {
-  const out: CloudProvider[] = Platform.OS === "ios" ? ["icloud", "googledrive"] : ["googledrive"];
+  const out: CloudProvider[] = Platform.OS === "ios" ? ["icloud"] : [];
   if (__DEV__) out.push("test");
   return out;
 }
@@ -34,10 +35,10 @@ type RNCloud = {
 };
 
 /** Loaded only when used, so builds without the native module (older development builds) still start. */
-function loadCloudStorage(provider: "icloud" | "googledrive"): RNCloud | null {
+function loadCloudStorage(): RNCloud | null {
   try {
     const m = require("react-native-cloud-storage") as { CloudStorage: new (p: string) => RNCloud; CloudStorageProvider: Record<string, string> };
-    return new m.CloudStorage(provider === "icloud" ? m.CloudStorageProvider.ICloud! : m.CloudStorageProvider.GoogleDrive!);
+    return new m.CloudStorage(m.CloudStorageProvider.ICloud!);
   } catch {
     return null;
   }
@@ -92,9 +93,7 @@ class TestFolder implements CloudFolder {
 export async function openCloudFolder(provider: CloudProvider): Promise<{ folder: CloudFolder } | { unavailable: Unavailable }> {
   if (provider === "test") return __DEV__ ? { folder: new TestFolder() } : { unavailable: "not_supported" };
   if (provider === "icloud" && (Platform.OS !== "ios" || !extra.icloud)) return { unavailable: Platform.OS !== "ios" ? "not_supported" : "not_configured" };
-  // Google Drive needs a sign-in with the project's OAuth client; the sign-in flow comes with that client.
-  if (provider === "googledrive") return { unavailable: extra.googleClientId ? "not_signed_in" : "not_configured" };
-  const cloud = loadCloudStorage(provider);
+  const cloud = loadCloudStorage();
   if (!cloud) return { unavailable: "not_configured" };
   if (!(await cloud.isCloudAvailable().catch(() => false))) return { unavailable: "not_signed_in" };
   const folder = new NativeFolder(cloud);

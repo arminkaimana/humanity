@@ -10,7 +10,9 @@ import { HttpRelay, Messenger } from "@humanity/messenger";
 import { SqlMessengerStore } from "../logic/messengerStore";
 import { syncNotes, type SyncReport as NotesSyncReport } from "../logic/cloudNotes";
 import { openCloudFolder, type CloudProvider, type Unavailable } from "../platform/cloud";
-import { loadNotesKey } from "../platform/device";
+import { loadNotesKey, syncExistingKeys, syncedRecoveryCode } from "../platform/device";
+import { enableCloud } from "../platform/cloudSetup";
+import { Platform } from "react-native";
 import { httpTimeLock } from "../logic/timelock";
 import type { TimeLock } from "@humanity/protocol/v2";
 import { NotesStore } from "../logic/notes";
@@ -177,6 +179,17 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     },
     [opened, syncCloud],
   );
+
+  // Keys made before keys were synced go to the synced store. On a new iPhone whose iCloud Keychain brought the notes
+  // recovery code, notes in iCloud are turned on and restored without asking anything.
+  useEffect(() => {
+    void (async () => {
+      await syncExistingKeys();
+      if (Platform.OS === "ios" && !cloudRef.current.provider && (await syncedRecoveryCode())) {
+        await enableCloud("icloud", setCloudProvider).catch(() => "failed");
+      }
+    })();
+  }, [setCloudProvider]);
 
   // Notes sync when the app comes to the front and every few minutes while it is open.
   useEffect(() => {

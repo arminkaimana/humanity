@@ -10,6 +10,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
 import { fromBase64url, toBase64url } from "@humanity/protocol";
 import * as v2 from "@humanity/protocol/v2";
+import { syncedKeys } from "../../modules/humanity-keys";
 import type { Connection, Power } from "../logic/guardian";
 
 export async function readConditions(): Promise<{ connection: Connection; power: Power }> {
@@ -89,46 +90,114 @@ export async function deleteDeviceKey(): Promise<void> {
 }
 
 const LETTER_KEY_ITEM = "humanity.letter-key";
+const NOTES_KEY_ITEM = "humanity.notes-key";
+const NOTES_CODE_ITEM = "humanity.notes-recovery-code";
+
+/**
+ * Keys are kept twice: in this device's secure storage, and in the platform's synced key store (iCloud Keychain,
+ * Android Block Store) so that they reach a new phone with the person's account. The synced store is best effort:
+ * builds without it, or a failure, leave the device copy as the only one.
+ */
+async function syncedGet(item: string): Promise<string | null> {
+  try {
+    return (await syncedKeys?.get(item)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function syncedSet(item: string, value: string): Promise<void> {
+  try {
+    await syncedKeys?.set(item, value);
+  } catch {
+    /* the device copy remains */
+  }
+}
+
+async function syncedRemove(item: string): Promise<void> {
+  try {
+    await syncedKeys?.remove(item);
+  } catch {
+    /* nothing to remove */
+  }
+}
+
+/** Reads a key from this device, or from the synced store (a new phone), keeping a device copy of what it finds. */
+async function readKey(item: string): Promise<string | null> {
+  const local = await SecureStore.getItemAsync(item);
+  if (local) return local;
+  const synced = await syncedGet(item);
+  if (synced) await SecureStore.setItemAsync(item, synced, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return synced;
+}
+
+async function writeKey(item: string, value: string): Promise<void> {
+  await SecureStore.setItemAsync(item, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  await syncedSet(item, value);
+}
+
+/** Whether this build can carry keys to a new phone, and whether the platform encrypts them end to end. */
+export async function syncedKeysStatus(): Promise<"available" | "no_screen_lock" | "unavailable"> {
+  if (!syncedKeys) return "unavailable";
+  try {
+    return (await syncedKeys.isEndToEndEncrypted()) ? "available" : "no_screen_lock";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** Copies keys that exist only on this device (made before keys were synced) to the synced store. */
+export async function syncExistingKeys(): Promise<void> {
+  for (const item of [LETTER_KEY_ITEM, NOTES_KEY_ITEM, NOTES_CODE_ITEM]) {
+    const local = await SecureStore.getItemAsync(item);
+    if (local && (await syncedGet(item)) !== local) await syncedSet(item, local);
+  }
+}
 
 /**
  * The person's letter key (X-Wing, HIP-0002): the writer's own slot in every letter they seal, so a letter can be read
- * again with this key alone. Created the first time a letter is sealed; moved with the device-to-device transfer.
+ * again with this key alone. Created the first time a letter is sealed; follows the person to a new phone.
  */
 export async function letterKey(): Promise<v2.LetterKeyPair> {
-  const seed = await SecureStore.getItemAsync(LETTER_KEY_ITEM);
+  const seed = await readKey(LETTER_KEY_ITEM);
   if (seed) return v2.letterKeyPair(fromBase64url(seed, 32));
   const key = v2.letterKeyPair();
-  await SecureStore.setItemAsync(LETTER_KEY_ITEM, key.secretKey, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  await writeKey(LETTER_KEY_ITEM, key.secretKey);
   return key;
 }
 
 export async function letterKeySecret(): Promise<string | null> {
-  return SecureStore.getItemAsync(LETTER_KEY_ITEM);
+  return readKey(LETTER_KEY_ITEM);
 }
 
 /** Keeps a letter key moved from another device, only if this device has none yet. */
 export async function adoptLetterKey(secret: string): Promise<boolean> {
   v2.letterKeyPair(fromBase64url(secret, 32));
-  if (await SecureStore.getItemAsync(LETTER_KEY_ITEM)) return false;
-  await SecureStore.setItemAsync(LETTER_KEY_ITEM, secret, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  if (await readKey(LETTER_KEY_ITEM)) return false;
+  await writeKey(LETTER_KEY_ITEM, secret);
   return true;
 }
 
-const NOTES_KEY_ITEM = "humanity.notes-key";
-const NOTES_CODE_ITEM = "humanity.notes-recovery-code";
-
 /** The key that encrypts notes in the person's cloud, and its recovery code (HIP-0002 Section 6). */
 export async function loadNotesKey(): Promise<{ key: Uint8Array; code: string } | null> {
-  const [key, code] = await Promise.all([SecureStore.getItemAsync(NOTES_KEY_ITEM), SecureStore.getItemAsync(NOTES_CODE_ITEM)]);
+  const [key, code] = [await readKey(NOTES_KEY_ITEM), await readKey(NOTES_CODE_ITEM)];
   return key && code ? { key: fromBase64url(key, 32), code } : null;
 }
 
-export async function storeNotesKey(key: Uint8Array, code: string): Promise<void> {
-  await SecureStore.setItemAsync(NOTES_KEY_ITEM, toBase64url(key), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-  await SecureStore.setItemAsync(NOTES_CODE_ITEM, code, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+/** A recovery code that arrived through the synced store (a new phone), without its key yet. */
+export async function syncedRecoveryCode(): Promise<string | null> {
+  return readKey(NOTES_CODE_ITEM);
 }
 
+export async function storeNotesKey(key: Uint8Array, code: string): Promise<void> {
+  await writeKey(NOTES_KEY_ITEM, toBase64url(key));
+  await writeKey(NOTES_CODE_ITEM, code);
+}
+
+/** Forgets the notes key on this device and in the synced store. */
 export async function deleteNotesKey(): Promise<void> {
-  await SecureStore.deleteItemAsync(NOTES_KEY_ITEM);
-  await SecureStore.deleteItemAsync(NOTES_CODE_ITEM);
+  for (const item of [NOTES_KEY_ITEM, NOTES_CODE_ITEM]) {
+    await SecureStore.deleteItemAsync(item);
+    await syncedRemove(item);
+  }
 }

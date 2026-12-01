@@ -61,7 +61,8 @@
           ]
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      "./modules/humanity-keys/app.plugin.js"
     ],
     "scheme": "humanity"
   }
