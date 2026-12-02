@@ -167,6 +167,21 @@
         }
       },
       "error": "not_recipient"
+    },
+    {
+      "event_id": "3fae689a2fa5f6a054e21169bfeae6ab6e822009781e2a029361c0d91997082c",
+      "network": "humanity-test",
+      "opener": {
+        "code": "FMVCM-SVEB1-CB6PD-9SSPW-Z2S88-83EMX"
+      },
+      "time": {
+        "beacon": {
+          "round": 1000000,
+          "randomness": "b22aad4794f7451896f7a371aa46106fd84d919f3f569acd5b2fddf1d1440af3",
+          "signature": "83ad29e4c409f9470fc2ef02f90214df49e02b441a1a241a82d622d9f608ef98fd8b11a029f1bee9d9e83b45088abe72"
+        }
+      },
+      "error": "time_locked"
     }
   ],
   "keys": {

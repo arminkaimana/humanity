@@ -1,6 +1,6 @@
 # HIP-0002: Sealed letters in HMP and durable personal data
 
-- Status: Proposed (implemented in TypeScript; validity and key schedule reproduced in Python; opening reproduced in one implementation only)
+- Status: Proposed (implemented in TypeScript; validity and key schedule reproduced in Python; opening reproduced in Rust with independent libraries; Final awaits the operator's review and HIP-0001)
 - Type: Protocol and Client
 - Created: 2026-12-01
 - Requires: HIP-0001
@@ -122,8 +122,9 @@ Coverage by implementation:
 
 - **TypeScript** reproduces everything, including opening. It uses a real drand beacon, round 1000000.
 - **The Python verifier**, standard library only, reproduces everything except opening: validity, the HKDF key schedule, codes, rounds and padding.
+- **The Rust letter opener** in `verifiers/rust` reproduces codes, the key schedule, opening by key and by code, and every refusal, including a letter whose round is not yet public. It shares no code with the TypeScript implementation: X-Wing, XChaCha20-Poly1305 and HKDF come from RustCrypto, and the time lock from tlock-rs (`tlock_age`) instead of tlock-js. CI runs it on every change.
 
-To become Final, this HIP needs opening reproduced by a second implementation, for example with liboqs or another X-Wing implementation, and with a tlock implementation other than tlock-js.
+The condition for Final named here earlier, opening reproduced by a second implementation with an X-Wing and a tlock implementation other than the ones TypeScript uses, is met. Moving to Final is left to the operator's review, and to HIP-0001, which this HIP requires and which is still a Draft.
 
 The tlock ciphertexts in the vectors cannot be made deterministic. They are recorded once in `packages/protocol/scripts/recorded-timelocks.json` and replayed, so `pnpm vectors` stays reproducible.
 

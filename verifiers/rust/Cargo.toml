@@ -1,0 +1,20 @@
+[package]
+name = "hmp2-letters"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Opens HMP 2 sealed letters with libraries independent of the TypeScript implementation (HIP-0002 Section 9)."
+publish = false
+
+[dependencies]
+x-wing = "0.1.1"
+tlock_age = "0.0.10"
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+hex = "0.4"
+
+[profile.release]
+opt-level = 1

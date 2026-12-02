@@ -1,5 +1,13 @@
 # Specification changelog
 
+## 2.1-draft.4 — 2026-12-01
+
+No rule changed. Sealed letters now open in a second, independent implementation.
+
+- `verifiers/rust` (new): opens the letters of `letters.json` with RustCrypto X-Wing, XChaCha20-Poly1305 and HKDF and with tlock-rs, sharing no code with the TypeScript implementation. CI builds and runs it.
+- `letters.json`: one more refusal, a beacon of an earlier round that does not unlock a later letter (`time_locked`).
+- HIP-0002 Section 10: the condition for Final is met; the status stays Proposed until the operator's review.
+
 ## 2.1-draft.3 — 2026-12-01
 
 Transient messaging kinds of [HIP-0003](../hips/hip-0003-messaging-over-hmp.md) (Draft), carrying MLS as the operator decided in 2.1-draft.1. No requirement was removed or weakened: conversations still never enter the permanent archive, and the new rules only add duties for holders.

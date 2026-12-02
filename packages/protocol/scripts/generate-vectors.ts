@@ -661,6 +661,8 @@ write("letters.json", {
     { event_id: letterPast.id, network: NET, opener: { secret_key: letterKeys.writer.secretKey }, time: { time_key: toBase64url(kt) }, error: "damaged" },
     { event_id: letterPast.id, network: "humanity", opener: { secret_key: letterKeys.anna.secretKey }, time: { beacon: QUICKNET_BEACON_1000000 }, error: "damaged" },
     { event_id: letterPast.id, network: NET, opener: { code: formatLetterCode(sealedFuture.codes[0]!) }, time: { beacon: QUICKNET_BEACON_1000000 }, error: "not_recipient" },
+    // The beacon of an earlier round does not unlock a letter sealed until a later one.
+    { event_id: valid.find((v) => v.name.startsWith("letter sealed until"))!.id, network: NET, opener: { code: formatLetterCode(sealedFuture.codes[1]!) }, time: { beacon: QUICKNET_BEACON_1000000 }, error: "time_locked" },
   ],
   keys: { writer: letterKeys.writer, anna: letterKeys.anna },
 });
