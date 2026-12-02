@@ -119,6 +119,8 @@ export default {
         await s.timestamps.submit();
         await s.timestamps.refresh();
         await env.DB.prepare("DELETE FROM rate_limits WHERE expires_at < ?").bind(new Date().toISOString()).run();
+        // Expired messages and key packages are forgotten within the hour, even when nothing new arrives (HMP-2 Section 3.7).
+        await s.relay.store.purgeExpired();
       })(),
     );
   },

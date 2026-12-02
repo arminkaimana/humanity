@@ -220,7 +220,7 @@ export const en = {
   "keep.toolBody": "Requires Node.js 20 and pnpm. Build from the source code:",
   "keep.export": "Make an archive you can store anywhere",
   "keep.exportBody": "An export is a folder of plain JSON files that anyone can verify, now or in a hundred years.",
-  "keep.soon": "Apps for phones and computers with a built-in Guardian are planned. Until then, these commands are the way.",
+  "keep.soon": "A phone app with a built-in Guardian, sealed letters and private chats is being prepared. It is not in any app store yet; until then, these commands are the way.",
 
   "network.title": "Network",
   "network.lead": "What this relay is, what it accepts, and what it holds. Other relays may decide differently.",
@@ -258,6 +258,7 @@ export const en = {
   "privacy.p2": "When you publish, the relay receives the signed memory and your connection. It stores the memory, not your address; to limit abuse it counts submissions per day with a keyed hash that changes daily.",
   "privacy.p3": "A published memory is public: its text, the details you chose to add, and the author key. Anyone may copy it. Memories signed with the same key can be linked to each other, which is why a new key is used for each memory by default.",
   "privacy.p4": "To keep something private, do not publish it here. HUMANITY’s public archive is only for what you want strangers to read and keep.",
+  "privacy.p5": "This relay also carries sealed letters and chat messages written in the HUMANITY app. They are encrypted on the writer's device and the relay cannot read them. A letter is kept like a memory until its author retracts it; chat messages are deleted after at most 30 days and the keys that let others start a chat after at most 90 days. The relay still sees connections, times and sizes.",
 
   "error.difficulty_too_low": "The relay requires more proof of work.",
   "error.created_in_future": "Your device clock seems to be wrong (the memory is dated in the future).",

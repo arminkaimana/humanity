@@ -222,7 +222,7 @@ export const es: Messages = {
   "keep.toolBody": "Requiere Node.js 20 y pnpm. Compila desde el código fuente:",
   "keep.export": "Crear un archivo que puedas guardar donde quieras",
   "keep.exportBody": "Una exportación es una carpeta de archivos JSON simples que cualquiera puede verificar, hoy o dentro de cien años.",
-  "keep.soon": "Están previstas aplicaciones para teléfonos y computadoras con un Guardián integrado. Mientras tanto, estos comandos son el camino.",
+  "keep.soon": "Se está preparando una aplicación para teléfonos con un Guardián integrado, cartas selladas y chats privados. Todavía no está en ninguna tienda de aplicaciones; mientras tanto, estos comandos son el camino.",
 
   "network.title": "Red",
   "network.lead": "Qué es este relé, qué acepta y qué guarda. Otros relés pueden decidir de otra manera.",
@@ -260,6 +260,7 @@ export const es: Messages = {
   "privacy.p2": "Cuando publicas, el relé recibe el mensaje firmado y tu conexión. Guarda el mensaje, no tu dirección; para limitar abusos cuenta los envíos diarios con un hash con clave que cambia cada día.",
   "privacy.p3": "Un mensaje publicado es público: su texto, los datos que elegiste añadir y la clave del autor. Cualquiera puede copiarlo. Los mensajes firmados con la misma clave pueden vincularse entre sí; por eso, de forma predeterminada, se usa una clave nueva para cada mensaje.",
   "privacy.p4": "Para mantener algo en privado, no lo publiques aquí. El archivo público de HUMANITY es solo para lo que quieres que lean y guarden desconocidos.",
+  "privacy.p5": "Este relé también transmite cartas selladas y mensajes de chat escritos en la aplicación HUMANITY. Se cifran en el dispositivo de quien escribe y el relé no puede leerlos. Una carta se guarda como un mensaje hasta que su autor la retira; los mensajes de chat se borran como mucho a los 30 días, y las claves con las que otros pueden iniciar un chat, como mucho a los 90 días. El relé sigue viendo conexiones, horas y tamaños.",
 
   "error.difficulty_too_low": "El relé requiere más prueba de trabajo.",
   "error.created_in_future": "El reloj de tu dispositivo parece incorrecto (el mensaje está fechado en el futuro).",
