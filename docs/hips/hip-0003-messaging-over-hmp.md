@@ -115,12 +115,12 @@ The number of devices a key publishes key packages for is visible to anyone who 
 
 Photos and other files travel inside MLS, as application messages like text, so they need no new HMP kind and Relays see only `mls_message` events of the usual sizes:
 
-- First a JSON header: `{ "v": 1, "type": "file", "id": 32 hex, "name", "mime", "size", "parts", "sha256": 64 hex, "caption", "width"?, "height"? }`.
-- Then the bytes in `parts` binary application messages, each `0xF1 || id (16 bytes) || index (uint16, big endian) || up to 10000 bytes`. JSON payloads start with `{`, so the first byte tells the two apart.
+- First the bytes in `parts` binary application messages, each `0xF1 || id (16 bytes) || index (uint16, big endian) || up to 10000 bytes`. JSON payloads start with `{`, so the first byte tells the two apart.
+- Then a JSON header: `{ "v": 1, "type": "file", "id": 32 hex, "name", "mime", "size", "parts", "sha256": 64 hex, "caption", "width"?, "height"? }`. Sent last, it lets receivers show the message once, complete.
 - A receiver keeps the parts, joins them when the header and every part have arrived, and shows the file only if its SHA-256 matches. Names are shown without paths or control characters; an unknown media type is shown as a plain file.
 - A file is at most 32 parts (320000 bytes). Clients make photos smaller before sending. Files expire on Relays with the messages that carry them.
 
-Each part is one more event on the Relay, counted by its rate limits like any message.
+Each part is one more event on the Relay, counted by its rate limits like any message, and each carries its own proof of work. In the app's debug build on a simulator, a photo of about 180 KB took about 40 seconds to send; most of it is that work, done in JavaScript.
 
 ## 6. Bots
 

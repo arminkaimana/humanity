@@ -631,8 +631,8 @@ export class Messenger {
   }
 
   /**
-   * Sends a photo or file with an optional caption: the header first, so that the message appears at once, then the
-   * parts. The bytes are kept on this device for showing it here.
+   * Sends a photo or file with an optional caption: the parts first, then the header, so that receivers see the
+   * message once, complete. The bytes are kept on this device for showing it here.
    */
   async sendFile(chatId: string, file: OutgoingFile): Promise<ChatMessage> {
     if (file.bytes.length === 0 || file.bytes.length > MAX_FILE_BYTES) throw new MessengerError("file_too_large", `Files are at most ${MAX_FILE_BYTES} bytes`);
@@ -644,7 +644,7 @@ export class Messenger {
     const header: FileHeader = { v: 1, type: "file", id, name: cleanName(file.name), mime: cleanMime(file.mime), size: file.bytes.length, parts, sha256: toHex(sha256(file.bytes)), caption };
     if (file.width && file.height) Object.assign(header, { width: Math.round(file.width), height: Math.round(file.height) });
     await this.store.set(`blob:${id}`, toBase64url(file.bytes));
-    const msg = await this.sendPayload(chatId, header);
+    const frames: Uint8Array[] = [];
     for (let i = 0; i < parts; i++) {
       const frame = new Uint8Array(19 + Math.min(PART_BYTES, file.bytes.length - i * PART_BYTES));
       frame[0] = PART_MAGIC;
@@ -652,9 +652,29 @@ export class Messenger {
       frame[17] = i >> 8;
       frame[18] = i & 0xff;
       frame.set(file.bytes.subarray(i * PART_BYTES, (i + 1) * PART_BYTES), 19);
-      await this.sendBytes(chatId, frame);
+      frames.push(frame);
     }
+    await this.sendMany(chatId, frames);
+    const msg = await this.sendPayload(chatId, header);
     return { ...msg, file: { ...fileInfo(header), ready: true } };
+  }
+
+  /**
+   * Sends several application messages with one load of the chat state. The state is saved every few messages, so
+   * that an interruption never leads to a ratchet generation being used twice without the reuse guard.
+   */
+  private async sendMany(chatId: string, messages: Uint8Array[]): Promise<void> {
+    let { g, state } = await this.loadGroup(chatId);
+    if (state.groupActiveState.kind !== "active") throw new MessengerError("ended", "This chat cannot be written to");
+    const box = await this.epochMailbox(state);
+    for (let i = 0; i < messages.length; i++) {
+      const r = await createApplicationMessage({ context: this.context, state, message: messages[i]! });
+      r.consumed.forEach(zeroOutUint8Array);
+      state = r.newState;
+      if (i % 8 === 0) await this.saveGroup(g, state); // saved before the message leaves
+      g.seen.push(await this.send(box, encode(mlsMessageEncoder, r.message)));
+    }
+    await this.saveGroup(g, state);
   }
 
   /** The bytes of a file in a chat, once all its parts arrived. */
@@ -667,7 +687,7 @@ export class Messenger {
     const id = await this.sendBytes(chatId, utf8(JSON.stringify(payload)));
     const text = payload.type === "text" ? payload.text : payload.type === "file" ? payload.caption : "";
     const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text, at: stamp(this.opts.now()), kind: "text" };
-    if (payload.type === "file") msg.file = { ...fileInfo(payload), ready: false };
+    if (payload.type === "file") msg.file = { ...fileInfo(payload), ready: (await this.store.get(`blob:${payload.id}`)) !== null };
     if (payload.type === "text" || payload.type === "file") await this.remember(chatId, msg);
     return msg;
   }
@@ -863,9 +883,10 @@ export class Messenger {
             const mine = sender?.key === this.identity.publicKey;
             if (payload?.type === "file" && sender) {
               await this.store.set(`file:${payload.id}`, JSON.stringify(payload));
-              const m: ChatMessage = { id, from: sender.key, mine, text: payload.caption, at: event.created_at, kind: "text", file: { ...fileInfo(payload), ready: false } };
-              await this.remember(chatId, m);
               await this.assemble(payload.id);
+              const ready = (await this.store.get(`blob:${payload.id}`)) !== null;
+              const m: ChatMessage = { id, from: sender.key, mine, text: payload.caption, at: event.created_at, kind: "text", file: { ...fileInfo(payload), ready } };
+              await this.remember(chatId, m);
               out.push(m);
             } else if (payload?.type === "text" && sender) {
               const m: ChatMessage = { id, from: sender.key, mine, text: payload.text, at: event.created_at, kind: "text" };

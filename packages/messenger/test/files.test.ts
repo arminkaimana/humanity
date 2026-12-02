@@ -39,7 +39,7 @@ describe("files in chats", () => {
 
     const s = await bob.sync();
     expect(s.received.map((x) => [x.message.text, x.message.file?.ready ?? null])).toEqual([
-      ["Our garden", false],
+      ["Our garden", true],
       ["And a text after it", null],
     ]);
     const [shown] = (await bob.messages(chat)).filter((m) => m.file);

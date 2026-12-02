@@ -280,7 +280,7 @@ function AddSheet({ m, initial, onClose }: { m: Messenger; initial: string; onCl
     setError(null);
     try {
       await m.saveContact(card, name);
-      const existing = (await m.chats()).find((c) => c.members.length === 1 && c.members[0] === card.key);
+      const existing = (await m.chats()).find((c) => !c.ended && c.members.length === 1 && c.members[0] === card.key);
       const chat = existing?.id ?? (await m.createChat([card.key]));
       chatsChanged();
       onClose(chat);
@@ -365,12 +365,14 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
       setSending(false);
     }
   };
-  const attach = () =>
-    confirmAlert(t("chats.attach"), t("chats.attachNote"), [
-      { text: t("chats.attachPhoto"), onPress: () => void sendAttachment(pickPhoto) },
-      { text: t("chats.attachFile"), onPress: () => void sendAttachment(pickFile) },
-      { text: t("common.cancel"), style: "cancel" },
-    ]);
+  // The choice is shown in the chat itself, not in an alert: on iOS a picker presented right after an alert closes
+  // ends up in the alert's hidden window.
+  const [attaching, setAttaching] = useState(false);
+  const attach = () => setAttaching((a) => !a);
+  const choose = (pick: () => Promise<OutgoingFile | null>) => {
+    setAttaching(false);
+    void sendAttachment(pick);
+  };
   const forget = () =>
     confirmAlert(t("chats.forget"), t("chats.forgetConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -445,6 +447,21 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
             <Notice kind="error">{error}</Notice>
           </View>
         ) : null}
+        {attaching && !ended && !chat?.waiting ? (
+          <View style={{ paddingHorizontal: S.lg, paddingTop: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+            <P tone="tertiary" size="meta">
+              {t("chats.attachNote")}
+            </P>
+            <View style={{ flexDirection: "row", gap: S.sm, marginTop: S.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button label={t("chats.attachPhoto")} icon="image-outline" kind="secondary" onPress={() => choose(pickPhoto)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button label={t("chats.attachFile")} icon="document-outline" kind="secondary" onPress={() => choose(pickFile)} />
+              </View>
+            </View>
+          </View>
+        ) : null}
         {ended || chat?.waiting ? (
           <View style={{ padding: S.lg, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
             <P tone="secondary" size="secondary">
@@ -454,7 +471,7 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
         ) : (
           <View style={{ flexDirection: "row", alignItems: "flex-end", padding: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("chats.attach")} disabled={sending} onPress={attach} style={{ marginRight: S.xs, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: sending ? 0.4 : 1 }}>
-              <Icon name="attach" size={26} color={theme.accentText} />
+              <Icon name={attaching ? "close" : "attach"} size={26} color={theme.accentText} />
             </Pressable>
             <TextInput
               accessibilityLabel={t("chats.messageField")}

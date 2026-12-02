@@ -4,7 +4,7 @@
 
 Files in conversations, [HIP-0003](../hips/hip-0003-messaging-over-hmp.md) Section 5.2 (Draft). They travel inside MLS as application messages, so no HMP event, validity rule or vector changed, and no requirement was removed or weakened.
 
-- HIP-0003 Section 5.2 (new): a JSON header with name, media type, size and SHA-256, then binary parts of up to 10000 bytes; at most 32 parts.
+- HIP-0003 Section 5.2 (new): binary parts of up to 10000 bytes, then a JSON header with name, media type, size and SHA-256; at most 32 parts.
 
 ## 2.1-draft.5 — 2026-12-01
 

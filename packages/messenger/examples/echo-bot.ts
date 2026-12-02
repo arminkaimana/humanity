@@ -50,8 +50,14 @@ for (;;) {
   try {
     const { joined, received } = await bot.sync();
     for (const chat of joined) console.log(`joined chat ${chat}`);
-    // Membership changes (joined, left, removed) arrive too; a bot answers only text.
-    for (const { chat, message } of received) if (message.kind === "text") await bot.sendText(chat, `Echo: ${message.text}`);
+    // Membership changes (joined, left, removed) arrive too; a bot answers only messages. A file is sent back once
+    // all its parts are here (usually in the same sync).
+    for (const { chat, message } of received) {
+      if (message.kind !== "text") continue;
+      const bytes = message.file ? await bot.fileData(message.file.id) : null;
+      if (message.file && bytes) await bot.sendFile(chat, { name: message.file.name, mime: message.file.mime, bytes, width: message.file.width, height: message.file.height, caption: `Echo: ${message.file.name}` });
+      else if (message.text) await bot.sendText(chat, `Echo: ${message.text}`);
+    }
     await bot.publishKeyPackages();
   } catch (e) {
     console.error((e as Error).message);
