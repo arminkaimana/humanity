@@ -10,7 +10,6 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
     "budget": "node scripts/budget.mjs",
-    "build:preview": "vite build --mode preview",
     "build:release": "vite build --mode release"
   },
   "dependencies": {

@@ -7,7 +7,7 @@ SPECIFICATION Section 10 requires releases to be signed and reproducible before 
 | Artifact | Path | What it is |
 | --- | --- | --- |
 | `web` | `apps/web/dist` | The website, built for the public network `humanity` (`apps/web/.env.release`) |
-| `worker` | `apps/api/dist` | The Cloudflare Worker bundle of the environment `humanity` (`apps/api/wrangler.toml`) |
+| `worker` | `apps/api/dist` | The Cloudflare Worker bundle of the official deployment (`apps/api/wrangler.toml`) |
 | `cli` | `tools/humanity-cli/dist` | The `humanity` command in one file, also used by the Docker image |
 
 `humanity-release.json` lists the SHA-256 and size of every file, the commit and the toolchain. It holds no time and no machine-specific path. `humanity-release.json.sig` is an OpenSSH signature (`ssh-keygen -Y sign`, namespace `humanity-release`) by a key listed in [RELEASE_SIGNERS](../../RELEASE_SIGNERS). Nothing here is new cryptography.

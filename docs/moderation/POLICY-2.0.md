@@ -1,6 +1,6 @@
 # Content Policy of the Official Relay — Moderation Policy 2.0 (legal-only)
 
-**Status:** Draft, in force on the relay at humanmemoryprotocol.org (test network `humanity-preview-3`). Not reviewed by counsel.
+**Status:** Draft, the policy of the relay at humanmemoryprotocol.org (network `humanity`). Not reviewed by counsel.
 
 **Scope.** In HMP 2 moderation is not part of the protocol ([HMP-2.md](../specification/HMP-2.md) Sections 0 and 8.2). This is the policy of one relay, published at its `/v2/info`. A refusal here never affects whether a memory is valid, and other relays, Guardians and clients apply their own policies. It is implemented by `hmp2.legalOnlyContentCheck` in `packages/core` and can be switched off with `HMP2_CONTENT_CHECK = "off"`.
 

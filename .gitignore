@@ -13,7 +13,6 @@ coverage/
 .env.*
 !.env.example
 # Public build settings only (no secrets)
-!apps/web/.env.preview
 !apps/web/.env.release
 *.pem
 *.key

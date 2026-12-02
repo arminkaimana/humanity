@@ -1,6 +1,6 @@
 # Running an HMP 2 Node
 
-**Status:** Implemented and tested end to end over HTTP (`tools/humanity-cli/test/node2.test.ts`); not audited. A test relay runs at `https://humanmemoryprotocol.org/v2` on the test network `humanity-preview-3` (since 2026-11-30); no relay serves the public network `humanity` yet. Normative rules: [HMP-2.md](../specification/HMP-2.md). Decision: [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md).
+**Status:** Implemented and tested end to end over HTTP (`tools/humanity-cli/test/node2.test.ts`); not audited. The official relay of the network `humanity` is at `https://humanmemoryprotocol.org/v2` ([DEPLOYMENT.md](DEPLOYMENT.md)). Normative rules: [HMP-2.md](../specification/HMP-2.md). Decision: [HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md).
 
 One program, two modes, no permission needed:
 
@@ -9,7 +9,7 @@ One program, two modes, no permission needed:
 | `relay` | Accepts valid events under its own published policy, serves them, copies from other relays | Yes | A server with a DNS name |
 | `guardian` | Copies all or chosen segments from relays and other Guardians, verifies everything, serves its copy read-only, signs manifests | No | A laptop, a home server, a NAS, an institution |
 
-There is no genesis file, no account, no enrollment and no governance step. A node needs only the network name: `humanity` is the public network; any other name is a separate test network.
+There is no genesis file, no account, no enrollment and no governance step. A node needs only the network name: `humanity` is the public network; any other name is a separate network of its own.
 
 ## 1. Get the tool
 
@@ -98,11 +98,11 @@ Events a node withholds (retracted, filtered, its own policy) are exported as to
 
 ## 7. On Cloudflare
 
-The Worker in `apps/api` serves the website and the same relay at `/v2` when `HMP2_NETWORK` is set (the preview deployment sets `humanity-preview-3`). It uses D1 migration `0007_hmp2`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps in the scheduled handler when `ANCHORING_ENABLED = "true"`. The environment `humanity` in `wrangler.toml` is the prepared public network deployment; it is deployed only from a signed release ([LAUNCH.md](LAUNCH.md), [RELEASES.md](RELEASES.md)).
+The Worker in `apps/api` serves the website and the same relay at `/v2` when `HMP2_NETWORK` is set. It uses the D1 migrations in `packages/database/migrations`, applies the legal-only content check to memories unless `HMP2_CONTENT_CHECK = "off"`, accepts policy overrides in `HMP2_POLICY_JSON`, and batches timestamps and deletes expired messages in the scheduled handler (timestamps are submitted when `ANCHORING_ENABLED = "true"`). `wrangler.toml` is the official deployment on humanmemoryprotocol.org, deployed only from a signed release ([DEPLOYMENT.md](DEPLOYMENT.md), [RELEASES.md](RELEASES.md)).
 
 ## 8. What is not done
 
-- Only a test relay is running (`humanity-preview-3` at `https://humanmemoryprotocol.org/v2`, with the legal-only content check and the default policy). Events on a test network may be discarded when the test ends. HMP 1 is retired; `/v1` answers `410 Gone`.
+- HMP 1 is retired; `/v1` answers `410 Gone`.
 - The Docker image is built from source (`infrastructure/docker/Dockerfile`) and not published to a registry.
 - Proof of storage for partial Guardians is limited to manifests and spot checks by peers; segment rarity is not yet used to choose segments automatically.
 - Not audited.

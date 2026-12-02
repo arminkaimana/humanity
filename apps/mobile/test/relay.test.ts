@@ -54,7 +54,7 @@ describe("reading from a relay", () => {
     expect(normalizeRelayUrl("http://localhost:8870")).toBe("http://localhost:8870");
     expect(normalizeRelayUrl("http://example.org")).toBeNull();
     expect(normalizeRelayUrl("javascript:alert(1)")).toBeNull();
-    expect(isTestNetwork("humanity-preview-3")).toBe(true);
+    expect(isTestNetwork("humanity-local-test")).toBe(true);
     expect(isTestNetwork("humanity")).toBe(false);
   });
 });

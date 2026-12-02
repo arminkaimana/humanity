@@ -161,7 +161,7 @@ if (opts.command === "build") {
   const manifest = JSON.parse(readFileSync(join(opts.out, "humanity-release.json"), "utf8"));
   if (manifest.dirty) throw new Error("refusing to sign a build with uncommitted changes");
   if (readFileSync(join(ROOT, "apps/api/wrangler.toml"), "utf8").includes("00000000-0000-0000-0000-000000000000")) {
-    throw new Error("refusing to sign: apps/api/wrangler.toml still has the placeholder D1 database id (docs/operations/LAUNCH.md step 1)");
+    throw new Error("refusing to sign: apps/api/wrangler.toml still has the placeholder D1 database id (docs/operations/DEPLOYMENT.md step 1)");
   }
   console.log(`Signed: ${relative(process.cwd(), sign(opts.out, opts.key))}`);
 } else if (opts.command === "verify") {

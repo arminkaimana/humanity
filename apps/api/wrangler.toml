@@ -1,78 +1,24 @@
-# Humanity on Cloudflare Workers: one HMP 2 relay at /v2 and the website (docs/operations/HMP2_NODE.md).
+# Humanity on Cloudflare Workers: the HMP 2 relay of the network "humanity" at /v2 and the website, on
+# humanmemoryprotocol.org (docs/operations/HMP2_NODE.md). Deploy only from a signed release: docs/operations/DEPLOYMENT.md.
 # Cloudflare is a convenient first host, never a dependency: the same relay runs anywhere with `humanity node start`.
 
-name = "humanity-preview"
+name = "humanity"
 account_id = "350d2950e8a969d70b4b1746c232e41b"
 main = "src/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
-
-# The top level is the test deployment "humanity-preview" (network humanity-preview-3), reachable at its workers.dev
-# address only. The public network runs in the environment "humanity" below, which owns the custom domains.
-workers_dev = true
-
-[vars]
-ENVIRONMENT = "staging"
-# HMP 2 network served at /v2 (docs/specification/HMP-2.md Section 8). "humanity" is the public network; any other
-# name is a separate test network. Empty: the relay is off.
-# Test network for the first HMP 2 relay (since 2026-11-30); not the public network "humanity".
-HMP2_NETWORK = "humanity-preview-3"
-# Memories are checked by the legal-only classifier (moderation policy 2.0) unless HMP2_CONTENT_CHECK = "off".
-CLASSIFIER = "workers-ai"
-# "true" submits timestamp commitments to OpenTimestamps calendars (HMP-2 Section 7.1). Off until decided.
-ANCHORING_ENABLED = "false"
-# Optional: HMP2_POLICY_JSON (relay policy overrides), ESPLORA_URL (Bitcoin header source), CLASSIFIER_MODEL.
-
-[[d1_databases]]
-binding = "DB"
-database_name = "humanity-preview-2"
-database_id = "b66314df-f31c-49ba-95a3-e9dddf5c4f32"
-migrations_dir = "../../packages/database/migrations"
-
-# Workers AI: Llama Guard 3 8B for the legal-only content check of memories.
-[ai]
-binding = "AI"
-
-# The HMP 1 publication coordinator was removed with HMP 1 (HIP-0001). Migration "v2" deletes its class.
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["PublicationCoordinatorDO"]
-
-[[migrations]]
-tag = "v2"
-deleted_classes = ["PublicationCoordinatorDO"]
-
-[assets]
-directory = "../web/dist"
-binding = "ASSETS"
-not_found_handling = "single-page-application"
-run_worker_first = true
-
-[triggers]
-# Timestamp batching once an hour.
-crons = ["0 * * * *"]
-
-[observability]
-enabled = true
-
-# Secrets (set with `wrangler secret put NAME`; never commit them): ABUSE_SECRET, ANTHROPIC_API_KEY (optional).
-
-# ---------------------------------------------------------------------------------------------------------------------
-# The public network "humanity" on humanmemoryprotocol.org (decided 2026-11-30, ROADMAP.md step 6).
-# Deploy only from a signed release: docs/operations/RELEASES.md and docs/operations/LAUNCH.md.
-# Bindings, variables and triggers are not inherited by environments, so every one is repeated here.
-[env.humanity]
-name = "humanity"
-workers_dev = true
+workers_dev = false
 routes = [
   { pattern = "humanmemoryprotocol.org", custom_domain = true },
   { pattern = "www.humanmemoryprotocol.org", custom_domain = true },
 ]
 
-[env.humanity.vars]
+[vars]
 ENVIRONMENT = "production"
 CANONICAL_HOST = "humanmemoryprotocol.org"
+# HMP 2 network served at /v2 (docs/specification/HMP-2.md Section 8).
 HMP2_NETWORK = "humanity"
+# Memories are checked by the legal-only classifier (moderation policy 2.0) unless HMP2_CONTENT_CHECK = "off".
 CLASSIFIER = "workers-ai"
 # Relay policy (published at /v2/info): 16 bits of proof of work for memories, 8 for every other kind, at most 100
 # accepted events per client per day (counted with a daily keyed hash, never an IP address).
@@ -81,22 +27,30 @@ HMP2_POLICY_JSON = '{"min_difficulty":{"memory":16},"default_min_difficulty":8,"
 # block headers from Esplora. Both are free public services and only ever receive hashes.
 ANCHORING_ENABLED = "true"
 ESPLORA_URL = "https://blockstream.info/api"
+# Optional: CLASSIFIER_MODEL.
 
-[[env.humanity.d1_databases]]
+[[d1_databases]]
 binding = "DB"
 database_name = "humanity"
-# Set once by `wrangler d1 create humanity` (docs/operations/LAUNCH.md step 1).
+# Set once by `wrangler d1 create humanity` (docs/operations/DEPLOYMENT.md step 1).
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../packages/database/migrations"
 
-[env.humanity.ai]
+# Workers AI: Llama Guard 3 8B for the legal-only content check of memories.
+[ai]
 binding = "AI"
 
-[env.humanity.assets]
+[assets]
 directory = "../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = true
 
-[env.humanity.triggers]
+[triggers]
+# Timestamp batching and removal of expired messages once an hour.
 crons = ["0 * * * *"]
+
+[observability]
+enabled = true
+
+# Secrets (set with `wrangler secret put NAME`; never commit them): ABUSE_SECRET, ANTHROPIC_API_KEY (optional).

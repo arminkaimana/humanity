@@ -6,15 +6,14 @@ HUMANITY is an open protocol for messages to future generations, and the tools t
 
 Created by a human. Preserved by humanity. Returned to every human.
 
-## Status (2026-11-30)
+## Status (2026-12-02)
 
 | Part | State |
 | --- | --- |
 | Protocol HMP 2 ([specification](docs/specification/HMP-2.md), [HIP-0001](docs/hips/hip-0001-permissionless-memory-protocol.md)) | Draft, implemented twice (TypeScript and an independent Python verifier) with shared test vectors; not audited |
 | Node with Relay and Guardian modes (`humanity node`) | Implemented, tested end to end over HTTP |
-| Website ([humanmemoryprotocol.org](https://humanmemoryprotocol.org)) | Running on the **test network `humanity-preview-3`**: write, hold, publish, read, retract, verify |
-| Public network `humanity` | **Not started.** Nothing has been published on it |
-| Apps for phones and computers with a built-in Guardian | Planned |
+| Official deployment ([humanmemoryprotocol.org](https://humanmemoryprotocol.org)): the website and the relay of the network `humanity` | Built and configured: write, hold, publish, read, retract, verify; carries sealed letters and chat messages. Deployed by the operator from a signed release ([DEPLOYMENT.md](docs/operations/DEPLOYMENT.md)) |
+| App for iOS and Android (`apps/mobile`) | Built: chats with bots, photos and files, several devices; notes in the person's cloud; sealed letters; public memories; a built-in Guardian. Not yet in the app stores |
 | HMP 1 (publisher, Witness quorum, governance) | Retired on 2026-11-30; preserved at tag `hmp1-final` |
 
 Nothing here has been independently audited. Nothing guarantees eternal storage.
@@ -35,14 +34,14 @@ Write a memory: open the website and choose *Write to the Future*. Or with the t
 pnpm install --frozen-lockfile && pnpm --filter @humanity/cli build
 alias humanity="node $PWD/tools/humanity-cli/dist/humanity.mjs"
 
-humanity memory create --network humanity-preview-3 --out memory.json --content "..."
+humanity memory create --network humanity --out memory.json --content "..."
 humanity event publish --file memory.json --relay https://humanmemoryprotocol.org   # after the 24-hour window
 ```
 
 Keep a copy (a Guardian), whole or in part:
 
 ```
-humanity node init --dir ./guardian --network humanity-preview-3 --mode guardian --peers https://humanmemoryprotocol.org
+humanity node init --dir ./guardian --network humanity --mode guardian --peers https://humanmemoryprotocol.org
 humanity node start --config ./guardian/node.json
 ```
 

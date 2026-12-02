@@ -2,7 +2,7 @@
 # Build from the repository root:  docker build -f infrastructure/docker/Dockerfile -t humanity-node .
 #
 # Prepare a node directory once (the node key is written there, mode 0600), then start it:
-#   docker run --rm -v "$PWD/node:/node" humanity-node node init --dir /node --network humanity-preview-3 \
+#   docker run --rm -v "$PWD/node:/node" humanity-node node init --dir /node --network humanity \
 #     --mode guardian --host 0.0.0.0 --peers https://humanmemoryprotocol.org
 #   docker run -d -v "$PWD/node:/node" -p 127.0.0.1:8871:8871 humanity-node node start --config /node/node.json
 

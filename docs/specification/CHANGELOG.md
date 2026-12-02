@@ -1,5 +1,13 @@
 # Specification changelog
 
+## 2.1-draft.7 — 2026-12-02
+
+The project has one deployment, the production system; the operator decided on 2026-12-02 that it needs no test network. No protocol rule changed, and no requirement was removed or weakened.
+
+- Section 4.1: the official deployment at humanmemoryprotocol.org is the website and the relay of the network `humanity` ([DEPLOYMENT.md](../operations/DEPLOYMENT.md), formerly LAUNCH.md); the app for iOS and Android is listed; sealed letters open in TypeScript and Rust.
+- Section 4.2: the public network, phone apps and messaging are no longer listed as outside this version.
+- `apps/api/wrangler.toml` describes only the production Worker `humanity`; the preview configuration and the website's preview build are removed.
+
 ## 2.1-draft.6 — 2026-12-01
 
 Files in conversations, [HIP-0003](../hips/hip-0003-messaging-over-hmp.md) Section 5.2 (Draft). They travel inside MLS as application messages, so no HMP event, validity rule or vector changed, and no requirement was removed or weakened.

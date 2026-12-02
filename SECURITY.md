@@ -1,6 +1,6 @@
 # Security Policy
 
-**Status:** Draft. HMP 2 is implemented and runs on a test network; nothing has been audited and no release has been made. Releases are reproducible and signed with OpenSSH signatures ([docs/operations/RELEASES.md](docs/operations/RELEASES.md)); the keys allowed to sign them are listed in [RELEASE_SIGNERS](RELEASE_SIGNERS).
+**Status:** Draft. HMP 2 is implemented; nothing has been audited and no release has been made. Releases are reproducible and signed with OpenSSH signatures ([docs/operations/RELEASES.md](docs/operations/RELEASES.md)); the keys allowed to sign them are listed in [RELEASE_SIGNERS](RELEASE_SIGNERS).
 
 ## Reporting a vulnerability
 
@@ -66,7 +66,7 @@ Out of scope:
 
 The project will not pursue or support legal action against people who, in good faith:
 
-- Test only against their own local node or an explicitly designated test network.
+- Test only against their own local node.
 - Avoid privacy violations, destruction of data, and interruption or degradation of services.
 - Do not access, modify or retain data belonging to others beyond what is necessary to demonstrate the issue, and delete it afterwards.
 - Do not submit real harmful content, real personal data of others, or illegal material, even as a test.
