@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Messenger } from "@humanity/messenger";
+import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Device, type Messenger } from "@humanity/messenger";
 import { Button, Empty, Field, Group, HeaderAction, Icon, Loading, Notice, P, Row, Screen, SectionLabel, Sheet, confirmAlert, useTheme } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
@@ -119,7 +119,7 @@ export function ChatsScreen() {
                       {title(c)}
                     </Text>
                     <Text numberOfLines={1} style={[TYPE.meta, { color: theme.text3, marginTop: 2 }]}>
-                      {c.ended ? t(c.ended === "left" ? "chats.endedLeft" : "chats.endedRemoved") : c.last?.kind === "text" ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
+                      {c.ended ? t(c.ended === "left" ? "chats.endedLeft" : "chats.endedRemoved") : c.waiting ? t("chats.waiting") : c.last?.kind === "text" ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
                     </Text>
                   </View>
                   <Icon name="chevron-forward" size={16} color={theme.text3} />
@@ -172,8 +172,46 @@ function CardSheet({ m, onClose }: { m: Messenger; onClose: () => void }) {
         <P tone="tertiary" size="meta" style={{ marginTop: S.lg }}>
           {t("chats.cardNote")}
         </P>
+        <DevicesGroup m={m} />
       </ScrollView>
     </Sheet>
+  );
+}
+
+/** This person's devices: the same card and chats on each; a lost one can be removed from every chat. */
+function DevicesGroup({ m }: { m: Messenger }) {
+  const { t, locale } = useApp();
+  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => void m.devices().then(setDevices, () => setError(t("chats.offline"))), [m, t]);
+  useEffect(load, [load]);
+  const retire = (d: Device) =>
+    confirmAlert(t("chats.devices.remove"), t("chats.devices.removeConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("chats.devices.remove"),
+        style: "destructive",
+        onPress: () =>
+          void m.retireDevice(d.id).then(
+            (n) => setError(n === 0 ? t("chats.devices.noChats") : null),
+            () => setError(t("chats.offline")),
+          ),
+      },
+    ]);
+  return (
+    <View style={{ marginTop: S.xl }}>
+      <Group label={t("chats.devices.title")} footer={t("chats.devices.footer")}>
+        {devices === null && !error ? <Loading label={t("common.loading")} /> : null}
+        {(devices ?? []).map((d) =>
+          d.current ? (
+            <Row key={d.id} label={t("chats.devices.this")} icon="phone-portrait-outline" />
+          ) : (
+            <Row key={d.id} label={t("chats.devices.other")} detail={t("chats.devices.seen", { date: formatDate(d.seen, locale) })} icon="laptop-outline" destructive onPress={() => retire(d)} hint={t("chats.devices.remove")} />
+          ),
+        )}
+        {error ? <Notice kind="error">{error}</Notice> : null}
+      </Group>
+    </View>
   );
 }
 
@@ -329,10 +367,10 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
             <Notice kind="error">{error}</Notice>
           </View>
         ) : null}
-        {ended ? (
+        {ended || chat?.waiting ? (
           <View style={{ padding: S.lg, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
             <P tone="secondary" size="secondary">
-              {t(ended === "left" ? "chats.endedLeftLong" : "chats.endedRemovedLong")}
+              {ended ? t(ended === "left" ? "chats.endedLeftLong" : "chats.endedRemovedLong") : t("chats.waitingLong")}
             </P>
           </View>
         ) : (

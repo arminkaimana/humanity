@@ -18,10 +18,9 @@ import { SettingsStore } from "../logic/settings";
 import { ExpoSqlDatabase } from "./db";
 import { readConditions } from "./device";
 import { getLocales } from "expo-localization";
-import { HttpRelay, Messenger } from "@humanity/messenger";
 import { pickLocale, translator, type Locale } from "../i18n";
 import { checkInbox, noticeText } from "../logic/inbox";
-import { SqlMessengerStore } from "../logic/messengerStore";
+import { openMessenger } from "./messenger";
 import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
 import { httpTimeLock } from "../logic/timelock";
 import { notify } from "./notify";
@@ -76,7 +75,7 @@ export async function inboxPass(): Promise<{ notices: number; errors: string[] }
     const relayUrl = await settings.get("relay", DEFAULT_RELAY);
     const pref = await settings.get<Locale | "system">("locale", "system");
     const t = translator(pref === "system" ? pickLocale(getLocales().map((l) => l.languageTag)) : pref);
-    const messenger = await Messenger.open(new SqlMessengerStore(personal), new HttpRelay(relayUrl)).catch(() => null);
+    const messenger = await openMessenger(personal, relayUrl).catch(() => null);
     const { notices, errors } = await checkInbox({ messenger, sealed: new SealedLettersStore(personal), received: new ReceivedLettersStore(personal), relay: new RelayClient(relayUrl), timeLock: httpTimeLock() });
     for (const n of notices) {
       const { title, body } = noticeText(n, t);

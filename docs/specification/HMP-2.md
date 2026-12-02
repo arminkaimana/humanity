@@ -702,7 +702,7 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 | `timestamps.json` | Section 7.1: commitment digest, valid and invalid proofs (the `ots` field is a placeholder) |
 | `lineage.json` | Section 4.1 lineage tags |
 | `events.json` (transient kinds) | Sections 4.9 and 4.10: valid `key_package` and `mls_message` events and invalid ones; the MLS bytes are random because validity does not parse MLS |
-| `letters.json` | Section 4.8: content key and code key derivation, letter codes, round times, padding; opening by key and by code, and refusals. The Python verifier reproduces all but opening, which needs X-Wing, XChaCha20-Poly1305 and tlock |
+| `letters.json` | Section 4.8: content key and code key derivation, letter codes, round times, padding; opening by key and by code, and refusals. The Python verifier reproduces all but opening, which needs X-Wing, XChaCha20-Poly1305 and tlock; `verifiers/rust` reproduces opening with libraries independent of the TypeScript implementation |
 | `interpretation.json` | Sections 3.5, 4.2, 4.3: forks, rotation conflicts, retraction status, invalid `prev`, events after compromise |
 | `archive/`, `archive-report.json` | Section 9: the complete report for a sample archive and the errors for tampered copies |
 

@@ -1,12 +1,14 @@
 /**
  * A messenger over HMP (HIP-0003). MLS (RFC 9420, ts-mls) does the cryptography; HMP carries it:
  *
- * - The person's messaging key (Ed25519) signs `key_package` events. Each KeyPackage's basic credential is that key.
+ * - The person's messaging key (Ed25519) signs `key_package` events. Each KeyPackage's basic credential is that key
+ *   followed by a 16-byte device identifier: a person with a phone and a tablet is two MLS members with one key.
+ *   Others see one person; the devices share nothing but the messaging key (HIP-0003 Section 5.1).
  * - Every MLS message travels as an `mls_message` signed with a fresh key, in a mailbox that names no one:
  *   Welcomes go to HEX(domain_hash("HMP:MAILBOX:2", KeyPackageRef)), and everything in an epoch to
  *   HEX(MLS-Exporter("HMP mailbox 2", "", 32)) of that epoch.
- * - One member commits: the one at the lowest leaf of the tree who has not announced leaving. At first that is the
- *   creator; if the creator leaves, the next member takes over. Everyone computes the same answer from the same
+ * - One device commits: the one at the lowest leaf of the tree whose person has not announced leaving and which
+ *   no device of its own person has retired. At first that is the creator; if the creator leaves, the next takes over. Everyone computes the same answer from the same
  *   state, so concurrent commits, which MLS would have to resolve, do not happen. Others send only application
  *   messages; leaving is an application message ("leave") after which the committer removes the member.
  *
@@ -62,7 +64,7 @@ export interface ChatMessage {
   from: string;
   mine: boolean;
   text: string;
-  /** The time the sender claims (event created_at). */
+  /** The time the sender claims (event created_at). `mine` is true for messages from any of this person's devices. */
   at: string;
   /** "text" for messages; the others are changes of membership shown in the conversation. */
   kind: "text" | "joined" | "left" | "removed";
@@ -80,6 +82,8 @@ export interface Chat {
   owner: boolean;
   /** Set when this device left or was removed: the chat stays readable here, but nothing more is sent or received. */
   ended: null | "left" | "removed";
+  /** True while this device waits to be added (after a restore from backup): the history is readable, nothing new yet. */
+  waiting: boolean;
   last: ChatMessage | null;
 }
 
@@ -90,10 +94,28 @@ export interface MessengerOptions {
   keyPackageDays?: number;
   /** How long messages stay on Relays; at most 30 days. */
   messageDays?: number;
+  /** The messaging key's secret to use when the store has none yet, for example one kept in the person's synced keychain. */
+  identitySecret?: string;
+  /**
+   * An identifier of this installation that is never backed up. When the store was restored from a backup or moved
+   * from another phone, the identifiers differ, and this copy becomes a new device instead of sharing the old one's
+   * MLS members, which may still be in use.
+   */
+  installation?: string;
+  /** How often the committer looks for members' new and abandoned devices. */
+  deviceCheckHours?: number;
+}
+
+/** A device of this person, from the key packages it publishes. */
+export interface Device {
+  id: string;
+  current: boolean;
+  /** When it last published a key package. */
+  seen: string;
 }
 
 /** Application content inside MLS. Never visible outside the MLS ciphertext. */
-type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string } | { v: 1; type: "leave" };
+type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string } | { v: 1; type: "leave" } | { v: 1; type: "retire"; device: string };
 
 interface StoredKeyPackage {
   ref: string;
@@ -112,6 +134,14 @@ interface StoredGroup {
   title: string | null;
   /** Members who announced that they leave and are not removed yet. */
   left: string[];
+  /** Devices ("key/device") that a device of the same person retired and that are not removed yet. */
+  retired: string[];
+  /** Waiting to be added again after a restore; the state is empty. */
+  waiting: boolean;
+  /** A device of this person that this copy replaces, to retire in this chat (set after a restore). */
+  replaces: string | null;
+  /** When the committer last looked for new and abandoned devices. */
+  checked: string;
   ended: null | "left" | "removed";
   /** Other members when the chat ended, for showing it afterwards. */
   members: string[];
@@ -128,14 +158,24 @@ const USED_GRACE_MS = 2 * DAY;
 const stamp = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const MAX_TEXT = 4000;
 
-/** Accepts basic credentials whose identity is an Ed25519 messaging key. The key packages that carry them are signed by that key. */
+const DEVICE_BYTES = 16;
+
+/** A credential's identity: the messaging key, then the device (absent in credentials from before devices). */
+function parseIdentity(identity: Uint8Array | undefined): { key: string; device: string | null } | null {
+  if (!identity || (identity.length !== 32 && identity.length !== 32 + DEVICE_BYTES)) return null;
+  const key = toBase64url(identity.subarray(0, 32));
+  if (!v2.isPublicKey(key)) return null;
+  return { key, device: identity.length === 32 ? null : toBase64url(identity.subarray(32)) };
+}
+
+/** Accepts basic credentials whose identity is an Ed25519 messaging key, optionally followed by a device. The key packages that carry them are signed by that key. */
 const authService: AuthenticationService = {
   batchSize: 64,
   async validateCredentialBatch(batches) {
     for (const batch of batches)
       for (const item of batch) {
         const c = item.credential as { credentialType: number; identity?: Uint8Array };
-        if (c.credentialType !== defaultCredentialTypes.basic || !c.identity || c.identity.length !== 32 || !v2.isPublicKey(toBase64url(c.identity))) {
+        if (c.credentialType !== defaultCredentialTypes.basic || !parseIdentity(c.identity)) {
           return { kind: "error", error: "credential is not an HMP messaging key" };
         }
       }
@@ -145,7 +185,7 @@ const authService: AuthenticationService = {
 
 export class MessengerError extends Error {
   constructor(
-    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat" | "ended" | "not_member",
+    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat" | "ended" | "not_member" | "waiting",
     message: string,
   ) {
     super(message);
@@ -158,20 +198,56 @@ export class Messenger {
     private readonly store: MessengerStore,
     readonly relay: MessagingRelay,
     readonly identity: KeyPair,
+    /** This device, base64url of 16 random bytes. */
+    readonly device: string,
     private readonly cs: CiphersuiteImpl,
-    private readonly opts: Required<MessengerOptions>,
+    private readonly opts: Required<Omit<MessengerOptions, "identitySecret" | "installation">>,
   ) {}
 
-  /** Opens the messenger kept in `store`, creating a messaging key the first time. */
+  /**
+   * Opens the messenger kept in `store`, creating a messaging key the first time (or taking `identitySecret`), and
+   * a device identifier. A store restored onto another installation becomes a new device of the same person.
+   */
   static async open(store: MessengerStore, relay: MessagingRelay, options: MessengerOptions = {}): Promise<Messenger> {
     let secret = await store.get("identity");
     if (!secret) {
-      secret = generateKeyPair().secretKey;
+      secret = options.identitySecret ?? generateKeyPair().secretKey;
       await store.set("identity", secret);
     }
-    const opts: Required<MessengerOptions> = { role: "person", now: () => new Date(), keyPackageDays: 60, messageDays: 30, ...options };
+    const { identitySecret: _s, installation, ...rest } = options;
+    const opts = { role: "person" as Role, now: () => new Date(), keyPackageDays: 60, messageDays: 30, deviceCheckHours: 12, ...rest };
     if (opts.keyPackageDays > v2.MESSAGING_LIMITS.maxKeyPackageDays || opts.messageDays > v2.MESSAGING_LIMITS.maxMessageDays) throw new RangeError("expiry beyond HMP limits");
-    return new Messenger(store, relay, v2.keyPairFromSecret(secret), await mlsSuite(), opts);
+    let device = await store.get("device");
+    const stored = await store.get("installation");
+    if (device && installation && stored && stored !== installation) await becomeNewDevice(store, device);
+    if (!device || (installation && stored && stored !== installation)) {
+      device = toBase64url(randomBytes(DEVICE_BYTES));
+      await store.set("device", device);
+    }
+    if (installation) await store.set("installation", installation);
+    return new Messenger(store, relay, v2.keyPairFromSecret(secret), device, await mlsSuite(), opts);
+  }
+
+  /**
+   * Takes a messaging key moved from the person's other phone (a transfer file), so that this device is the same
+   * person in chats. Only while this device has no chats: their MLS members carry the key it has now.
+   */
+  static async adoptIdentity(store: MessengerStore, secret: string): Promise<boolean> {
+    const key = v2.keyPairFromSecret(secret);
+    const current = await store.get("identity");
+    if (current && v2.keyPairFromSecret(current).publicKey === key.publicKey) return true;
+    if ((await store.list("group:")).length > 0) return false;
+    await store.set("identity", secret);
+    for (const [k] of await store.list("kp:")) await store.delete(k);
+    await store.delete("cursor:welcome");
+    return true;
+  }
+
+  private credential() {
+    const identity = new Uint8Array(32 + DEVICE_BYTES);
+    identity.set(fromBase64url(this.identity.publicKey, 32));
+    identity.set(fromBase64url(this.device, DEVICE_BYTES), 32);
+    return { credentialType: defaultCredentialTypes.basic, identity };
   }
 
   private get context(): MlsContext {
@@ -228,7 +304,7 @@ export class Messenger {
     const fresh = all.filter((k) => !k.used_at && Date.parse(k.expires_at) > soon.getTime());
     let published = 0;
     for (let i = fresh.length; i < target; i++) {
-      const kp = await generateKeyPackage({ credential: { credentialType: defaultCredentialTypes.basic, identity: fromBase64url(this.identity.publicKey, 32) }, cipherSuite: this.cs });
+      const kp = await generateKeyPackage({ credential: this.credential(), cipherSuite: this.cs });
       const ref = toHex(await makeKeyPackageRef(kp.publicPackage, this.cs.hash));
       const expires = stamp(new Date(now.getTime() + this.opts.keyPackageDays * DAY));
       const pub = encode(keyPackageEncoder, kp.publicPackage);
@@ -247,9 +323,15 @@ export class Messenger {
 
   /** The newest valid key package a messaging key published on this relay, checked as HIP-0003 requires. */
   async fetchKeyPackage(key: string): Promise<{ keyPackage: KeyPackage; role: Role } | null> {
+    const best = (await this.fetchKeyPackages(key))[0];
+    return best ? { keyPackage: best.keyPackage, role: best.role } : null;
+  }
+
+  /** The newest valid key package of each device of a messaging key, newest first. */
+  async fetchKeyPackages(key: string): Promise<{ keyPackage: KeyPackage; role: Role; device: string | null; created: string }[]> {
     const network = await this.network();
     const now = this.opts.now();
-    const found: { kp: KeyPackage; role: Role; created: string }[] = [];
+    const found: { kp: KeyPackage; role: Role; created: string; device: string | null }[] = [];
     let after: string | undefined;
     for (let page = 0; page < 10; page++) {
       const res = await this.relay.list({ kind: "key_package", author: key, after, limit: 200 });
@@ -259,19 +341,51 @@ export class Messenger {
         const b = r.event.body;
         if (b.cipher_suite !== MLS_CIPHER_SUITE || v2.isExpired(b, now)) continue;
         const kp = decode(keyPackageDecoder, fromBase64url(b.key_package));
-        const id = (kp?.leafNode.credential as { identity?: Uint8Array } | undefined)?.identity;
+        const id = parseIdentity((kp?.leafNode.credential as { identity?: Uint8Array } | undefined)?.identity);
         // The credential must name the key that signed the event.
-        if (!kp || !id || toBase64url(id) !== key) continue;
-        found.push({ kp, role: b.role, created: r.event.created_at });
+        if (!kp || !id || id.key !== key) continue;
+        found.push({ kp, role: b.role, created: r.event.created_at, device: id.device });
       }
       if (!res.more) break;
       after = res.next;
     }
     found.sort((a, b) => (a.created < b.created ? 1 : -1));
-    const best = found[0];
-    if (!best) return null;
-    await this.store.set(`role:${key}`, best.role);
-    return { keyPackage: best.kp, role: best.role };
+    if (found[0]) await this.store.set(`role:${key}`, found[0].role);
+    const seen = new Set<string>();
+    const out: { keyPackage: KeyPackage; role: Role; device: string | null; created: string }[] = [];
+    for (const f of found) {
+      const d = f.device ?? "";
+      if (seen.has(d)) continue;
+      seen.add(d);
+      out.push({ keyPackage: f.kp, role: f.role, device: f.device, created: f.created });
+    }
+    return out;
+  }
+
+  /** This person's devices, as their key packages on the relay show them, and this one. */
+  async devices(): Promise<Device[]> {
+    const list = await this.fetchKeyPackages(this.identity.publicKey);
+    const out: Device[] = list.filter((k) => k.device).map((k) => ({ id: k.device!, current: k.device === this.device, seen: k.created }));
+    if (!out.some((d) => d.current)) out.unshift({ id: this.device, current: true, seen: stamp(this.opts.now()) });
+    return out.sort((a, b) => (a.current ? -1 : b.current ? 1 : a.seen < b.seen ? 1 : -1));
+  }
+
+  /**
+   * Retires another device of this person, for example a lost phone: every chat removes it. Its key packages stay on
+   * relays until they expire, so a device that keeps running is added back by the committer's next check.
+   */
+  async retireDevice(device: string): Promise<number> {
+    if (device === this.device) throw new MessengerError("not_member", "This device cannot retire itself");
+    let n = 0;
+    for (const [, raw] of await this.store.list("group:")) {
+      const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
+      if (g.ended || g.waiting) continue;
+      const { state } = await this.loadGroup(g.id);
+      if (!leaves(state).some((l) => l.key === this.identity.publicKey && l.device === device)) continue;
+      await this.sendPayload(g.id, { v: 1, type: "retire", device });
+      n++;
+    }
+    return n;
   }
 
   /** Saves a contact under a name chosen on this device. Names never leave the device. */
@@ -306,6 +420,7 @@ export class Messenger {
     if (!raw) throw new MessengerError("unknown_chat", "No such chat on this device");
     const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
     if (g.ended) throw new MessengerError("ended", g.ended === "left" ? "You left this chat" : "You were removed from this chat");
+    if (g.waiting) throw new MessengerError("waiting", "This device waits to be added to this chat");
     const state = decode(clientStateDecoder, fromBase64url(g.state));
     if (!state) throw new Error("stored chat state cannot be read");
     return { g, state };
@@ -329,48 +444,67 @@ export class Messenger {
 
   /** Starts a conversation with the people or bots behind these messaging keys. */
   async createChat(keys: string[], title: string | null = null): Promise<string> {
-    const own = await generateKeyPackage({ credential: { credentialType: defaultCredentialTypes.basic, identity: fromBase64url(this.identity.publicKey, 32) }, cipherSuite: this.cs });
+    const own = await generateKeyPackage({ credential: this.credential(), cipherSuite: this.cs });
     const groupId = randomBytes(16);
     const state = await createGroup({ context: this.context, groupId, keyPackage: own.publicPackage, privateKeyPackage: own.privatePackage });
-    const g: StoredGroup = { id: toHex(groupId), state: "", title, left: [], ended: null, members: [], mailboxes: [], cursor: "", seen: [] };
+    const g = newGroup(toHex(groupId), title, this.opts.now());
     await this.saveGroup(g, state);
-    if (keys.length > 0) await this.addMembers(g.id, keys);
+    // This person's other devices join too.
+    await this.addMembers(g.id, [...new Set([...keys, this.identity.publicKey])]);
     if (title) await this.sendPayload(g.id, { v: 1, type: "title", title });
     return g.id;
   }
 
   private isCommitter(g: StoredGroup, state: ClientState): boolean {
-    return committerKey(state, g.left) === this.identity.publicKey;
+    return committerLeaf(state, g) === state.privatePath.leafIndex;
   }
 
-  /** Adds members. Only the chat's committer can (see the top of this file). */
+  /**
+   * Adds people with all their devices, and devices of members that are not in the chat yet. Only the chat's
+   * committer can (see the top of this file).
+   */
   async addMembers(chatId: string, keys: string[]): Promise<void> {
-    let { g, state } = await this.loadGroup(chatId);
+    const { g, state } = await this.loadGroup(chatId);
     if (!this.isCommitter(g, state)) throw new MessengerError("not_owner", "Only the chat's committer adds people to it");
+    const present = leaves(state);
+    const add: KeyPackage[] = [];
+    for (const key of keys) {
+      const all = await this.fetchKeyPackages(key);
+      // Devices already in the chat are skipped; members from before devices existed are left as they are.
+      const missing = present.some((l) => l.key === key && l.device === null) ? [] : all.filter((k) => k.device !== null && !present.some((l) => l.key === key && l.device === k.device));
+      if (all.length === 0 && key !== this.identity.publicKey && !present.some((l) => l.key === key)) throw new MessengerError("no_key_package", `No key package found for ${key}`);
+      if (all.length > 0 && missing.length === 0 && !present.some((l) => l.key === key)) add.push(all[0]!.keyPackage);
+      for (const k of missing) add.push(k.keyPackage);
+    }
+    if (add.length) await this.commitChanges(g, state, add, []);
+  }
+
+  /** One commit that adds key packages and removes leaves; announced in the old epoch, Welcomes to each new device. */
+  private async commitChanges(g: StoredGroup, state: ClientState, add: KeyPackage[], remove: number[]): Promise<ClientState> {
     const proposals = [];
     const refs: string[] = [];
-    for (const key of keys) {
-      const found = await this.fetchKeyPackage(key);
-      if (!found) throw new MessengerError("no_key_package", `No key package found for ${key}`);
-      proposals.push(await processKeyPackage({ context: this.context, state, keyPackage: found.keyPackage }));
-      refs.push(toHex(await makeKeyPackageRef(found.keyPackage, this.cs.hash)));
+    for (const index of remove) proposals.push({ proposalType: defaultProposalTypes.remove, remove: { removed: index } });
+    for (const keyPackage of add) {
+      proposals.push(await processKeyPackage({ context: this.context, state, keyPackage }));
+      refs.push(toHex(await makeKeyPackageRef(keyPackage, this.cs.hash)));
     }
     const oldBox = await this.epochMailbox(state);
     const result = await createCommit({ context: this.context, state, extraProposals: proposals, ratchetTreeExtension: true });
     result.consumed.forEach(zeroOutUint8Array);
-    // Existing members learn of the change in the old epoch's mailbox; each new member finds the Welcome in theirs.
-    if (getGroupMembers(state).length > 1) {
-      const commitId = await this.send(oldBox, encode(mlsMessageEncoder, result.commit));
-      g.seen.push(commitId);
+    // Existing members learn of the change in the old epoch's mailbox; each new device finds the Welcome in its own.
+    if (getGroupMembers(state).length > 1) g.seen.push(await this.send(oldBox, encode(mlsMessageEncoder, result.commit)));
+    if (result.welcome && refs.length) {
+      const welcome = encode(mlsMessageEncoder, result.welcome);
+      for (const ref of refs) await this.send(v2.welcomeMailbox(fromHexBytes(ref)), welcome);
     }
-    const welcome = encode(mlsMessageEncoder, result.welcome!);
-    for (const ref of refs) await this.send(v2.welcomeMailbox(fromHexBytes(ref)), welcome);
+    const removed = new Set(remove.map((i) => leaves(state).find((l) => l.index === i)).filter((l) => l?.device).map((l) => `${l!.key}/${l!.device}`));
+    g.retired = g.retired.filter((r) => !removed.has(r));
     await this.noteChanges(g, state, result.newState, null);
-    state = result.newState;
-    await this.saveGroup(g, state);
+    await this.saveGroup(g, result.newState);
+    return result.newState;
   }
 
-  /** Removes members. Only the chat's committer can. Removed members can no longer read anything sent afterwards. */
+  /** Removes members with all their devices. Only the chat's committer can. Removed members can no longer read anything sent afterwards. */
   async removeMembers(chatId: string, keys: string[]): Promise<void> {
     const { g, state } = await this.loadGroup(chatId);
     if (!this.isCommitter(g, state)) throw new MessengerError("not_owner", "Only the chat's committer removes people from it");
@@ -382,17 +516,35 @@ export class Messenger {
   private async commitRemovals(g: StoredGroup, state: ClientState, keys: string[]): Promise<ClientState> {
     const targets = leaves(state).filter((l) => keys.includes(l.key) && l.key !== this.identity.publicKey);
     if (targets.length === 0) return state;
-    const oldBox = await this.epochMailbox(state);
-    const result = await createCommit({
-      context: this.context,
-      state,
-      extraProposals: targets.map((l) => ({ proposalType: defaultProposalTypes.remove, remove: { removed: l.index } })),
-    });
-    result.consumed.forEach(zeroOutUint8Array);
-    g.seen.push(await this.send(oldBox, encode(mlsMessageEncoder, result.commit)));
-    await this.noteChanges(g, state, result.newState, null);
-    await this.saveGroup(g, result.newState);
-    return result.newState;
+    return this.commitChanges(g, state, [], targets.map((l) => l.index));
+  }
+
+  /**
+   * The committer's upkeep: removes devices that were retired or that stopped publishing key packages while their
+   * person kept using another device, and adds members' devices that are not in the chat yet.
+   */
+  private async upkeep(g: StoredGroup, state: ClientState, force: boolean): Promise<ClientState> {
+    const now = this.opts.now();
+    const due = !g.checked || Date.parse(g.checked) + this.opts.deviceCheckHours * 3_600_000 <= now.getTime();
+    const own = state.privatePath.leafIndex;
+    const present = leaves(state);
+    const remove = new Set(present.filter((l) => l.index !== own && l.device && g.retired.includes(`${l.key}/${l.device}`)).map((l) => l.index));
+    const add: KeyPackage[] = [];
+    if (due || force) {
+      g.checked = stamp(now);
+      for (const key of new Set(present.map((l) => l.key))) {
+        if (g.left.includes(key) || present.some((l) => l.key === key && l.device === null)) continue;
+        const all = await this.fetchKeyPackages(key).catch(() => null);
+        if (!all || all.length === 0) continue;
+        for (const l of present) if (l.key === key && l.index !== own && l.device && !all.some((k) => k.device === l.device)) remove.add(l.index);
+        for (const k of all) if (k.device && !g.retired.includes(`${key}/${k.device}`) && !present.some((l) => l.key === key && l.device === k.device)) add.push(k.keyPackage);
+      }
+    }
+    if (add.length === 0 && remove.size === 0) {
+      await this.saveGroup(g, state);
+      return state;
+    }
+    return this.commitChanges(g, state, add, [...remove]);
   }
 
   /**
@@ -402,16 +554,18 @@ export class Messenger {
   async leave(chatId: string): Promise<void> {
     const { state } = await this.loadGroup(chatId);
     const others = leaves(state).filter((l) => l.key !== this.identity.publicKey);
-    if (others.length > 0) await this.sendPayload(chatId, { v: 1, type: "leave" });
+    // Sent also when only this person's other devices remain: they leave with it.
+    if (leaves(state).length > 1) await this.sendPayload(chatId, { v: 1, type: "leave" });
     const after = (await this.store.get(`group:${chatId}`))!;
     const g2 = normalizeGroup(JSON.parse(after) as StoredGroup);
     await this.remember(chatId, { id: `left:${chatId}`, from: this.identity.publicKey, mine: true, text: "", at: stamp(this.opts.now()), kind: "left", about: this.identity.publicKey });
-    await this.end(g2, "left", others.map((l) => l.key));
+    await this.end(g2, "left", [...new Set(others.map((l) => l.key))]);
   }
 
   /** Marks a chat ended on this device and drops its MLS secrets. */
   private async end(g: StoredGroup, how: "left" | "removed", members: string[]): Promise<void> {
     g.ended = how;
+    g.waiting = false;
     g.members = members;
     g.state = "";
     g.mailboxes = [];
@@ -471,12 +625,12 @@ export class Messenger {
     const out: Chat[] = [];
     for (const [, raw] of await this.store.list("group:")) {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
-      const state = g.ended ? null : decode(clientStateDecoder, fromBase64url(g.state));
-      if (!g.ended && !state) continue;
-      const members = state ? leaves(state).map((l) => l.key).filter((k) => k !== this.identity.publicKey) : g.members;
+      const state = g.ended || g.waiting ? null : decode(clientStateDecoder, fromBase64url(g.state));
+      if (!g.ended && !g.waiting && !state) continue;
+      const members = state ? [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey) : g.members;
       const msgs = await this.messages(g.id);
       const last = [...msgs].reverse().find((m) => m.kind === "text") ?? msgs[msgs.length - 1] ?? null;
-      out.push({ id: g.id, title: g.title, members, owner: state ? this.isCommitter(g, state) : false, ended: g.ended, last });
+      out.push({ id: g.id, title: g.title, members, owner: state ? this.isCommitter(g, state) : false, ended: g.ended, waiting: g.waiting, last });
     }
     return out.sort((a, b) => ((a.last?.at ?? "") < (b.last?.at ?? "") ? 1 : -1));
   }
@@ -496,7 +650,7 @@ export class Messenger {
     const received: { chat: string; message: ChatMessage }[] = [];
     for (const [, raw] of await this.store.list("group:")) {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
-      if (g.ended) continue;
+      if (g.ended || g.waiting) continue;
       for (const m of await this.readGroup(g.id)) received.push({ chat: g.id, message: m });
     }
     return { joined, received };
@@ -534,8 +688,16 @@ export class Messenger {
             privateKeys: decode(privateKeyPackageDecoder, fromBase64url(kp.private)) as PrivateKeyPackage,
           });
           const id = toHex(state.groupContext.groupId);
-          if (await this.store.get(`group:${id}`)) continue;
-          await this.saveGroup({ id, state: "", title: null, left: [], ended: null, members: [], mailboxes: [], cursor: "", seen: [] }, state);
+          const existing = await this.store.get(`group:${id}`);
+          if (existing) {
+            // A chat this device had: taken up again when it was waiting after a restore, or added back after it
+            // ended. The history stays; the conversation goes on from the new state.
+            const old = normalizeGroup(JSON.parse(existing) as StoredGroup);
+            if (!old.waiting && !old.ended) continue;
+            await this.saveGroup({ ...newGroup(id, old.title, this.opts.now()), seen: old.seen, replaces: old.replaces }, state);
+          } else {
+            await this.saveGroup(newGroup(id, null, this.opts.now()), state);
+          }
           joined.push(id);
           if (!kp.used_at) {
             kp.used_at = stamp(this.opts.now());
@@ -557,8 +719,7 @@ export class Messenger {
 
   private async learnRoles(chatId: string): Promise<void> {
     const { state } = await this.loadGroup(chatId);
-    for (const l of getGroupMembers(state)) {
-      const key = toBase64url((l.credential as { identity: Uint8Array }).identity);
+    for (const key of new Set(leaves(state).map((l) => l.key))) {
       if (key !== this.identity.publicKey && !(await this.roleOf(key))) await this.fetchKeyPackage(key).catch(() => null);
     }
   }
@@ -583,23 +744,33 @@ export class Messenger {
           const before = state.groupContext.epoch;
           state = r.newState;
           if (r.kind === "applicationMessage") {
-            const sender = senderKey(state, r.senderLeafIndex);
+            const sender = senderOf(state, r.senderLeafIndex);
             const payload = parsePayload(r.message);
+            const mine = sender?.key === this.identity.publicKey;
             if (payload?.type === "text" && sender) {
-              const m: ChatMessage = { id, from: sender, mine: false, text: payload.text, at: event.created_at, kind: "text" };
+              const m: ChatMessage = { id, from: sender.key, mine, text: payload.text, at: event.created_at, kind: "text" };
               await this.remember(chatId, m);
               out.push(m);
             } else if (payload?.type === "title") g.title = payload.title;
-            else if (payload?.type === "leave" && sender && !g.left.includes(sender)) {
-              g.left.push(sender);
-              const m: ChatMessage = { id, from: sender, mine: false, text: "", at: event.created_at, kind: "left", about: sender };
+            else if (payload?.type === "leave" && sender && mine) {
+              // Another device of this person left the chat: so does this one.
+              await this.remember(chatId, { id, from: sender.key, mine: true, text: "", at: event.created_at, kind: "left", about: sender.key });
+              await this.end(g, "left", [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey));
+              return out;
+            } else if (payload?.type === "leave" && sender && !g.left.includes(sender.key)) {
+              g.left.push(sender.key);
+              const m: ChatMessage = { id, from: sender.key, mine: false, text: "", at: event.created_at, kind: "left", about: sender.key };
               await this.remember(chatId, m);
               out.push(m);
+            } else if (payload?.type === "retire" && sender) {
+              // Only a device of the same person can retire a device.
+              const target = `${sender.key}/${payload.device}`;
+              if (leaves(state).some((l) => l.key === sender.key && l.device === payload.device) && !g.retired.includes(target)) g.retired.push(target);
             }
           } else if (state.groupActiveState.kind === "removedFromGroup") {
             // A removed member's epoch does not advance; ts-mls marks the state instead.
             await this.remember(chatId, { id, from: this.identity.publicKey, mine: true, text: "", at: event.created_at, kind: "removed", about: this.identity.publicKey });
-            await this.end(g, "removed", leaves(prev).map((l) => l.key).filter((k) => k !== this.identity.publicKey));
+            await this.end(g, "removed", [...new Set(leaves(prev).map((l) => l.key))].filter((k) => k !== this.identity.publicKey));
             return out;
           } else if (state.groupContext.epoch !== before) {
             await this.noteChanges(g, prev, state, event.created_at);
@@ -616,41 +787,75 @@ export class Messenger {
       g.cursor = res.next;
       await this.saveGroup(g, state);
       if (res.more) continue;
+      // A copy restored from backup still holds the old device's state: it retires that device and waits for the
+      // committer to add it as the new one. Its first message is protected by MLS's reuse guard (RFC 9420 Section 6.3.1).
+      if (g.replaces) {
+        const old = g.replaces;
+        g.replaces = null;
+        await this.saveGroup(g, state);
+        if (leaves(state).length > 1) await this.sendPayload(chatId, { v: 1, type: "retire", device: old }).catch(() => null);
+        const after = normalizeGroup(JSON.parse((await this.store.get(`group:${chatId}`))!) as StoredGroup);
+        await this.store.set(`group:${chatId}`, JSON.stringify({ ...after, state: "", waiting: true, members: [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey) }));
+        return out;
+      }
+      if (!this.isCommitter(g, state)) break;
       // The committer removes members who announced that they leave; this may be a member who just took over.
       const leaving = g.left.filter((k) => leaves(state).some((l) => l.key === k));
-      if (leaving.length > 0 && this.isCommitter(g, state)) {
+      if (leaving.length > 0) {
         state = await this.commitRemovals(g, state, leaving);
         continue;
       }
+      const epoch = state.groupContext.epoch;
+      state = await this.upkeep(g, state, g.retired.length > 0);
+      if (state.groupContext.epoch !== epoch) continue;
       break;
     }
     return out;
   }
 }
 
-/** Members with their leaf indexes, from the ratchet tree. */
-function leaves(state: ClientState): { index: number; key: string }[] {
-  const out: { index: number; key: string }[] = [];
+/** Devices in the chat with their leaf indexes, from the ratchet tree. */
+function leaves(state: ClientState): { index: number; key: string; device: string | null }[] {
+  const out: { index: number; key: string; device: string | null }[] = [];
   state.ratchetTree.forEach((node, i) => {
-    if (i % 2 === 0 && node && node.nodeType === nodeTypes.leaf) out.push({ index: i / 2, key: toBase64url((node.leaf.credential as { identity: Uint8Array }).identity) });
+    if (i % 2 !== 0 || !node || node.nodeType !== nodeTypes.leaf) return;
+    const id = parseIdentity((node.leaf.credential as { identity?: Uint8Array }).identity);
+    if (id) out.push({ index: i / 2, ...id });
   });
   return out;
 }
 
-/** The member who commits: the lowest leaf among members who have not announced leaving. */
-function committerKey(state: ClientState, left: string[]): string | null {
-  return leaves(state).find((l) => !left.includes(l.key))?.key ?? null;
+/** The device that commits: the lowest leaf whose person has not announced leaving and which is not retired. */
+function committerLeaf(state: ClientState, g: StoredGroup): number | null {
+  return leaves(state).find((l) => !g.left.includes(l.key) && !(l.device && g.retired.includes(`${l.key}/${l.device}`)))?.index ?? null;
 }
 
-/** Older stored chats (before leaving was possible) lack some fields. */
+function newGroup(id: string, title: string | null, now: Date): StoredGroup {
+  return { id, state: "", title, left: [], retired: [], waiting: false, replaces: null, checked: stamp(now), ended: null, members: [], mailboxes: [], cursor: "", seen: [] };
+}
+
+/** Older stored chats lack some fields. */
 function normalizeGroup(g: StoredGroup): StoredGroup {
-  return { ...g, left: g.left ?? [], ended: g.ended ?? null, members: g.members ?? [] };
+  return { ...g, left: g.left ?? [], retired: g.retired ?? [], waiting: g.waiting ?? false, replaces: g.replaces ?? null, checked: g.checked ?? "", ended: g.ended ?? null, members: g.members ?? [] };
 }
 
-function senderKey(state: ClientState, leafIndex: number): string | null {
+/**
+ * The store was restored onto another installation. Key packages and the Welcome cursor belong to the old device and
+ * are dropped; each chat keeps its history and its old state just long enough to retire the old device.
+ */
+async function becomeNewDevice(store: MessengerStore, oldDevice: string): Promise<void> {
+  for (const [k] of await store.list("kp:")) await store.delete(k);
+  await store.delete("cursor:welcome");
+  for (const [k, raw] of await store.list("group:")) {
+    const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
+    if (g.ended || g.waiting) continue;
+    await store.set(k, JSON.stringify({ ...g, replaces: oldDevice }));
+  }
+}
+
+function senderOf(state: ClientState, leafIndex: number): { key: string; device: string | null } | null {
   try {
-    const c = getCredentialFromLeafIndex(state.ratchetTree, leafIndex as never) as { identity?: Uint8Array };
-    return c.identity ? toBase64url(c.identity) : null;
+    return parseIdentity((getCredentialFromLeafIndex(state.ratchetTree, leafIndex as never) as { identity?: Uint8Array }).identity);
   } catch {
     return null;
   }
@@ -663,6 +868,7 @@ function parsePayload(bytes: Uint8Array): Payload | null {
     if (p.type === "text" && typeof p.text === "string" && p.text.length > 0) return p;
     if (p.type === "title" && typeof p.title === "string") return p;
     if (p.type === "leave") return p;
+    if (p.type === "retire" && typeof p.device === "string" && /^[A-Za-z0-9_-]{22}$/.test(p.device)) return p;
     return null;
   } catch {
     return null;

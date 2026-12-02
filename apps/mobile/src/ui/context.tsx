@@ -6,8 +6,8 @@ import { LOCALES, pickLocale, translator, type Locale, type Translate } from "..
 import { HeldStore } from "../logic/held";
 import { LettersStore } from "../logic/letters";
 import { ReceivedLettersStore, SealedLettersStore } from "../logic/sealed";
-import { HttpRelay, Messenger } from "@humanity/messenger";
-import { SqlMessengerStore } from "../logic/messengerStore";
+import type { Messenger } from "@humanity/messenger";
+import { openMessenger } from "../platform/messenger";
 import { syncNotes, type SyncReport as NotesSyncReport } from "../logic/cloudNotes";
 import { openCloudFolder, type CloudProvider, type Unavailable } from "../platform/cloud";
 import { loadNotesKey, syncExistingKeys, syncedRecoveryCode } from "../platform/device";
@@ -64,6 +64,8 @@ interface AppValue {
   held: HeldStore;
   /** The messenger (HIP-0003), opened on the current relay. */
   messenger: Load<Messenger>;
+  /** Opens the messenger again, after its messaging key changed. */
+  reopenMessenger(): void;
   /** Reads new messages from the relay; screens reload when `chatsVersion` changes. */
   syncChats(): Promise<void>;
   chatsVersion: number;
@@ -146,6 +148,8 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   const timeLock = useMemo(() => httpTimeLock(), []);
   const [dataVersion, setDataVersion] = useState(0);
   const [messenger, setMessenger] = useState<Load<Messenger>>({ state: "loading" });
+  const [messengerGeneration, setMessengerGeneration] = useState(0);
+  const reopenMessenger = useCallback(() => setMessengerGeneration((n) => n + 1), []);
   const [chatsVersion, setChatsVersion] = useState(0);
   const [cloud, setCloud] = useState<CloudState>({ provider: opened.cloud.provider, syncing: false, last: opened.cloud.last, error: null });
   const cloudRef = useRef(cloud);
@@ -218,7 +222,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
   useEffect(() => {
     let live = true;
     setMessenger({ state: "loading" });
-    Messenger.open(new SqlMessengerStore(opened.personal), new HttpRelay(relayUrl)).then(
+    openMessenger(opened.personal, relayUrl).then(
       (m) => {
         if (!live) return;
         setMessenger({ state: "ok", value: m });
@@ -229,7 +233,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [opened, relayUrl]);
+  }, [opened, relayUrl, messengerGeneration]);
 
   const syncChats = useCallback(async () => {
     if (messenger.state !== "ok" || syncing.current) return;
@@ -355,6 +359,7 @@ function Ready({ opened, children }: { opened: Opened; children: ReactNode }) {
     setCloudProvider,
     syncCloud,
     messenger,
+    reopenMessenger,
     syncChats,
     chatsVersion,
     chatsChanged: () => setChatsVersion((n) => n + 1),

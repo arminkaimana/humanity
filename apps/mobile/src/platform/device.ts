@@ -8,6 +8,7 @@ import { File, Paths } from "expo-file-system";
 import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
+import { randomBytes } from "@noble/hashes/utils.js";
 import { fromBase64url, toBase64url } from "@humanity/protocol";
 import * as v2 from "@humanity/protocol/v2";
 import { syncedKeys } from "../../modules/humanity-keys";
@@ -92,6 +93,8 @@ export async function deleteDeviceKey(): Promise<void> {
 const LETTER_KEY_ITEM = "humanity.letter-key";
 const NOTES_KEY_ITEM = "humanity.notes-key";
 const NOTES_CODE_ITEM = "humanity.notes-recovery-code";
+const MESSAGING_KEY_ITEM = "humanity.messaging-key";
+const INSTALLATION_ITEM = "humanity.installation";
 
 /**
  * Keys are kept twice: in this device's secure storage, and in the platform's synced key store (iCloud Keychain,
@@ -148,10 +151,34 @@ export async function syncedKeysStatus(): Promise<"available" | "no_screen_lock"
 
 /** Copies keys that exist only on this device (made before keys were synced) to the synced store. */
 export async function syncExistingKeys(): Promise<void> {
-  for (const item of [LETTER_KEY_ITEM, NOTES_KEY_ITEM, NOTES_CODE_ITEM]) {
+  for (const item of [LETTER_KEY_ITEM, NOTES_KEY_ITEM, NOTES_CODE_ITEM, MESSAGING_KEY_ITEM]) {
     const local = await SecureStore.getItemAsync(item);
     if (local && (await syncedGet(item)) !== local) await syncedSet(item, local);
   }
+}
+
+/**
+ * The person's messaging key (HIP-0003): the same on every device of the person, so that a phone and a tablet are one
+ * person in chats. It follows the person through the synced key store like the letter key.
+ */
+export async function messagingKeySecret(): Promise<string | null> {
+  return readKey(MESSAGING_KEY_ITEM);
+}
+
+export async function storeMessagingKey(secret: string): Promise<void> {
+  await writeKey(MESSAGING_KEY_ITEM, secret);
+}
+
+/**
+ * An identifier of this installation that never leaves the device: not synced and not in any backup. A personal
+ * database restored from a backup sees a different one and becomes a new device in chats.
+ */
+export async function installationId(): Promise<string> {
+  const existing = await SecureStore.getItemAsync(INSTALLATION_ITEM);
+  if (existing) return existing;
+  const id = toBase64url(randomBytes(16));
+  await SecureStore.setItemAsync(INSTALLATION_ITEM, id, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return id;
 }
 
 /**

@@ -43,6 +43,8 @@ export interface PersonalData {
   received_letters?: Record<string, unknown>[];
   /** The letter key, so letters sealed with it can be read again on the new device. */
   letter_key?: string | null;
+  /** The messaging key, so the new device is the same person in chats (HIP-0003). Chats themselves are not moved. */
+  messaging_key?: string | null;
 }
 
 interface HeldRow {
@@ -157,6 +159,7 @@ export async function collectPersonal(db: SqlDatabase, deviceKey: string | null,
     sealed_letters: await db.all<Record<string, unknown>>(`SELECT ${SEALED_COLUMNS.join(", ")} FROM sealed_letters ORDER BY created_at, id`),
     received_letters: await db.all<Record<string, unknown>>(`SELECT ${RECEIVED_COLUMNS.join(", ")} FROM received_letters ORDER BY added_at, id`),
     letter_key: letterKey,
+    messaging_key: (await db.first<{ value: string }>("SELECT value FROM messenger_kv WHERE key = 'identity'"))?.value ?? null,
   };
 }
 

@@ -1,5 +1,12 @@
 # Specification changelog
 
+## 2.1-draft.5 — 2026-12-01
+
+Several devices per person in [HIP-0003](../hips/hip-0003-messaging-over-hmp.md) Section 5.1 (Draft). No HMP event, validity rule or vector changed, and no requirement was removed or weakened.
+
+- HIP-0003 Section 5.1 (new): the credential is the messaging key followed by a 16-byte device identifier; every device of a person is added; the committer adds new devices and removes retired and abandoned ones; leaving is per person; a copy restored from a backup becomes a new device.
+- HIP-0003 Section 7, requirement 1: strengthened. MLS state is never copied to another device or installation, and the messaging key moves between a person's devices only end-to-end encrypted.
+
 ## 2.1-draft.4 — 2026-12-01
 
 No rule changed. Sealed letters now open in a second, independent implementation.

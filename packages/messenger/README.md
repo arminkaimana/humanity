@@ -39,10 +39,11 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 
 - One member manages each chat: the one at the lowest leaf of the MLS tree who has not announced leaving. At first that is the creator. Every member computes the same answer from the same state, so concurrent commits cannot occur.
 - That member adds people (`addMembers`) and removes them (`removeMembers`). A removed member's device notices, marks the chat ended and drops its secrets.
+- Several devices per person (HIP-0003 Section 5.1): open the messenger on each device with the same messaging key (`identitySecret`) and an `installation` identifier that is never backed up. Every device of a person joins their chats; `devices()` lists them and `retireDevice()` removes a lost one from every chat. A store restored onto another installation becomes a new device that keeps its history.
 - Anyone can leave (`leave`): an encrypted "leave" message, after which the device drops the chat's secrets and keeps the history. The managing member removes the leaver when it reads the message; if the creator leaves, the next member takes over and does it.
 - `sync()` returns membership changes as messages of kind `joined`, `left` and `removed`, besides `text`.
 
 ## Current limits
 
-- One relay per messenger. MLS state lives on one device and is not moved by the app's device transfer.
-- No attachments, push notifications or multiple devices per person yet (HIP-0003 Section 12).
+- One relay per messenger. MLS state lives on one device and is never moved: each device is its own member.
+- No attachments or push notifications yet (HIP-0003 Section 12).

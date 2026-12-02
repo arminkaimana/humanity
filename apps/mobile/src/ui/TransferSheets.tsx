@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 import type { MessageKey } from "../i18n";
 import { TransferError, applyPersonal, collectPersonal, newTransferCode, normalizeTransferCode, openTransfer, sealTransfer, type ApplySummary } from "../logic/transfer";
-import { adoptLetterKey, deviceKeySecret, letterKeySecret, loadDeviceKey, pickTextFile, shareTextFile, storeDeviceKey } from "../platform/device";
+import { Messenger } from "@humanity/messenger";
+import { SqlMessengerStore } from "../logic/messengerStore";
+import { adoptLetterKey, deviceKeySecret, letterKeySecret, loadDeviceKey, pickTextFile, shareTextFile, storeDeviceKey, storeMessagingKey } from "../platform/device";
 import { Button, Field, Group, Loading, Notice, P, Sheet, SwitchRow, useTheme, confirmAlert } from "./components";
 import { useApp } from "./context";
 import { MONO, RADIUS, S, TYPE } from "./theme";
@@ -71,7 +73,7 @@ export function SendSheet({ onClose }: { onClose: () => void }) {
 }
 
 export function ReceiveSheet({ onClose }: { onClose: (changed: boolean) => void }) {
-  const { t, personalDb } = useApp();
+  const { t, personalDb, reopenMessenger } = useApp();
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [code, setCode] = useState("");
   const [working, setWorking] = useState(false);
@@ -109,6 +111,10 @@ export function ReceiveSheet({ onClose }: { onClose: (changed: boolean) => void 
       setDone(summary);
       AccessibilityInfo.announceForAccessibility(t("transfer.done", { notes: summary.notes, letters: summary.letters, held: summary.held }));
       if (data.letter_key) await adoptLetterKey(data.letter_key);
+      if (data.messaging_key && (await Messenger.adoptIdentity(new SqlMessengerStore(personalDb), data.messaging_key))) {
+        await storeMessagingKey(data.messaging_key);
+        reopenMessenger();
+      }
       if (data.device_key) await askKey(data.device_key);
     } catch (e) {
       setError(e instanceof TransferError ? t(`transfer.error.${e.code}` as MessageKey) : t("transfer.error.other", { message: (e as Error).message }));

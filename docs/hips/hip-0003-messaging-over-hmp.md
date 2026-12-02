@@ -97,6 +97,20 @@ It is shown as a QR code or shared as a link. Display names are chosen by whoeve
 
 Directories of short handles are optional services on Relays that choose to offer them. They are not part of this HIP.
 
+### 5.1 Several devices per person
+
+A person is one messaging key; each of their devices is a separate MLS member. No HMP event changes:
+
+- The basic credential of a key package is the messaging key followed by a **device identifier** of 16 random bytes (48 bytes in all). A credential of the messaging key alone (32 bytes) remains valid and means a member without device identifiers. The `key_package` event is signed by the messaging key, so the credential and the event author still name the same key.
+- To add a person, a client adds the newest unexpired key package of **each device** of that key. A person who starts a conversation adds their own other devices too. Clients show the members of a conversation by messaging key, so the devices of one person appear as one member, and a message from another device of the same key is shown as the person's own.
+- **New devices.** The committer looks, at most every few hours, for key packages of the members' keys from devices that are not in the conversation yet, and adds them.
+- **Retiring a device.** A device can announce in a conversation that another device of the same messaging key is retired (an application message `retire` with the device identifier). Members ignore such a message from a different key. A retired device no longer counts for the choice of committer, and the committer removes it. The committer also removes a device whose key packages have all expired while the same key publishes key packages from another device.
+- **Leaving** is per person: when one device leaves, the person's other devices drop the conversation as well, and the committer removes all of that key's devices.
+- **Restored copies.** A device's state restored from a backup onto another installation becomes a new device with a new identifier: it drops the old device's key packages, retires the old device in each conversation (one message from the restored state, protected by the MLS reuse guard, RFC 9420 Section 6.3.1), keeps the history, and waits to be added as the new device. If the old device is still running, it is removed.
+- The messaging key reaches a person's devices through the platform's end-to-end encrypted key store or the app's encrypted transfer file (HIP-0002 Section 6). It never enters HMP.
+
+The number of devices a key publishes key packages for is visible to anyone who reads that key's key packages.
+
 ## 6. Bots
 
 - A bot is an ordinary MLS member with its own messaging key and `role: "bot"` key packages. It reads and writes through any Relay with the same HMP and MLS libraries as the app. A bot SDK and the `humanity` node software will make this a few lines of code.
@@ -106,7 +120,7 @@ Directories of short handles are optional services on Relays that choose to offe
 
 ## 7. Client requirements
 
-1. Generate the messaging key and MLS keys on the device. Keep MLS state on the device, and in the person's own cloud once notes move there (HIP-0002 Section 6), encrypted.
+1. Generate MLS keys on the device and keep MLS state there. Never copy MLS state to another device or installation: each device is its own member (Section 5.1). The messaging key is generated on the person's first device and may be carried to their other devices only end-to-end encrypted.
 2. Sign every `mls_message` with a fresh key. Never reuse the messaging key, a memory key or a letter key for messages.
 3. Publish key packages only to Relays the person chose. Read mailboxes only from them.
 4. Use MLS PrivateMessages for content. Never put names, phone numbers or any readable content outside the MLS ciphertext.
@@ -118,10 +132,11 @@ Directories of short handles are optional services on Relays that choose to offe
 - **Second implementation.** OpenMLS (Rust), audited by SRLabs (report dated 2026-03-03), is the second implementation. `packages/messenger/test/interop.test.ts` drives an OpenMLS 0.8.3 member (`tools/mls-interop`) against ts-mls with the app's cipher suite: each creates a group the other joins, messages go both ways, commits that add and remove members are processed by the other implementation, and both derive the same `HMP mailbox 2` secret. CI builds the OpenMLS member and runs these tests on every change.
 - **HMP envelopes.** The two kinds are validated by the TypeScript implementation and the Python reference verifier, with vectors in `events.json` and `messaging.json`.
 - **Messenger.** `packages/messenger` implements this HIP for the app and for bots, with cipher suite 3. Because Hermes has no WebCrypto, HPKE uses hpke-js with its pure X25519 KEM, and HMAC and HKDF come from `@noble/hashes`. A test checks interoperability with ts-mls's WebCrypto implementation of the same suite.
-- **Who commits.** One member commits: the one at the lowest leaf of the tree who has not announced leaving (at first the creator). Every member computes the same answer from the same state, so concurrent commits cannot happen. That member adds and removes members. Leaving is an application message ("leave"), after which the leaver drops the group's secrets; the committer then removes the leaver with an ordinary Remove. If the committer leaves, the next member takes over. MLS does not let a committer remove itself inline, which this rule respects.
+- **Who commits.** One device commits: the one at the lowest leaf of the tree whose person has not announced leaving and which is not retired (at first the creator). Every member computes the same answer from the same state, so concurrent commits cannot happen. That member adds and removes members. Leaving is an application message ("leave"), after which the leaver drops the group's secrets; the committer then removes the leaver with an ordinary Remove. If the committer leaves, the next member takes over. MLS does not let a committer remove itself inline, which this rule respects.
 - **Key packages are used once.** When a Welcome uses a key package, the messenger publishes a replacement at once, senders take the newest unexpired key package, and the used one's private key is deleted two days later (a grace period for someone who fetched it at the same moment), so a captured Welcome cannot be opened afterwards.
 - **Notifications** come from the phone asking its Relay in the background, as often as the system allows; no push service sees anything. Notifications never show message text.
-- **Simplifications of the first version.** Each messenger uses one Relay. MLS state stays on one device. Attachments and several devices per person are not implemented. If the committer stays offline, a member who left remains in the group (able to receive ciphertext it can no longer decrypt) until the committer returns.
+- **Several devices** follow Section 5.1 and are tested in `packages/messenger/test/devices.test.ts`: a person's devices joining together, devices added later, a retired device removed, a copy restored from backup becoming a new device with its history, leaving with every device, and taking the messaging key from a transfer file. The app keeps the messaging key in the synced key store and an installation identifier that is never backed up.
+- **Simplifications of the first version.** Each messenger uses one Relay. Attachments are not implemented. If the committer stays offline, a member who left or a retired device remains in the group (able to receive ciphertext it can no longer decrypt) until the committer returns; if the committer was a device lost after its last backup and the conversation changed since that backup, nobody commits in that conversation any more.
 
 ## 9. Security and privacy
 
@@ -154,6 +169,6 @@ The relay rules of Section 4.3, the app and a bot exchanging messages through a 
 
 - Attachments (photos, voice): encrypted blobs with their own retention, or links to storage the sender chooses.
 - Push notifications without a central push service, or with a Relay-run one that sees only mailboxes.
-- Multiple devices per person: one MLS member per device, linked by the messaging key.
+- A committer that never returns: handing the role over after a long silence without a second source of truth for who is silent.
 - Handle directories and how clients choose among them.
 - Post-quantum MLS cipher suites once they are standardized and implemented.
