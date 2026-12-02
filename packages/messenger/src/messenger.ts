@@ -15,6 +15,7 @@
  * The same class runs in the app and in bots; the platform supplies a store and a relay.
  */
 import { fromBase64url, generateKeyPair, toBase64url, toHex, utf8, fromUtf8, v2, type KeyPair } from "@humanity/protocol";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import {
   clientStateDecoder,
@@ -70,6 +71,30 @@ export interface ChatMessage {
   kind: "text" | "joined" | "left" | "removed";
   /** For membership changes: the member concerned. */
   about?: string;
+  /** A photo or file sent with the message (`text` is then its caption, possibly empty). */
+  file?: FileInfo;
+}
+
+/** A file in a chat. Its bytes arrive in parts and are read with `fileData` once `ready`. */
+export interface FileInfo {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  width?: number;
+  height?: number;
+  /** All parts arrived and the content matches its hash. */
+  ready: boolean;
+}
+
+/** What `sendFile` takes. */
+export interface OutgoingFile {
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+  caption?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface Chat {
@@ -115,7 +140,19 @@ export interface Device {
 }
 
 /** Application content inside MLS. Never visible outside the MLS ciphertext. */
-type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string } | { v: 1; type: "leave" } | { v: 1; type: "retire"; device: string };
+type FileHeader = { v: 1; type: "file"; id: string; name: string; mime: string; size: number; parts: number; sha256: string; caption: string; width?: number; height?: number };
+type Payload = { v: 1; type: "text"; text: string } | { v: 1; type: "title"; title: string } | { v: 1; type: "leave" } | { v: 1; type: "retire"; device: string } | FileHeader;
+
+/**
+ * Files travel inside MLS like messages, so Relays see only more `mls_message` events of the usual size: a JSON header
+ * (name, type, size, SHA-256), then the bytes in binary parts, each in its own application message:
+ *   0xF1 || file id (16 bytes) || part index (uint16, big endian) || up to PART_BYTES bytes
+ * JSON payloads start with "{", so the first byte tells them apart.
+ */
+const PART_MAGIC = 0xf1;
+const PART_BYTES = 10_000;
+/** At most 32 parts: a photo the app has made smaller, a voice note, a short document. */
+export const MAX_FILE_BYTES = 32 * PART_BYTES;
 
 interface StoredKeyPackage {
   ref: string;
@@ -185,7 +222,7 @@ const authService: AuthenticationService = {
 
 export class MessengerError extends Error {
   constructor(
-    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat" | "ended" | "not_member" | "waiting",
+    readonly code: "no_key_package" | "relay" | "not_owner" | "too_long" | "unknown_chat" | "ended" | "not_member" | "waiting" | "file_too_large",
     message: string,
   ) {
     super(message);
@@ -593,18 +630,84 @@ export class Messenger {
     return this.sendPayload(chatId, { v: 1, type: "text", text: t });
   }
 
+  /**
+   * Sends a photo or file with an optional caption: the header first, so that the message appears at once, then the
+   * parts. The bytes are kept on this device for showing it here.
+   */
+  async sendFile(chatId: string, file: OutgoingFile): Promise<ChatMessage> {
+    if (file.bytes.length === 0 || file.bytes.length > MAX_FILE_BYTES) throw new MessengerError("file_too_large", `Files are at most ${MAX_FILE_BYTES} bytes`);
+    const caption = (file.caption ?? "").replace(/\r\n?/g, "\n").normalize("NFC").trim();
+    if ([...caption].length > MAX_TEXT) throw new MessengerError("too_long", `Messages are at most ${MAX_TEXT} characters`);
+    const idBytes = randomBytes(16);
+    const id = toHex(idBytes);
+    const parts = Math.ceil(file.bytes.length / PART_BYTES);
+    const header: FileHeader = { v: 1, type: "file", id, name: cleanName(file.name), mime: cleanMime(file.mime), size: file.bytes.length, parts, sha256: toHex(sha256(file.bytes)), caption };
+    if (file.width && file.height) Object.assign(header, { width: Math.round(file.width), height: Math.round(file.height) });
+    await this.store.set(`blob:${id}`, toBase64url(file.bytes));
+    const msg = await this.sendPayload(chatId, header);
+    for (let i = 0; i < parts; i++) {
+      const frame = new Uint8Array(19 + Math.min(PART_BYTES, file.bytes.length - i * PART_BYTES));
+      frame[0] = PART_MAGIC;
+      frame.set(idBytes, 1);
+      frame[17] = i >> 8;
+      frame[18] = i & 0xff;
+      frame.set(file.bytes.subarray(i * PART_BYTES, (i + 1) * PART_BYTES), 19);
+      await this.sendBytes(chatId, frame);
+    }
+    return { ...msg, file: { ...fileInfo(header), ready: true } };
+  }
+
+  /** The bytes of a file in a chat, once all its parts arrived. */
+  async fileData(fileId: string): Promise<Uint8Array | null> {
+    const b = await this.store.get(`blob:${fileId}`);
+    return b ? fromBase64url(b) : null;
+  }
+
   private async sendPayload(chatId: string, payload: Payload): Promise<ChatMessage> {
+    const id = await this.sendBytes(chatId, utf8(JSON.stringify(payload)));
+    const text = payload.type === "text" ? payload.text : payload.type === "file" ? payload.caption : "";
+    const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text, at: stamp(this.opts.now()), kind: "text" };
+    if (payload.type === "file") msg.file = { ...fileInfo(payload), ready: false };
+    if (payload.type === "text" || payload.type === "file") await this.remember(chatId, msg);
+    return msg;
+  }
+
+  private async sendBytes(chatId: string, bytes: Uint8Array): Promise<string> {
     const { g, state } = await this.loadGroup(chatId);
     if (state.groupActiveState.kind !== "active") throw new MessengerError("ended", "This chat cannot be written to");
     const box = await this.epochMailbox(state);
-    const r = await createApplicationMessage({ context: this.context, state, message: utf8(JSON.stringify(payload)) });
+    const r = await createApplicationMessage({ context: this.context, state, message: bytes });
     r.consumed.forEach(zeroOutUint8Array);
     const id = await this.send(box, encode(mlsMessageEncoder, r.message));
     g.seen.push(id);
     await this.saveGroup(g, r.newState);
-    const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text: payload.type === "text" ? payload.text : "", at: stamp(this.opts.now()), kind: "text" };
-    if (payload.type === "text") await this.remember(chatId, msg);
-    return msg;
+    return id;
+  }
+
+  /** Keeps one received part; assembles the file when the header and every part are here and the hash matches. */
+  private async receivePart(fileId: string, index: number, data: Uint8Array): Promise<void> {
+    if (await this.store.get(`blob:${fileId}`)) return;
+    await this.store.set(`part:${fileId}:${String(index).padStart(5, "0")}`, toBase64url(data));
+    await this.assemble(fileId);
+  }
+
+  private async assemble(fileId: string): Promise<void> {
+    const raw = await this.store.get(`file:${fileId}`);
+    if (!raw) return;
+    const h = JSON.parse(raw) as FileHeader;
+    const parts = await this.store.list(`part:${fileId}:`);
+    if (parts.length < h.parts) return;
+    const bytes = new Uint8Array(h.size);
+    let at = 0;
+    for (const [, v] of parts.slice(0, h.parts)) {
+      const p = fromBase64url(v);
+      if (at + p.length > h.size) return;
+      bytes.set(p, at);
+      at += p.length;
+    }
+    for (const [k] of parts) await this.store.delete(k);
+    if (at !== h.size || toHex(sha256(bytes)) !== h.sha256) return; // damaged: the message stays without its file
+    await this.store.set(`blob:${fileId}`, toBase64url(bytes));
   }
 
   /** Keeps a message in the order this device saw it (claimed times can disagree between devices). */
@@ -615,10 +718,13 @@ export class Messenger {
   }
 
   async messages(chatId: string): Promise<ChatMessage[]> {
-    return (await this.store.list(`msg:${chatId}:`)).map(([, v]) => {
+    const out: ChatMessage[] = [];
+    for (const [, v] of await this.store.list(`msg:${chatId}:`)) {
       const m = JSON.parse(v) as ChatMessage;
-      return { ...m, kind: m.kind ?? "text" };
-    });
+      if (m.file) m.file = { ...m.file, ready: (await this.store.get(`blob:${m.file.id}`)) !== null };
+      out.push({ ...m, kind: m.kind ?? "text" });
+    }
+    return out;
   }
 
   async chats(): Promise<Chat[]> {
@@ -638,7 +744,11 @@ export class Messenger {
   /** Removes a chat and its messages from this device. Others keep theirs. */
   async forgetChat(chatId: string): Promise<void> {
     await this.store.delete(`group:${chatId}`);
-    for (const [k] of await this.store.list(`msg:${chatId}:`)) await this.store.delete(k);
+    for (const [k, v] of await this.store.list(`msg:${chatId}:`)) {
+      const file = (JSON.parse(v) as ChatMessage).file;
+      if (file) for (const key of [`blob:${file.id}`, `file:${file.id}`]) await this.store.delete(key);
+      await this.store.delete(k);
+    }
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -745,9 +855,19 @@ export class Messenger {
           state = r.newState;
           if (r.kind === "applicationMessage") {
             const sender = senderOf(state, r.senderLeafIndex);
+            if (r.message[0] === PART_MAGIC && r.message.length > 19) {
+              await this.receivePart(toHex(r.message.subarray(1, 17)), (r.message[17]! << 8) | r.message[18]!, r.message.slice(19));
+              continue;
+            }
             const payload = parsePayload(r.message);
             const mine = sender?.key === this.identity.publicKey;
-            if (payload?.type === "text" && sender) {
+            if (payload?.type === "file" && sender) {
+              await this.store.set(`file:${payload.id}`, JSON.stringify(payload));
+              const m: ChatMessage = { id, from: sender.key, mine, text: payload.caption, at: event.created_at, kind: "text", file: { ...fileInfo(payload), ready: false } };
+              await this.remember(chatId, m);
+              await this.assemble(payload.id);
+              out.push(m);
+            } else if (payload?.type === "text" && sender) {
               const m: ChatMessage = { id, from: sender.key, mine, text: payload.text, at: event.created_at, kind: "text" };
               await this.remember(chatId, m);
               out.push(m);
@@ -869,10 +989,36 @@ function parsePayload(bytes: Uint8Array): Payload | null {
     if (p.type === "title" && typeof p.title === "string") return p;
     if (p.type === "leave") return p;
     if (p.type === "retire" && typeof p.device === "string" && /^[A-Za-z0-9_-]{22}$/.test(p.device)) return p;
+    if (
+      p.type === "file" &&
+      typeof p.id === "string" && /^[0-9a-f]{32}$/.test(p.id) &&
+      typeof p.name === "string" && typeof p.mime === "string" && typeof p.caption === "string" &&
+      Number.isSafeInteger(p.size) && p.size > 0 && p.size <= MAX_FILE_BYTES &&
+      Number.isSafeInteger(p.parts) && p.parts === Math.ceil(p.size / PART_BYTES) &&
+      typeof p.sha256 === "string" && /^[0-9a-f]{64}$/.test(p.sha256)
+    )
+      return { ...p, name: cleanName(p.name), mime: cleanMime(p.mime) };
     return null;
   } catch {
     return null;
   }
+}
+
+function fileInfo(h: FileHeader): Omit<FileInfo, "ready"> {
+  const info: Omit<FileInfo, "ready"> = { id: h.id, name: h.name, mime: h.mime, size: h.size };
+  if (Number.isSafeInteger(h.width) && Number.isSafeInteger(h.height) && h.width! > 0 && h.height! > 0) Object.assign(info, { width: h.width, height: h.height });
+  return info;
+}
+
+/** A file name for showing: no path, no control characters, at most 120 characters. */
+function cleanName(name: string): string {
+  const n = name.normalize("NFC").replace(/[\u0000-\u001f\u007f/\\]/g, "").trim().slice(0, 120);
+  return n || "file";
+}
+
+/** Only well-formed media types; anything else is shown as a plain file. */
+function cleanMime(mime: string): string {
+  return /^[a-z]+\/[a-z0-9.+-]{1,64}$/.test(mime) ? mime : "application/octet-stream";
 }
 
 function fromHexBytes(hex: string): Uint8Array {

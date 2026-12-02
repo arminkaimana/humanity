@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Device, type Messenger } from "@humanity/messenger";
+import { AppState, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { MessengerError, parseContactLink, type Chat, type ChatMessage, type ContactCard, type Device, type FileInfo, type Messenger, type OutgoingFile } from "@humanity/messenger";
+import { AttachError, imageUri, pickFile, pickPhoto, shareFile } from "../platform/attach";
 import { Button, Empty, Field, Group, HeaderAction, Icon, Loading, Notice, P, Row, Screen, SectionLabel, Sheet, confirmAlert, useTheme } from "./components";
 import { useApp } from "./context";
 import { formatDate } from "./format";
@@ -119,7 +120,7 @@ export function ChatsScreen() {
                       {title(c)}
                     </Text>
                     <Text numberOfLines={1} style={[TYPE.meta, { color: theme.text3, marginTop: 2 }]}>
-                      {c.ended ? t(c.ended === "left" ? "chats.endedLeft" : "chats.endedRemoved") : c.waiting ? t("chats.waiting") : c.last?.kind === "text" ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text}` : t("chats.noMessages")}
+                      {c.ended ? t(c.ended === "left" ? "chats.endedLeft" : "chats.endedRemoved") : c.waiting ? t("chats.waiting") : c.last?.kind === "text" ? `${c.last.mine ? `${t("chats.you")}: ` : ""}${c.last.text || (c.last.file ? t(c.last.file.mime.startsWith("image/") ? "chats.photo" : "chats.file") : "")}` : t("chats.noMessages")}
                     </Text>
                   </View>
                   <Icon name="chevron-forward" size={16} color={theme.text3} />
@@ -177,6 +178,53 @@ function CardSheet({ m, onClose }: { m: Messenger; onClose: () => void }) {
     </Sheet>
   );
 }
+
+/** A photo shown in the message, or a file with its name and size; tapping either opens the share sheet. */
+function FileBubble({ m, file, mine }: { m: Messenger; file: FileInfo; mine: boolean }) {
+  const { t } = useApp();
+  const theme = useTheme();
+  const [uri, setUri] = useState<string | null>(null);
+  const image = file.mime.startsWith("image/") && /^image\/(jpeg|png|gif|webp|heic)$/.test(file.mime);
+  useEffect(() => {
+    if (!file.ready || !image) return;
+    let live = true;
+    void m.fileData(file.id).then((b) => live && b && setUri(imageUri(file.mime, b)));
+    return () => {
+      live = false;
+    };
+  }, [m, file.id, file.ready, file.mime, image]);
+  const color = mine ? theme.bg : theme.text;
+  const open = () => void m.fileData(file.id).then((b) => b && shareFile(file.name, file.mime, b)).catch(() => {});
+  if (!file.ready)
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: S.xs }}>
+        <Icon name="cloud-download-outline" size={20} color={color} />
+        <Text style={[TYPE.secondary, { color, marginLeft: S.sm }]}>{t("chats.fileArriving")}</Text>
+      </View>
+    );
+  if (image && uri) {
+    const w = Math.min(240, file.width ?? 240);
+    const h = file.width && file.height ? Math.round((w * file.height) / file.width) : 180;
+    return (
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t("chats.photo")} accessibilityHint={t("chats.fileShare")} onPress={open} style={{ marginHorizontal: -S.sm, marginTop: -2 }}>
+        <Image source={{ uri }} style={{ width: w, height: Math.min(h, 320), borderRadius: 12 }} resizeMode="cover" />
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint={t("chats.fileShare")} onPress={open} style={{ flexDirection: "row", alignItems: "center", paddingVertical: S.xs, minHeight: 44 }}>
+      <Icon name="document-outline" size={24} color={color} />
+      <View style={{ marginLeft: S.sm, flexShrink: 1 }}>
+        <Text numberOfLines={1} style={[TYPE.body, { color }]}>
+          {file.name}
+        </Text>
+        <Text style={[TYPE.meta, { color, opacity: 0.75 }]}>{formatSize(file.size)}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const formatSize = (n: number) => (n < 1000 ? `${n} B` : n < 1_000_000 ? `${Math.round(n / 1000)} KB` : `${(n / 1_000_000).toFixed(1)} MB`);
 
 /** This person's devices: the same card and chats on each; a lost one can be removed from every chat. */
 function DevicesGroup({ m }: { m: Messenger }) {
@@ -296,6 +344,33 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
       setSending(false);
     }
   };
+  const sendAttachment = async (pick: () => Promise<OutgoingFile | null>) => {
+    setError(null);
+    let file: OutgoingFile | null;
+    try {
+      file = await pick();
+    } catch (e) {
+      return setError(e instanceof AttachError && e.code === "too_large" ? t("chats.fileTooLarge") : t("chats.fileUnreadable"));
+    }
+    if (!file) return;
+    setSending(true);
+    try {
+      await m.sendFile(chatId, { ...file, caption: draft.trim() });
+      setDraft("");
+      reload();
+      chatsChanged();
+    } catch (e) {
+      setError(e instanceof MessengerError && e.code === "file_too_large" ? t("chats.fileTooLarge") : t("chats.notSent"));
+    } finally {
+      setSending(false);
+    }
+  };
+  const attach = () =>
+    confirmAlert(t("chats.attach"), t("chats.attachNote"), [
+      { text: t("chats.attachPhoto"), onPress: () => void sendAttachment(pickPhoto) },
+      { text: t("chats.attachFile"), onPress: () => void sendAttachment(pickFile) },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
   const forget = () =>
     confirmAlert(t("chats.forget"), t("chats.forgetConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -353,9 +428,12 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
               <View style={{ alignItems: item.mine ? "flex-end" : "flex-start", marginBottom: S.sm }}>
                 {!item.mine && (chat?.members.length ?? 0) > 1 ? <Text style={[TYPE.meta, { color: theme.text3, marginBottom: 2 }]}>{who(item.from)}</Text> : null}
                 <View style={{ maxWidth: "82%", backgroundColor: item.mine ? theme.accent : theme.surface2, borderRadius: 16, paddingHorizontal: S.md, paddingVertical: S.sm }}>
-                  <Text selectable style={[TYPE.body, { color: item.mine ? theme.bg : theme.text }]}>
-                    {item.text}
-                  </Text>
+                  {item.file ? <FileBubble m={m} file={item.file} mine={item.mine} /> : null}
+                  {item.text ? (
+                    <Text selectable style={[TYPE.body, { color: item.mine ? theme.bg : theme.text, marginTop: item.file ? S.xs : 0 }]}>
+                      {item.text}
+                    </Text>
+                  ) : null}
                 </View>
                 <Text style={[TYPE.meta, { color: theme.text3, marginTop: 2, fontSize: 11 }]}>{formatDate(item.at, locale)}</Text>
               </View>
@@ -375,6 +453,9 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
           </View>
         ) : (
           <View style={{ flexDirection: "row", alignItems: "flex-end", padding: S.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.hairline }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("chats.attach")} disabled={sending} onPress={attach} style={{ marginRight: S.xs, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: sending ? 0.4 : 1 }}>
+              <Icon name="attach" size={26} color={theme.accentText} />
+            </Pressable>
             <TextInput
               accessibilityLabel={t("chats.messageField")}
               placeholder={t("chats.messageField")}

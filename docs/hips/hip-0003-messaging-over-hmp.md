@@ -111,6 +111,17 @@ A person is one messaging key; each of their devices is a separate MLS member. N
 
 The number of devices a key publishes key packages for is visible to anyone who reads that key's key packages.
 
+### 5.2 Files
+
+Photos and other files travel inside MLS, as application messages like text, so they need no new HMP kind and Relays see only `mls_message` events of the usual sizes:
+
+- First a JSON header: `{ "v": 1, "type": "file", "id": 32 hex, "name", "mime", "size", "parts", "sha256": 64 hex, "caption", "width"?, "height"? }`.
+- Then the bytes in `parts` binary application messages, each `0xF1 || id (16 bytes) || index (uint16, big endian) || up to 10000 bytes`. JSON payloads start with `{`, so the first byte tells the two apart.
+- A receiver keeps the parts, joins them when the header and every part have arrived, and shows the file only if its SHA-256 matches. Names are shown without paths or control characters; an unknown media type is shown as a plain file.
+- A file is at most 32 parts (320000 bytes). Clients make photos smaller before sending. Files expire on Relays with the messages that carry them.
+
+Each part is one more event on the Relay, counted by its rate limits like any message.
+
 ## 6. Bots
 
 - A bot is an ordinary MLS member with its own messaging key and `role: "bot"` key packages. It reads and writes through any Relay with the same HMP and MLS libraries as the app. A bot SDK and the `humanity` node software will make this a few lines of code.
@@ -135,8 +146,9 @@ The number of devices a key publishes key packages for is visible to anyone who 
 - **Who commits.** One device commits: the one at the lowest leaf of the tree whose person has not announced leaving and which is not retired (at first the creator). Every member computes the same answer from the same state, so concurrent commits cannot happen. That member adds and removes members. Leaving is an application message ("leave"), after which the leaver drops the group's secrets; the committer then removes the leaver with an ordinary Remove. If the committer leaves, the next member takes over. MLS does not let a committer remove itself inline, which this rule respects.
 - **Key packages are used once.** When a Welcome uses a key package, the messenger publishes a replacement at once, senders take the newest unexpired key package, and the used one's private key is deleted two days later (a grace period for someone who fetched it at the same moment), so a captured Welcome cannot be opened afterwards.
 - **Notifications** come from the phone asking its Relay in the background, as often as the system allows; no push service sees anything. Notifications never show message text.
+- **Files** follow Section 5.2 and are tested in `packages/messenger/test/files.test.ts`. The app makes photos at most 1600 points on the longest side (JPEG) and sends other files up to the limit; received photos are shown in the conversation and any file can be passed to the system share sheet.
 - **Several devices** follow Section 5.1 and are tested in `packages/messenger/test/devices.test.ts`: a person's devices joining together, devices added later, a retired device removed, a copy restored from backup becoming a new device with its history, leaving with every device, and taking the messaging key from a transfer file. The app keeps the messaging key in the synced key store and an installation identifier that is never backed up.
-- **Simplifications of the first version.** Each messenger uses one Relay. Attachments are not implemented. If the committer stays offline, a member who left or a retired device remains in the group (able to receive ciphertext it can no longer decrypt) until the committer returns; if the committer was a device lost after its last backup and the conversation changed since that backup, nobody commits in that conversation any more.
+- **Simplifications of the first version.** Each messenger uses one Relay. Files are limited to 320000 bytes; there are no voice notes or videos. If the committer stays offline, a member who left or a retired device remains in the group (able to receive ciphertext it can no longer decrypt) until the committer returns; if the committer was a device lost after its last backup and the conversation changed since that backup, nobody commits in that conversation any more.
 
 ## 9. Security and privacy
 
@@ -167,7 +179,7 @@ The relay rules of Section 4.3, the app and a bot exchanging messages through a 
 
 ## 12. Open questions
 
-- Attachments (photos, voice): encrypted blobs with their own retention, or links to storage the sender chooses.
+- Larger files (voice, video): a transient blob kind with its own size limit and proof of work per byte, or links to storage the sender chooses.
 - Push notifications without a central push service, or with a Relay-run one that sees only mailboxes.
 - A committer that never returns: handing the role over after a long silence without a second source of truth for who is silent.
 - Handle directories and how clients choose among them.

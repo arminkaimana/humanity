@@ -62,6 +62,14 @@
         }
       ],
       "expo-background-task",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HUMANITY uses the photos you choose to send them in a chat. They are encrypted on this phone before they leave it.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./modules/humanity-keys/app.plugin.js"
     ],
     "scheme": "humanity"

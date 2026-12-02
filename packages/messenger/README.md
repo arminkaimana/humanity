@@ -46,4 +46,4 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 ## Current limits
 
 - One relay per messenger. MLS state lives on one device and is never moved: each device is its own member.
-- No attachments or push notifications yet (HIP-0003 Section 12).
+- Files up to 320000 bytes (`sendFile`, `fileData`; HIP-0003 Section 5.2). No push notifications yet (HIP-0003 Section 12).
