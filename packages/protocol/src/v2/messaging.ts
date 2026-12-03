@@ -20,7 +20,8 @@ export const TRANSIENT_KINDS = ["key_package", "mls_message"] as const;
 
 export const MESSAGING_LIMITS = {
   maxKeyPackageBytes: 16384,
-  maxPayloadBytes: 11000,
+  maxPayloadBytes: 16384,
+  maxParts: 64,
   maxRelays: 5,
   maxKeyPackageDays: 90,
   maxMessageDays: 30,
@@ -36,10 +37,19 @@ export interface KeyPackageBody {
   expires_at: string;
 }
 
+export interface MlsMessagePart {
+  /** SHA-256 of the whole MLS message, hex. */
+  of: string;
+  index: number;
+  count: number;
+}
+
 export interface MlsMessageBody {
   scheme: typeof MLS_SCHEME;
   mailbox: string;
   payload: string;
+  /** null for a whole message; set on each part of a message longer than maxPayloadBytes (Section 4.10). */
+  part: MlsMessagePart | null;
   expires_at: string;
 }
 
@@ -96,9 +106,22 @@ export function checkKeyPackageBody(issues: Issues, b: Record<string, unknown>, 
 }
 
 export function checkMlsMessageBody(issues: Issues, b: Record<string, unknown>, createdAt: unknown): void {
-  issues.exactKeys("$.body", b, ["scheme", "mailbox", "payload", "expires_at"]);
+  issues.exactKeys("$.body", b, ["scheme", "mailbox", "payload", "part", "expires_at"]);
   if (b.scheme !== MLS_SCHEME) issues.add("$.body.scheme", "value", "Unsupported messaging scheme");
   if (!isSha256Hex(b.mailbox)) issues.add("$.body.mailbox", "format", "Expected 64 lowercase hex characters");
   b64Length(issues, "$.body.payload", b.payload, (n) => n >= 1 && n <= MESSAGING_LIMITS.maxPayloadBytes, "an MLS message");
+  const part = b.part;
+  if (part !== null) {
+    if (typeof part !== "object" || part === undefined || Array.isArray(part)) issues.add("$.body.part", "type", "Expected null or { of, index, count }");
+    else {
+      const p = part as Record<string, unknown>;
+      issues.exactKeys("$.body.part", p, ["of", "index", "count"]);
+      if (!isSha256Hex(p.of)) issues.add("$.body.part.of", "format", "Expected 64 lowercase hex characters");
+      const isInt = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isSafeInteger(v) && v >= lo && v <= hi;
+      if (!isInt(p.count, 2, MESSAGING_LIMITS.maxParts)) issues.add("$.body.part.count", "value", "Expected an integer 2..64");
+      if (!isInt(p.index, 0, MESSAGING_LIMITS.maxParts - 1)) issues.add("$.body.part.index", "value", "Expected an integer 0..63");
+      else if (typeof p.count === "number" && (p.index as number) >= p.count) issues.add("$.body.part.index", "value", "Must be less than count");
+    }
+  }
   checkExpiry(issues, b.expires_at, createdAt, MESSAGING_LIMITS.maxMessageDays);
 }

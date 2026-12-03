@@ -50,7 +50,8 @@ describe("files in chats", () => {
     // Three parts plus the header and the text, all within the usual message size, none with readable content.
     const held = (await r.service.store.list({ kind: "mls_message" })).events.map((e) => JSON.stringify(e));
     expect(held.length).toBeGreaterThanOrEqual(5);
-    expect(held.every((e) => e.length < 16_384)).toBe(true);
+    // Each event stays within the HMP event limit (24576 bytes); post-quantum signatures make them larger than before.
+    expect(held.every((e) => e.length < 24_576)).toBe(true);
     expect(held.join("")).not.toContain("garden");
   });
 

@@ -130,7 +130,14 @@ describe("contacts", () => {
     expect(await alice.contactName(bob.me)).toBe("Bob from work");
     expect((await alice.contacts()).map((c) => c.name)).toEqual(["Bob from work"]);
     await alice.createChat([bob.me]);
-    expect(JSON.stringify((await r.service.store.list({ kind: "mls_message" })).events)).not.toContain("Bob");
+    // The name is in no field the relay can read. Payloads are ciphertext, so they are left out: random base64 of this
+    // size contains any three-letter word by chance.
+    const readable = (await r.service.store.list({ kind: "mls_message" })).events.map((e) => {
+      const ev = JSON.parse(JSON.stringify(e)) as { event: { body: { payload: string } } };
+      ev.event.body.payload = "";
+      return ev;
+    });
+    expect(JSON.stringify(readable)).not.toContain("Bob");
     await alice.removeContact(bob.me);
     expect(await alice.contacts()).toEqual([]);
   });
@@ -245,5 +252,29 @@ describe("single-use key packages", () => {
     r.clock.advance(3 * 86_400_000);
     await bob.publishKeyPackages();
     expect((await kps()).some((k) => k.used_at)).toBe(false);
+  });
+});
+
+describe("long MLS messages in parts (HMP-2 Section 4.10)", () => {
+  it("sends a Welcome too large for one event in parts, and ignores false parts", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const others = await Promise.all([0, 1, 2, 3].map(() => person(r)));
+    const chat = await alice.createChat(others.map((o) => o.m.me));
+    const parts = (await r.service.store.list({ kind: "mls_message" })).events.filter((e) => (e as { event: { body: { part: unknown } } }).event.body.part !== null);
+    expect(parts.length).toBeGreaterThan(1);
+
+    // Someone who knows the Welcome mailbox adds a false copy of one part before the real ones are read.
+    const first = parts[0] as { event: { body: Record<string, any> } };
+    const forged = { ...first.event.body, payload: Buffer.from(new Uint8Array(1000).fill(7)).toString("base64url") };
+    const key = (await import("@humanity/protocol")).v2.generateEd25519KeyPair();
+    const { signed } = (await import("@humanity/protocol")).v2.createEvent({ network: NET, kind: "mls_message", body: forged, difficulty: 4, createdAt: "2026-12-01T12:00:00Z" }, key.secretKey, key.publicKey);
+    expect((await r.client().submit(signed)).ok).toBe(true);
+
+    await alice.sendText(chat, "Hello everyone");
+    for (const o of others) {
+      expect((await o.m.sync()).joined).toEqual([chat]);
+      expect((await o.m.messages(chat)).filter((x) => x.kind === "text").map((x) => x.text)).toEqual(["Hello everyone"]);
+    }
   });
 });

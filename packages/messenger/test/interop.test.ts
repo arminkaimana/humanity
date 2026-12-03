@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { describe, expect, it } from "vitest";
 import * as m from "ts-mls";
-import { mlsSuite } from "../src/crypto";
+import { classicalMlsSuite as mlsSuite } from "../src/crypto";
 
 const BIN = join(__dirname, "../../../tools/mls-interop/target/release/humanity-mls-interop");
 const built = existsSync(BIN);

@@ -1529,7 +1529,8 @@ def _check_letter(issues, b, created_at):
 MLS_SCHEME = "hmp-mls-1"
 KEY_PACKAGE_ROLES = ("bot", "person")
 MAX_KEY_PACKAGE_BYTES = 16384
-MAX_MLS_PAYLOAD_BYTES = 11000
+MAX_MLS_PAYLOAD_BYTES = 16384
+MAX_MLS_PARTS = 64
 MAX_KEY_PACKAGE_RELAYS = 5
 MAX_KEY_PACKAGE_DAYS = 90
 MAX_MESSAGE_DAYS = 30
@@ -1575,12 +1576,26 @@ def _check_key_package(issues, b, created_at, network):
 
 
 def _check_mls_message(issues, b, created_at):
-    issues.exact_keys("$.body", b, ("scheme", "mailbox", "payload", "expires_at"))
+    issues.exact_keys("$.body", b, ("scheme", "mailbox", "payload", "part", "expires_at"))
     if b.get("scheme") != MLS_SCHEME:
         issues.add("$.body.scheme", "value", "Unsupported messaging scheme")
     if not is_sha256_hex(b.get("mailbox")):
         issues.add("$.body.mailbox", "format", "Expected 64 lowercase hex characters")
     _b64_length(issues, "$.body.payload", b.get("payload"), lambda n: 1 <= n <= MAX_MLS_PAYLOAD_BYTES, "an MLS message")
+    part = b.get("part")
+    if part is not None:
+        if not is_object(part):
+            issues.add("$.body.part", "type", "Expected null or { of, index, count }")
+        else:
+            issues.exact_keys("$.body.part", part, ("of", "index", "count"))
+            if not is_sha256_hex(part.get("of")):
+                issues.add("$.body.part.of", "format", "Expected 64 lowercase hex characters")
+            if not is_int_in(part.get("count"), 2, MAX_MLS_PARTS):
+                issues.add("$.body.part.count", "value", "Expected an integer 2..64")
+            if not is_int_in(part.get("index"), 0, MAX_MLS_PARTS - 1):
+                issues.add("$.body.part.index", "value", "Expected an integer 0..63")
+            elif is_int(part.get("count")) and part["index"] >= part["count"]:
+                issues.add("$.body.part.index", "value", "Must be less than count")
     _check_expiry(issues, b.get("expires_at"), created_at, MAX_MESSAGE_DAYS)
 
 

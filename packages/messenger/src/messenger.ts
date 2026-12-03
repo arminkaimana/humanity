@@ -192,6 +192,16 @@ const MAILBOX_LABEL = "HMP mailbox 2";
 const DAY = 86_400_000;
 /** How long a used key package can still accept a Welcome, for someone who fetched it at the same moment. */
 const USED_GRACE_MS = 2 * DAY;
+function concatAll(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
 const stamp = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const MAX_TEXT = 4000;
 
@@ -332,10 +342,74 @@ export class Messenger {
     return id;
   }
 
-  /** Sends one MLS message to a mailbox, signed with a fresh key (HMP-2 Section 4.10). */
+  /**
+   * Sends one MLS message to a mailbox, each event signed with a fresh key (HMP-2 Section 4.10). A message longer than
+   * the payload limit goes in parts; the returned identifier is then "parts:" and the message's SHA-256, the same
+   * identifier readers give the reassembled message.
+   */
   private async send(mailbox: string, mlsMessage: Uint8Array): Promise<string> {
-    const body: v2.MlsMessageBody = { scheme: v2.MLS_SCHEME, mailbox, payload: toBase64url(mlsMessage), expires_at: stamp(new Date(this.opts.now().getTime() + this.opts.messageDays * DAY)) };
-    return this.publish("mls_message", body, v2.generateEd25519KeyPair());
+    const expires = stamp(new Date(this.opts.now().getTime() + this.opts.messageDays * DAY));
+    const max = v2.MESSAGING_LIMITS.maxPayloadBytes;
+    if (mlsMessage.length <= max) {
+      const body: v2.MlsMessageBody = { scheme: v2.MLS_SCHEME, mailbox, payload: toBase64url(mlsMessage), part: null, expires_at: expires };
+      return this.publish("mls_message", body, v2.generateEd25519KeyPair());
+    }
+    const count = Math.ceil(mlsMessage.length / max);
+    if (count > v2.MESSAGING_LIMITS.maxParts) throw new MessengerError("file_too_large", "This MLS message is too large for the relay");
+    const of = toHex(sha256(mlsMessage));
+    const id = `parts:${of}`;
+    await this.store.set(`sent:${id}`, "1");
+    for (let index = 0; index < count; index++) {
+      const body: v2.MlsMessageBody = { scheme: v2.MLS_SCHEME, mailbox, payload: toBase64url(mlsMessage.subarray(index * max, (index + 1) * max)), part: { of, index, count }, expires_at: expires };
+      await this.publish("mls_message", body, v2.generateEd25519KeyPair());
+    }
+    return id;
+  }
+
+  /**
+   * Turns the parts of long MLS messages into whole messages (HMP-2 Section 4.10). Parts are kept until every index
+   * has one; several candidates per index are kept, because anyone who knows a mailbox can add false parts, and a
+   * bounded number of combinations is tried against the SHA-256 in `of`. Whole messages pass through unchanged.
+   */
+  private async joinParts(events: { id: string; event: v2.Event<v2.MlsMessageBody> }[]): Promise<{ id: string; event: v2.Event<v2.MlsMessageBody> }[]> {
+    const out: { id: string; event: v2.Event<v2.MlsMessageBody> }[] = [];
+    for (const e of events) {
+      const part = e.event.body.part;
+      if (!part) {
+        out.push(e);
+        continue;
+      }
+      const { of, index, count } = part;
+      if (await this.store.get(`mdone:${of}`)) continue;
+      const key = `mpart:${of}:${String(index).padStart(2, "0")}:`;
+      const candidates = await this.store.list(key);
+      if (candidates.length >= 4 || candidates.some(([k]) => k.endsWith(e.id))) continue;
+      await this.store.set(key + e.id, JSON.stringify({ payload: e.event.body.payload, count, created_at: e.event.created_at }));
+      const all = await this.store.list(`mpart:${of}:`);
+      const byIndex: { payload: string; created_at: string }[][] = Array.from({ length: count }, () => []);
+      for (const [k, v] of all) {
+        const p = JSON.parse(v) as { payload: string; count: number; created_at: string };
+        const i = Number(k.slice(`mpart:${of}:`.length, `mpart:${of}:`.length + 2));
+        if (p.count === count && i < count) byIndex[i]!.push(p);
+      }
+      if (byIndex.some((c) => c.length === 0)) continue;
+      // Try combinations, first candidates first, at most 64 of them.
+      let found: { bytes: Uint8Array; created: string } | null = null;
+      const choice = new Array<number>(count).fill(0);
+      for (let tries = 0; tries < 64 && !found; tries++) {
+        const chosen = choice.map((c, i) => byIndex[i]![c]!);
+        const bytes = concatAll(chosen.map((c) => fromBase64url(c.payload)));
+        if (toHex(sha256(bytes)) === of) found = { bytes, created: chosen.map((c) => c.created_at).sort().at(-1)! };
+        let i = 0;
+        while (i < count && ++choice[i]! >= byIndex[i]!.length) choice[i++] = 0;
+        if (i === count) break;
+      }
+      if (!found) continue;
+      await this.store.set(`mdone:${of}`, "1");
+      for (const [k] of all) await this.store.delete(k);
+      out.push({ id: `parts:${of}`, event: { ...e.event, created_at: found.created, body: { ...e.event.body, payload: toBase64url(found.bytes), part: null } } });
+    }
+    return out;
   }
 
   /**
@@ -806,7 +880,7 @@ export class Messenger {
       const r = v2.verifySignedEvent<v2.MlsMessageBody>(value, network);
       if (r.ok && r.event.kind === "mls_message" && mailboxes.includes(r.event.body.mailbox)) events.push({ id: r.id, event: r.event });
     }
-    return { events, next: res.next, more: res.more };
+    return { events: await this.joinParts(events), next: res.next, more: res.more };
   }
 
   private async readWelcomes(): Promise<string[]> {

@@ -39,7 +39,7 @@ describe("reading from a relay", () => {
     const key = v2.generateEd25519KeyPair();
     const box = "ab".repeat(32);
     const msg = v2.createEvent(
-      { network: NET, kind: "mls_message", createdAt: "2026-11-30T11:00:00Z", body: { scheme: "hmp-mls-1", mailbox: box, payload: "AAAA", expires_at: "2026-12-30T11:00:00Z" } },
+      { network: NET, kind: "mls_message", createdAt: "2026-11-30T11:00:00Z", body: { scheme: "hmp-mls-1", mailbox: box, payload: "AAAA", part: null, expires_at: "2026-12-30T11:00:00Z" } },
       key.secretKey,
       key.publicKey,
     );

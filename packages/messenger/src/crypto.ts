@@ -1,22 +1,32 @@
 /**
- * The MLS cipher suite for HUMANITY (HIP-0003 Section 4.1): suite 3, MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519.
+ * The MLS cipher suite for HUMANITY (HIP-0004 Section 4.3): MLS_256_XWING_CHACHA20POLY1305_SHA256_MLDSA65, code point
+ * 0xF018 as ts-mls assigns it until the IETF MLS working group assigns a final one. X-Wing (ML-KEM-768 + X25519)
+ * protects recorded conversations against later decryption, and ML-DSA-65 signatures protect members against
+ * impersonation.
  *
  * It runs where WebCrypto is missing (Hermes in React Native) without inventing anything: ts-mls's noble provider
- * supplies hashing, Ed25519 and ChaCha20-Poly1305; HPKE comes from hpke-js with its pure X25519 KEM
- * (@hpke/dhkem-x25519); and the HMAC and HKDF that hpke-js would ask WebCrypto for are computed by @noble/hashes,
- * through an object handed only to those HKDF instances. The global `crypto` object is never changed.
+ * supplies hashing, ML-DSA-65 and ChaCha20-Poly1305; HPKE comes from hpke-js with its X-Wing KEM
+ * (@hpke/hybridkem-x-wing); and the HMAC, HKDF and random bytes that hpke-js would ask WebCrypto for are computed by
+ * @noble/hashes, through an object handed only to those instances. The global `crypto` object is never changed.
+ *
+ * Suite 3 (MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519) stays available for the interoperability test with
+ * OpenMLS, which has no ML-DSA suite yet.
  */
 import { Chacha20Poly1305 } from "@hpke/chacha20poly1305";
 import { CipherSuite, HkdfSha256 } from "@hpke/core";
 import { DhkemX25519HkdfSha256 } from "@hpke/dhkem-x25519";
+import { XWing } from "@hpke/hybridkem-x-wing";
+import { randomBytes } from "@noble/hashes/utils.js";
 import { hkdf, extract as hkdfExtract, expand as hkdfExpand } from "@noble/hashes/hkdf.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import * as cipher from "@noble/ciphers/chacha.js";
 import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
 import { getCiphersuiteImpl, nobleCryptoProvider, type CiphersuiteImpl, type Hpke, type Kdf, type PrivateKey, type PublicKey } from "ts-mls";
 
-export const MLS_CIPHER_SUITE = 3 as const;
-export const MLS_CIPHER_SUITE_NAME = "MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519" as const;
+export const MLS_CIPHER_SUITE = 0xf018 as const;
+export const MLS_CIPHER_SUITE_NAME = "MLS_256_XWING_CHACHA20POLY1305_SHA256_MLDSA65" as const;
+/** The classical suite 3, used only to test interoperability with OpenMLS. */
+export const CLASSICAL_CIPHER_SUITE_NAME = "MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519" as const;
 
 type Bytes = Uint8Array;
 const u8 = (b: ArrayBuffer | ArrayBufferView): Bytes => (b instanceof ArrayBuffer ? new Uint8Array(b) : new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
@@ -28,6 +38,10 @@ const HASHES = { "SHA-256": sha256, "SHA-384": sha384, "SHA-512": sha512 } as co
  * else is refused, so a missing piece fails loudly instead of silently.
  */
 const hmacAndHkdf = {
+  getRandomValues<T extends ArrayBufferView>(array: T): T {
+    new Uint8Array(array.buffer, array.byteOffset, array.byteLength).set(randomBytes(array.byteLength));
+    return array;
+  },
   async importKey(format: string, key: ArrayBuffer, alg: string | { name: string; hash?: string | { name: string } }) {
     if (format !== "raw") throw new Error(`unsupported key format ${format}`);
     const name = typeof alg === "string" ? alg : alg.name;
@@ -56,9 +70,9 @@ function useNoble<T extends object>(alg: T): T {
   return alg;
 }
 
-function makeHpke(): Hpke {
-  const kem = new DhkemX25519HkdfSha256();
-  useNoble((kem as unknown as { _kdf: object })._kdf);
+function makeHpke(postQuantum: boolean): Hpke {
+  const kem = postQuantum ? useNoble(new XWing()) : new DhkemX25519HkdfSha256();
+  if (!postQuantum) useNoble((kem as unknown as { _kdf: object })._kdf);
   const aead = new Chacha20Poly1305();
   const cs = new CipherSuite({ kem, kdf: useNoble(new HkdfSha256()), aead });
   const { chacha20poly1305 } = cipher;
@@ -122,9 +136,16 @@ const kdf: Kdf = {
 };
 
 let cached: Promise<CiphersuiteImpl> | null = null;
+let cachedClassical: Promise<CiphersuiteImpl> | null = null;
 
 /** The cipher suite implementation, created once. */
 export function mlsSuite(): Promise<CiphersuiteImpl> {
-  cached ??= getCiphersuiteImpl(MLS_CIPHER_SUITE_NAME, nobleCryptoProvider).then((impl) => ({ ...impl, kdf, hpke: makeHpke() }));
+  cached ??= getCiphersuiteImpl(MLS_CIPHER_SUITE_NAME, nobleCryptoProvider).then((impl) => ({ ...impl, kdf, hpke: makeHpke(true) }));
   return cached;
+}
+
+/** Suite 3, with the same pure implementations, for the OpenMLS interoperability test only. */
+export function classicalMlsSuite(): Promise<CiphersuiteImpl> {
+  cachedClassical ??= getCiphersuiteImpl(CLASSICAL_CIPHER_SUITE_NAME, nobleCryptoProvider).then((impl) => ({ ...impl, kdf, hpke: makeHpke(false) }));
+  return cachedClassical;
 }

@@ -90,8 +90,16 @@
       "leading_zero_bits": 2
     },
     {
-      "id": "5b216db13d6dac2da1731c87f88e2e3b0e5d9163322ed3d79e5984a08b31a9b4",
+      "id": "543afeccdfe3d2df8e1f5c127fdff1a94b53f1cb4005b342791f959097db0246",
       "leading_zero_bits": 1
+    },
+    {
+      "id": "33966b3ec53c5b860448dec6a2f1c8599a646791f9fea381e346fac7384a1ffd",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "02c32650617e8db0d6bb7889c3841d3fd9af94e5f3e24b8db6c7341077f355b0",
+      "leading_zero_bits": 6
     }
   ]
 }

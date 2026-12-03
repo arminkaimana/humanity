@@ -262,8 +262,18 @@ const keyPackageBody = {
 };
 const keyPackageEvent = add("key package of a person, expiring after 90 days", make(M1, "key_package", keyPackageBody));
 add("key package of a bot", make(M1, "key_package", { ...keyPackageBody, cipher_suite: 3, role: "bot", relays: ["https://relay.example.org"], expires_at: "2026-12-01T12:00:00Z" }));
-const messageBody = { scheme: "hmp-mls-1", mailbox: welcomeMailbox(sha256(utf8("HMP-TEST-KEY-PACKAGE-REF"))), payload: toBase64url(mlsBytes(512)), expires_at: "2026-12-30T12:00:00Z" };
+const messageBody = { scheme: "hmp-mls-1", mailbox: welcomeMailbox(sha256(utf8("HMP-TEST-KEY-PACKAGE-REF"))), payload: toBase64url(mlsBytes(512)), part: null, expires_at: "2026-12-30T12:00:00Z" };
 const messageEvent = add("MLS message to a Welcome mailbox, expiring after 30 days", make(M2, "mls_message", messageBody));
+// A long MLS message in three parts (Section 4.10): part.of is the SHA-256 of the whole message.
+const longMls = mlsBytes(16384 * 2 + 1000);
+const longOf = toHex(sha256(longMls));
+const M3 = testEd25519Key("v2-message-part");
+const M4 = testEd25519Key("v2-message-part-2");
+const partEvent = add(
+  "second of three parts of a long MLS message",
+  make(M3, "mls_message", { ...messageBody, payload: toBase64url(longMls.subarray(16384, 32768)), part: { of: longOf, index: 1, count: 3 } }),
+);
+add("last, shorter part of a long MLS message", make(testEd25519Key("v2-message-part-2"), "mls_message", { ...messageBody, payload: toBase64url(longMls.subarray(32768)), part: { of: longOf, index: 2, count: 3 } }));
 
 // ---------------------------------------------------------------------------
 // Invalid events: each breaks exactly one rule and is otherwise correctly signed.
@@ -397,7 +407,13 @@ badTransient("key package naming a person", keyPackageEvent, M1, (e) => (e.body.
 badTransient("message with prev", messageEvent, M2, (e) => (e.prev = m1.id));
 badTransient("message with uppercase mailbox", messageEvent, M2, (e) => (e.body.mailbox = e.body.mailbox.toUpperCase()));
 badTransient("message with short mailbox", messageEvent, M2, (e) => (e.body.mailbox = e.body.mailbox.slice(0, 62)));
-badTransient("message payload over 11000 bytes", messageEvent, M2, (e) => (e.body.payload = toBase64url(new Uint8Array(11001))));
+badTransient("message payload over 16384 bytes", messageEvent, M2, (e) => (e.body.payload = toBase64url(new Uint8Array(16385))));
+badTransient("message without the part field", messageEvent, M2, (e) => delete e.body.part);
+badTransient("message part with index equal to count", partEvent, M3, (e) => (e.body.part.index = 3));
+badTransient("message part of a single part", partEvent, M3, (e) => (e.body.part = { of: e.body.part.of, index: 0, count: 1 }));
+badTransient("message part of 65 parts", partEvent, M3, (e) => (e.body.part.count = 65));
+badTransient("message part with an upper-case digest", partEvent, M3, (e) => (e.body.part.of = e.body.part.of.toUpperCase()));
+badTransient("message part with an unknown field", partEvent, M3, (e) => (e.body.part.total = 3));
 badTransient("message payload with padding characters", messageEvent, M2, (e) => (e.body.payload = e.body.payload + "=="));
 badTransient("message expiring after 30 days", messageEvent, M2, (e) => (e.body.expires_at = "2026-12-30T12:00:01Z"));
 badTransient("message expiring before creation", messageEvent, M2, (e) => (e.body.expires_at = "2026-11-30T11:59:59Z"));
@@ -566,7 +582,7 @@ const rand = (n: number) => {
 const replacements: unknown[] = [null, "", 0, -1, 1, 64, 65, 9007199254740991, true, [], {}, "x", "HMP", "humanity", "memory", "a".repeat(64), "A".repeat(43), "2026-11-30T12:00:00Z", "2101-01-01T00:00:00Z", " padded ", "line\nbreak", "e\u0301", "\u0007", "😀".repeat(30)];
 const leaves = (v: unknown, path: (string | number)[] = []): (string | number)[][] =>
   typeof v === "object" && v !== null ? Object.entries(v).flatMap(([k, x]) => [[...path, Array.isArray(v) ? Number(k) : k], ...leaves(x, [...path, Array.isArray(v) ? Number(k) : k])]) : [];
-const keyOf = (pub: string) => [A, B, C, D, E, F, G, R, L1, L2, M1, M2].find((k) => k.publicKey === pub)!;
+const keyOf = (pub: string) => [A, B, C, D, E, F, G, R, L1, L2, M1, M2, M3, M4].find((k) => k.publicKey === pub)!;
 const fuzzCases: { signed: SignedEvent; valid: boolean }[] = [];
 for (let round = 0; round < 40; round++) {
   for (const v of valid) {

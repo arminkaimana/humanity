@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as m from "ts-mls";
-import { mlsSuite } from "../src/crypto";
+import { MLS_CIPHER_SUITE_NAME, mlsSuite } from "../src/crypto";
 
 it("runs MLS without WebCrypto, as on Hermes", async () => {
   const subtle = globalThis.crypto.subtle;
@@ -27,7 +27,7 @@ it("runs MLS without WebCrypto, as on Hermes", async () => {
 
 it("interoperates with ts-mls's WebCrypto implementation of the same suite", async () => {
   const ours = await mlsSuite();
-  const standard = await m.getCiphersuiteImpl("MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519");
+  const standard = await m.getCiphersuiteImpl(MLS_CIPHER_SUITE_NAME);
   const cred = (s: string) => ({ credentialType: m.defaultCredentialTypes.basic, identity: new TextEncoder().encode(s) });
   for (const [aliceCs, bobCs] of [
     [standard, ours],
