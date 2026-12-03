@@ -1,5 +1,14 @@
 # Specification changelog
 
+## 2.1-draft.9 — 2026-12-03
+
+Post-quantum conversations ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md) Section 4.3). Requirements were strengthened; none was removed or weakened.
+
+- HMP-2 Section 1: conversations use MLS cipher suite 0xF018, `MLS_256_XWING_CHACHA20POLY1305_SHA256_MLDSA65` (X-Wing, ChaCha20-Poly1305, SHA-256, ML-DSA-65), the private-use code point of ts-mls until the IETF assigns one. Suites 1 and 3 are no longer used.
+- Section 4.10: `mls_message` gains the field `part` (`null`, or `{ of, index, count }` with 2 to 64 parts); a payload is at most 16384 bytes, and longer MLS messages travel in parts reassembled by SHA-256, with several candidates per index kept against false parts.
+- Section 14: `events.json` gains parted messages and invalid parts.
+- HIP-0003 Sections 4.1, 8 and 9: the suite, messages in parts, and the open gap: the post-quantum suite is not yet tested against a second MLS implementation, because OpenMLS 0.8.3 has no ML-DSA suite. The OpenMLS interop test keeps suite 3.
+
 ## 2.1-draft.8 — 2026-12-03
 
 Composite post-quantum signatures before the first event of the public network ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md), Draft), decided by the operator on 2026-12-03 with the HIP's recommendations: ML-DSA-65, draft MLS code points, separators ending in `2Q`, and X-Wing with the drand lock for letters. Requirements were strengthened; none was removed or weakened. No event exists on the public network, so nothing already published changes meaning.

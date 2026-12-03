@@ -1,6 +1,6 @@
 # HIP-0004: Post-quantum signatures and messaging before the first public event
 
-- Status: Draft. Steps 1 and 2 of Section 7 are implemented: HMP-2 Draft 3 with composite event signatures, the new size limits and `author_id`, vectors reproduced in TypeScript, Python and Rust; the node, the messenger (credentials and contact cards by `key_id`) and the clients use composite keys. The app describes the letter date lock as Section 4.4 requires. Open: the post-quantum MLS suite and messages in parts (Section 4.3), release keys
+- Status: Draft. Implemented: HMP-2 Draft 3 with composite event signatures, the new size limits and `author_id`, vectors reproduced in TypeScript, Python and Rust; composite keys in the node, the messenger and the clients; the letter date-lock wording in the app; the MLS suite 0xF018 (X-Wing + ML-DSA-65) with messages in parts, checked in the iOS Simulator. Open: interoperability of that suite with a second MLS implementation (OpenMLS has none yet), and release keys (Section 4.5)
 - Type: Protocol and Client
 - Created: 2026-12-03
 - Requires: HIP-0001, HIP-0002, HIP-0003

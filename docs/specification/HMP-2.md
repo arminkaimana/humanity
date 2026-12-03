@@ -37,7 +37,7 @@ What HMP 2 cannot do, by design: it cannot guarantee that a single complete arch
 | Time proofs | OpenTimestamps over Bitcoin | opentimestamps.org |
 | Letter encryption (Section 4.8) | XChaCha20-Poly1305; HKDF-SHA256; X-Wing (ML-KEM-768 + X25519) | draft-irtf-cfrg-xchacha; RFC 5869; draft-connolly-cfrg-xwing-kem |
 | Letter time lock (Section 4.8) | drand quicknet beacon, tlock in age format | drand.love; age-encryption.org |
-| Messaging (Sections 4.9, 4.10) | MLS, cipher suites 1 and 3 | RFC 9420 |
+| Messaging (Sections 4.9, 4.10) | MLS with cipher suite 0xF018, `MLS_256_XWING_CHACHA20POLY1305_SHA256_MLDSA65` (X-Wing, ChaCha20-Poly1305, SHA-256, ML-DSA-65; a private-use code point until the IETF assigns one) | RFC 9420; draft-ietf-mls-pq-ciphersuites |
 
 ### 1.1 Domain separation
 
@@ -429,13 +429,14 @@ MLS KeyPackages with which others can add the author to conversations ([HIP-0003
 
 ### 4.10 `mls_message`
 
-One MLS message (RFC 9420 Section 6): a Welcome, Commit, Proposal or application message. Transient (Section 3.7).
+One MLS message (RFC 9420 Section 6), or one part of it: a Welcome, Commit, Proposal or application message. Transient (Section 3.7).
 
 ```
 {
   "scheme": "hmp-mls-1",
   "mailbox": 64 lowercase hex characters,
-  "payload": base64url (1..11000 bytes),
+  "payload": base64url (1..16384 bytes),
+  "part": null | { "of": 64 lowercase hex characters, "index": integer 0..63, "count": integer 2..64 },
   "expires_at": RFC 3339 UTC
 }
 ```
@@ -444,6 +445,8 @@ One MLS message (RFC 9420 Section 6): a Welcome, Commit, Proposal or application
 - Group mailbox of an epoch: `HEX(MLS-Exporter("HMP mailbox 2", "", 32))`. Messages of an epoch, including the Commit that ends it, go to that epoch's mailbox.
 - Welcome mailbox: `HEX(domain_hash("HMP:MAILBOX:2", KeyPackageRef))`, for the KeyPackage used to add the new member (RFC 9420 Section 5.2).
 - Creating software MUST sign every `mls_message` with a fresh key used for nothing else, MUST send content only as MLS PrivateMessages, and SHOULD pad them to a multiple of 256 bytes.
+- **Parts.** An MLS message longer than 16384 bytes is sent as `count` events in the same mailbox, each with `part` set: `of` is the SHA-256 of the whole MLS message, `index` is less than `count`, and part `index` carries bytes `16384 × index` up to the next 16384 (the last part may be shorter). A message of at most 16384 bytes is sent whole, with `part` `null`. Post-quantum Welcome and Commit messages carry keys and signatures of several kilobytes per member and need parts ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md) Section 4.3).
+- Readers keep the parts of each `of` and pass the message to MLS once the concatenation of one part per index has SHA-256 equal to `of`. Anyone who knows a mailbox can add false parts, so readers keep several candidates per index and try combinations within a small bound. Validity does not relate parts to each other.
 
 ## 5. Merkle trees
 
