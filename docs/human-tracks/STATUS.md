@@ -16,7 +16,7 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | Era Context drafts | Human editing before any release | Not started | [context/README.md](../../context/README.md) |
 | Security review | Independent review of protocol, node and website | Not commissioned (decided 2026-11-30); software labeled "not audited" | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
 | Counsel review (optional) | Website and future store apps | Not started | [PRIVACY.md](../../PRIVACY.md), [docs/legal/README.md](../legal/README.md) |
-| Destroy what HMP 1 and the old preview left | Four Witness keys and one publisher key, now useless; the D1 database `humanity-preview` of HMP 1 | Partly done 2026-12-03: the Worker `humanity-preview` (with three unused HMP 1 secrets) and its D1 database `humanity-preview-2` were deleted. Left for the operator: the D1 database `humanity-preview` and the five keys kept outside the repository | — |
+| Destroy what HMP 1 and the old preview left | Four Witness keys and one publisher key, now useless | Mostly done 2026-12-03: the Worker `humanity-preview` (with three unused HMP 1 secrets) and the D1 databases `humanity-preview-2` and `humanity-preview` were deleted. Left for the operator: the five keys kept outside the repository | — |
 | First release keys | Releases must be signed before the public network (SPECIFICATION Section 10) | Done 2026-12-03 in software on the operator's computer (SECURITY.md rule 3 exception); to be replaced by a hardware Ed25519 key and an offline post-quantum key | [RELEASES.md](../operations/RELEASES.md) |
 | Security contact | Reports must reach maintainers privately | Done 2026-12-03: GitHub private vulnerability reporting enabled | [SECURITY.md](../../SECURITY.md) |
 | Independence Test | Proof that the network works without its creators | Not started (needs the public network and independent operators) | [INDEPENDENCE_TEST.md](../../INDEPENDENCE_TEST.md) |
@@ -32,3 +32,4 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | 2026-12-03 | Release keys created, security contact enabled, D1 database `humanity` created; the operator delegated the launch to an AI agent | Operator (decided), AI agent (done) |
 | 2026-12-03 | The public network `humanity` started on humanmemoryprotocol.org from release v2.0.0 (commit 828ba96), checked with `release:verify --live` | Operator (decided), AI agent (done) |
 | 2026-12-03 | Old preview Worker `humanity-preview` and database `humanity-preview-2` deleted | Operator (decided), AI agent (done) |
+| 2026-12-03 | Old HMP 1 database `humanity-preview` deleted | Operator (decided), AI agent (done) |

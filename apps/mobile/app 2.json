@@ -1,0 +1,77 @@
+{
+  "expo": {
+    "name": "HUMANITY",
+    "slug": "humanity",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#080C12",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.humanmemoryprotocol.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "org.humanmemoryprotocol.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#080C12",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain"
+            ]
+          }
+        }
+      ],
+      "expo-localization",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SourceSerif4-Regular.ttf",
+            "./assets/fonts/SourceSerif4Subhead-Semibold.ttf",
+            "./assets/fonts/SourceSerif4Display-Semibold.ttf"
+          ]
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HUMANITY uses the photos you choose to send them in a chat. They are encrypted on this phone before they leave it.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "./modules/humanity-keys/app.plugin.js"
+    ],
+    "scheme": "humanity"
+  }
+}
