@@ -1,0 +1,4 @@
+# Public build settings of a signed release for the official deployment (no secrets here; docs/operations/RELEASES.md).
+# HMP 2 public network served by the relay at /v2.
+VITE_HMP2_NETWORK=humanity
+VITE_REPOSITORY_URL=https://github.com/arminkaimana/humanity
