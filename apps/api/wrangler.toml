@@ -33,7 +33,7 @@ ESPLORA_URL = "https://blockstream.info/api"
 binding = "DB"
 database_name = "humanity"
 # Set once by `wrangler d1 create humanity` (docs/operations/DEPLOYMENT.md step 1).
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "508d636f-a3b1-4d33-aebd-2c5d13218f24"
 migrations_dir = "../../packages/database/migrations"
 
 # Workers AI: Llama Guard 3 8B for the legal-only content check of memories.

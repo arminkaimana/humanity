@@ -263,6 +263,15 @@ main:focus {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
+.key-full {
+  margin-top: 0.4rem;
+}
+.key-full > div {
+  max-height: 9rem;
+  overflow: auto;
+  font-size: 0.75em;
+  margin-top: 0.3rem;
+}
 .break {
   overflow-wrap: anywhere;
   word-break: break-word;

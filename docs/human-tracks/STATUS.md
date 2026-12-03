@@ -17,7 +17,8 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | Security review | Independent review of protocol, node and website | Not commissioned (decided 2026-11-30); software labeled "not audited" | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
 | Counsel review (optional) | Website and future store apps | Not started | [PRIVACY.md](../../PRIVACY.md), [docs/legal/README.md](../legal/README.md) |
 | Destroy what HMP 1 and the old preview left | Four Witness keys and one publisher key, now useless; the old Worker `humanity-preview` and its D1 database `humanity-preview-2` (three unused HMP 1 secrets) | Waiting for operator: `npx wrangler delete --name humanity-preview` after the official deployment holds the domain, `npx wrangler d1 delete humanity-preview-2`, then destroy the five keys | — |
-| First release keys | Releases must be signed before the public network (SPECIFICATION Section 10) | Waiting for operator: an Ed25519 key on a hardware or offline device and a post-quantum ssh-mldsa44-ed25519 key offline, fingerprints published in two places | [RELEASES.md](../operations/RELEASES.md) |
+| First release keys | Releases must be signed before the public network (SPECIFICATION Section 10) | Done 2026-12-03 in software on the operator's computer (SECURITY.md rule 3 exception); to be replaced by a hardware Ed25519 key and an offline post-quantum key | [RELEASES.md](../operations/RELEASES.md) |
+| Security contact | Reports must reach maintainers privately | Done 2026-12-03: GitHub private vulnerability reporting enabled | [SECURITY.md](../../SECURITY.md) |
 | Independence Test | Proof that the network works without its creators | Not started (needs the public network and independent operators) | [INDEPENDENCE_TEST.md](../../INDEPENDENCE_TEST.md) |
 
 ## Log
@@ -28,3 +29,4 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | 2026-11-30 | HMP 1 retired (HIP-0001); tracks replaced by this list. Test relay and website on `humanity-preview-3` deployed with operator approval | AI agent (prepared), operator (decided) |
 | 2026-11-30 | Step 6 decided by an AI agent under the operator's delegation; release tooling and launch steps prepared; launch left to the operator | AI agent (decided, prepared), operator (delegated) |
 | 2026-12-02 | The operator decided the project has no test network; documents and configuration describe only the production deployment | Operator (decided), AI agent (prepared) |
+| 2026-12-03 | Release keys created, security contact enabled, D1 database `humanity` created; the operator delegated the launch to an AI agent | Operator (decided), AI agent (done) |

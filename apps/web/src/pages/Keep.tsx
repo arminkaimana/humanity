@@ -1,7 +1,7 @@
 import { useI18n } from "../i18n";
 import { config, network } from "../relay";
 import { useLoad } from "../lib/useLoad";
-import { CopyButton, NetworkNotice } from "../components/common";
+import { CopyButton, Field, NetworkNotice } from "../components/common";
 
 function Command({ text }: { text: string }) {
   return (
@@ -57,6 +57,13 @@ humanity node announce --config ./hmp2-relay/node.json --endpoint https://YOUR-H
 python3 -I verifiers/python/hmp2_verify.py archive ./hmp2-archive`}
       />
       <p className="muted">{t("keep.soon")}</p>
+
+      <h2 id="releases">{t("keep.releaseKeys")}</h2>
+      <p>{t("keep.releaseKeysBody")}</p>
+      <dl>
+        <Field label="release@humanmemoryprotocol.org (Ed25519)" value="SHA256:xgiWYcdP5kgn6Hv1wu0b64joBe5qn5q6wMWrzq93rjQ" mono />
+        <Field label="release-pq@humanmemoryprotocol.org (ML-DSA-44 + Ed25519)" value="SHA256:ueKxUtnLvWjkRsJ6nb4rndVH5RNPApPuiXZi5CGAgIs" mono />
+      </dl>
     </section>
   );
 }

@@ -125,6 +125,8 @@ export const en = {
   "review.title": "Review before signing",
   "review.lead": "This is everything that will become public, exactly as it will be signed. Nothing else about you is sent.",
   "review.authorKey": "Author key (public)",
+  "review.keyId": "Key id {id}",
+  "review.fullKey": "Show the whole public key ({n} characters, post-quantum)",
   "review.difficulty": "Proof of work",
   "review.difficultyValue": "{bits} bits (takes a few seconds)",
   "review.understand": "Before you sign",
@@ -221,6 +223,8 @@ export const en = {
   "keep.export": "Make an archive you can store anywhere",
   "keep.exportBody": "An export is a folder of plain JSON files that anyone can verify, now or in a hundred years.",
   "keep.soon": "A phone app with a built-in Guardian, sealed letters and private chats is being prepared. It is not in any app store yet; until then, these commands are the way.",
+  "keep.releaseKeys": "Release signing keys",
+  "keep.releaseKeysBody": "Every release of this software is signed by both keys below; check their fingerprints against RELEASE_SIGNERS in the repository before trusting a release (docs/operations/RELEASES.md). The keys have no authority over any memory.",
 
   "network.title": "Network",
   "network.lead": "What this relay is, what it accepts, and what it holds. Other relays may decide differently.",

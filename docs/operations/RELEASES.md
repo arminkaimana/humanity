@@ -1,6 +1,6 @@
 # Reproducible, signed releases
 
-**Status:** Tooling implemented and checked: two builds of the same commit in different directories give the same bytes, signing with two keys and verification work with OpenSSH signatures (`tools/release/test/release.test.ts`, with throwaway keys), and a changed manifest, a missing signature or a key not in `RELEASE_SIGNERS` is rejected. No release has been signed yet: the two release keys must be created by the operator (below).
+**Status:** Tooling implemented and checked: two builds of the same commit in different directories give the same bytes, signing with two keys and verification work with OpenSSH signatures (`tools/release/test/release.test.ts`, with throwaway keys), and a changed manifest, a missing signature or a key not in `RELEASE_SIGNERS` is rejected. The two release keys were created on 2026-12-03 (fingerprints below and on the website's *Keep a copy* page).
 
 SPECIFICATION Section 10 requires releases to be signed and reproducible before the public network starts. A release is one commit of this repository built into:
 
@@ -71,7 +71,11 @@ Rules 3 to 8 of the key handling rules in [SECURITY.md](../../SECURITY.md) apply
    release-pq@humanmemoryprotocol.org namespaces="humanity-release",valid-after="YYYYMMDD" ssh-mldsa44-ed25519@openssh.com AAAA...
    ```
    Verification refuses any other identity, a key type other than these, and a file without a key for each identity.
-4. Publish both fingerprints (`ssh-keygen -lf FILE.pub`) through at least two independent channels before the first release, for example the repository and the website's *Keep a copy* page.
+4. Publish both fingerprints (`ssh-keygen -lf FILE.pub`) through at least two independent channels before the first release, for example the repository and the website's *Keep a copy* page. The current keys:
+   - `release@humanmemoryprotocol.org`, Ed25519: `SHA256:xgiWYcdP5kgn6Hv1wu0b64joBe5qn5q6wMWrzq93rjQ`
+   - `release-pq@humanmemoryprotocol.org`, ML-DSA-44 + Ed25519: `SHA256:ueKxUtnLvWjkRsJ6nb4rndVH5RNPApPuiXZi5CGAgIs`
+
+   Both were generated on the operator's computer without a hardware token (SECURITY.md, rule 3, exception of 2026-12-03) and are to be replaced by a hardware and an offline key.
 5. If a key is lost or compromised, publish a security advisory, remove it from `RELEASE_SIGNERS` and add a new one. Old releases stay verifiable by rebuilding.
 
 The release keys have no authority over the archive. It cannot sign, change or remove any memory.

@@ -1,16 +1,13 @@
 # Security Policy
 
-**Status:** Draft. HMP 2 is implemented; nothing has been audited and no release has been made. Releases are reproducible and signed with OpenSSH signatures ([docs/operations/RELEASES.md](docs/operations/RELEASES.md)); the keys allowed to sign them are listed in [RELEASE_SIGNERS](RELEASE_SIGNERS).
+**Status:** Draft. HMP 2 is implemented; nothing has been audited. Releases are reproducible and signed with OpenSSH signatures ([docs/operations/RELEASES.md](docs/operations/RELEASES.md)); the keys allowed to sign them are listed in [RELEASE_SIGNERS](RELEASE_SIGNERS).
 
 ## Reporting a vulnerability
 
-**security contact: to be published by the project operator before launch**
-
-Until a contact is published:
+Report privately through GitHub: **Security › Report a vulnerability** at https://github.com/arminkaimana/humanity/security/advisories/new. Only the repository's maintainers see the report.
 
 - Do not open a public issue for a vulnerability that could harm users, authors, relay or Guardian operators, or the integrity of the archive.
-- If the repository host offers private vulnerability reporting, use it.
-- Otherwise, open a public issue that says only that you have a security report and asks for a private channel. Do not include details.
+- If you cannot use GitHub, open a public issue that says only that you have a security report and asks for a private channel. Do not include details.
 
 Please include:
 
@@ -80,7 +77,7 @@ HMP 2 has no role keys with authority over the archive. These rules apply to nod
 
 1. **Never commit keys.** No secret key, seed, mnemonic, API token, payment credential or `.env` file with secrets is ever committed to any repository, including private ones, including in history. Secret scanning runs in CI.
 2. **Never include keys in exports, logs, crash reports or archive packages.**
-3. **Generate release signing keys offline or in hardware.**
+3. **Generate release signing keys offline or in hardware.** Exception, decided by the operator on 2026-12-03: the first two release keys were generated on the operator's computer, without a hardware token, because the launch was not to wait for one. They are to be replaced by a hardware Ed25519 key and an offline post-quantum key, announced with their fingerprints.
 4. **One key, one purpose, one network.** Never reuse a key across nodes, purposes or networks (test and public).
 5. **Signing keys never enter CI.** CI may build and test; signing of releases happens on operator-controlled systems.
 6. **Publish fingerprints** of release keys through several independent channels before use.

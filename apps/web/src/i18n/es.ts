@@ -127,6 +127,8 @@ export const es: Messages = {
   "review.title": "Revisa antes de firmar",
   "review.lead": "Esto es todo lo que se hará público, exactamente como se firmará. No se envía nada más sobre ti.",
   "review.authorKey": "Clave de autor (pública)",
+  "review.keyId": "Identificador de la clave {id}",
+  "review.fullKey": "Mostrar toda la clave pública ({n} caracteres, poscuántica)",
   "review.difficulty": "Prueba de trabajo",
   "review.difficultyValue": "{bits} bits (tarda unos segundos)",
   "review.understand": "Antes de firmar",
@@ -223,6 +225,8 @@ export const es: Messages = {
   "keep.export": "Crear un archivo que puedas guardar donde quieras",
   "keep.exportBody": "Una exportación es una carpeta de archivos JSON simples que cualquiera puede verificar, hoy o dentro de cien años.",
   "keep.soon": "Se está preparando una aplicación para teléfonos con un Guardián integrado, cartas selladas y chats privados. Todavía no está en ninguna tienda de aplicaciones; mientras tanto, estos comandos son el camino.",
+  "keep.releaseKeys": "Claves de firma de versiones",
+  "keep.releaseKeysBody": "Cada versión de este programa está firmada por las dos claves de abajo; compara sus huellas con RELEASE_SIGNERS en el repositorio antes de confiar en una versión (docs/operations/RELEASES.md). Las claves no tienen ninguna autoridad sobre los mensajes.",
 
   "network.title": "Red",
   "network.lead": "Qué es este relé, qué acepta y qué guarda. Otros relés pueden decidir de otra manera.",

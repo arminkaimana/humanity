@@ -298,7 +298,18 @@ function Review({ net, info, body, keyPair, keyChoice, onEdit }: { net: string; 
           {body.origin && <Field label={t("memory.origin")} value={[body.origin.country ? countryName(body.origin.country, locale) : null, body.origin.region].filter(Boolean).join(", ")} />}
           {body.context_note && <Field label={t("write.note")} value={body.context_note} />}
           <Field label={t("memory.authorship")} value={t(`memory.authorship.${body.authorship}`)} />
-          <Field label={t("review.authorKey")} value={keyPair.publicKey} mono />
+          <Field
+            label={t("review.authorKey")}
+            value={
+              <>
+                <span className="mono break">{t("review.keyId", { id: keyPair.keyId })}</span>
+                <details className="key-full">
+                  <summary>{t("review.fullKey", { n: String(keyPair.publicKey.length) })}</summary>
+                  <div className="mono break">{keyPair.publicKey}</div>
+                </details>
+              </>
+            }
+          />
           <Field label={t("memory.claimed")} value={formatNow(locale)} />
           <Field label={t("review.difficulty")} value={t("review.difficultyValue", { bits: difficulty })} />
         </dl>
