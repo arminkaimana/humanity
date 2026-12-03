@@ -85,7 +85,7 @@ HMP 2 has no role keys with authority over the archive. These rules apply to nod
 5. **Signing keys never enter CI.** CI may build and test; signing of releases happens on operator-controlled systems.
 6. **Publish fingerprints** of release keys through several independent channels before use.
 7. **Backups** of keys worth keeping are encrypted, kept offline in at least two separate locations, and tested.
-8. **Compromise** of an author key is announced by the author with a `key_rotation` event (HMP-2 Section 4.3); compromise of a release key with a security advisory.
+8. **Compromise** of an author key is announced by the author with a `key_rotation` event (HMP-2 Section 4.3); compromise of either release key with a security advisory.
 9. **Author keys belong to authors.** The website and the tools create them on the author's device; the project never asks for them, never stores them and cannot recover them. Any request claiming to be from the project asking for a key file is fraudulent.
 10. **Administrative accounts** (cloud, DNS, registrar, repository host) use phishing-resistant multi-factor authentication such as passkeys or hardware security keys, are not shared, and grant no protocol authority.
 

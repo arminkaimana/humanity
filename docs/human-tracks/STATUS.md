@@ -17,7 +17,7 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | Security review | Independent review of protocol, node and website | Not commissioned (decided 2026-11-30); software labeled "not audited" | [THREAT_MODEL.md](../../THREAT_MODEL.md) |
 | Counsel review (optional) | Website and future store apps | Not started | [PRIVACY.md](../../PRIVACY.md), [docs/legal/README.md](../legal/README.md) |
 | Destroy what HMP 1 and the old preview left | Four Witness keys and one publisher key, now useless; the old Worker `humanity-preview` and its D1 database `humanity-preview-2` (three unused HMP 1 secrets) | Waiting for operator: `npx wrangler delete --name humanity-preview` after the official deployment holds the domain, `npx wrangler d1 delete humanity-preview-2`, then destroy the five keys | — |
-| First release key | Releases must be signed before the public network (SPECIFICATION Section 10) | Waiting for operator: hardware or offline key, fingerprint published in two places | [RELEASES.md](../operations/RELEASES.md) |
+| First release keys | Releases must be signed before the public network (SPECIFICATION Section 10) | Waiting for operator: an Ed25519 key on a hardware or offline device and a post-quantum ssh-mldsa44-ed25519 key offline, fingerprints published in two places | [RELEASES.md](../operations/RELEASES.md) |
 | Independence Test | Proof that the network works without its creators | Not started (needs the public network and independent operators) | [INDEPENDENCE_TEST.md](../../INDEPENDENCE_TEST.md) |
 
 ## Log

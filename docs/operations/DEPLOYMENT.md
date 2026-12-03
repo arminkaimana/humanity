@@ -32,7 +32,7 @@ Run from the repository root with Node.js 22. The `wrangler` commands run in `ap
    ```
    Put the printed `database_id` into `[[d1_databases]]` in `apps/api/wrangler.toml`, replacing the placeholder, and commit it.
 
-2. **Release key.** Create it on a hardware key and add it to `RELEASE_SIGNERS` ([RELEASES.md](RELEASES.md), "The release key"). Publish its fingerprint in two independent places.
+2. **Release keys.** Create the Ed25519 key on a hardware key and the post-quantum `ssh-mldsa44-ed25519` key offline, and add both to `RELEASE_SIGNERS` ([RELEASES.md](RELEASES.md), "The release keys"). Publish both fingerprints in two independent places.
 
 3. **Publish the source.** Merge into `main`, so the released commit is public, and wait for CI, including the reproducibility check.
 
@@ -40,10 +40,10 @@ Run from the repository root with Node.js 22. The `wrangler` commands run in `ap
    ```bash
    pnpm install --frozen-lockfile
    pnpm release:build
-   pnpm release:sign --key ~/.ssh/humanity_release
+   pnpm release:sign --key ~/.ssh/humanity_release --pq-key ~/.ssh/humanity_release_pq
    pnpm release:verify
    git tag -s v2.0.0 -m "HUMANITY 2.0.0" && git push origin v2.0.0
-   gh release create v2.0.0 release/humanity-release.json release/humanity-release.json.sig tools/humanity-cli/dist/humanity.mjs --title "HUMANITY 2.0.0" --notes "Signed, reproducible release. Verify: docs/operations/RELEASES.md"
+   gh release create v2.0.0 release/humanity-release.json release/humanity-release.json.sig release/humanity-release.json.pq.sig tools/humanity-cli/dist/humanity.mjs --title "HUMANITY 2.0.0" --notes "Signed, reproducible release. Verify: docs/operations/RELEASES.md"
    ```
 
 5. **Database tables and the secret.**
