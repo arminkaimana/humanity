@@ -30,7 +30,8 @@ const PQ_SIGNER = "release-pq@humanmemoryprotocol.org";
 /** Key types allowed for each signer identity in RELEASE_SIGNERS. */
 const KEY_TYPES = {
   [SIGNER]: ["sk-ssh-ed25519@openssh.com", "ssh-ed25519"],
-  [PQ_SIGNER]: ["ssh-mldsa44-ed25519@openssh.com"],
+  // OpenSSH 10.5 names the type with the @openssh.com suffix; 10.6 uses the standard name without it.
+  [PQ_SIGNER]: ["ssh-mldsa44-ed25519@openssh.com", "ssh-mldsa44-ed25519"],
 };
 const FORMAT = "humanity-release-1";
 

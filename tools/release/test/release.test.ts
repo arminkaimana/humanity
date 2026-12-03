@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const SCRIPT = join(__dirname, "../release.mjs");
 const keyTypes = spawnSync("ssh", ["-Q", "key"], { encoding: "utf8" }).stdout ?? "";
-const hasMldsa = keyTypes.includes("ssh-mldsa44-ed25519@openssh.com");
+const hasMldsa = keyTypes.split("\n").some((t) => t.trim() === "ssh-mldsa44-ed25519@openssh.com" || t.trim() === "ssh-mldsa44-ed25519");
 if (!hasMldsa && process.env.HUMANITY_REQUIRE_RELEASE_SIGNATURES === "1") throw new Error("CI requires OpenSSH 10.5 or later for the release signature test");
 if (!hasMldsa) console.warn("Release signature tests skipped: this OpenSSH has no ssh-mldsa44-ed25519 keys (needs 10.5 or later)");
 
