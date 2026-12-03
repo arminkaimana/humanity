@@ -8,6 +8,8 @@ The official deployment of HUMANITY is one Cloudflare Worker, `humanity` (`apps/
 
 Cloudflare is a convenient host, never a dependency: the same relay runs anywhere with `humanity node start` ([HMP2_NODE.md](HMP2_NODE.md)).
 
+**Status:** Running since 2026-12-03, release v2.0.0 (commit 828ba96), D1 database `humanity`. The website files were checked against the signed release with `release:verify --live`.
+
 Publishing on `humanity` is irreversible: once a memory or letter is accepted, anyone can copy and keep it. Every deployment is a signed, reproducible release ([RELEASES.md](RELEASES.md)) and is run by the operator.
 
 ## Configuration

@@ -6,13 +6,13 @@ HUMANITY is an open protocol for messages to future generations, and the tools t
 
 Created by a human. Preserved by humanity. Returned to every human.
 
-## Status (2026-12-02)
+## Status (2026-12-03)
 
 | Part | State |
 | --- | --- |
 | Protocol HMP 2 ([specification](docs/specification/HMP-2.md), [HIP-0001](docs/hips/hip-0001-permissionless-memory-protocol.md)) | Draft, implemented twice (TypeScript and an independent Python verifier) with shared test vectors; not audited |
 | Node with Relay and Guardian modes (`humanity node`) | Implemented, tested end to end over HTTP |
-| Official deployment ([humanmemoryprotocol.org](https://humanmemoryprotocol.org)): the website and the relay of the network `humanity` | Built and configured: write, hold, publish, read, retract, verify; carries sealed letters and chat messages. Deployed by the operator from a signed release ([DEPLOYMENT.md](docs/operations/DEPLOYMENT.md)) |
+| Official deployment ([humanmemoryprotocol.org](https://humanmemoryprotocol.org)): the website and the relay of the network `humanity` | **Running since 2026-12-03**, release [v2.0.0](https://github.com/arminkaimana/humanity/releases/tag/v2.0.0) (signed, reproducible): write, hold, publish, read, retract, verify; carries sealed letters and chat messages with post-quantum signatures ([DEPLOYMENT.md](docs/operations/DEPLOYMENT.md)) |
 | App for iOS and Android (`apps/mobile`) | Built: chats with bots, photos and files, several devices; notes in the person's cloud; sealed letters; public memories; a built-in Guardian. Not yet in the app stores |
 | HMP 1 (publisher, Witness quorum, governance) | Retired on 2026-11-30; preserved at tag `hmp1-final` |
 

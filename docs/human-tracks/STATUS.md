@@ -8,7 +8,7 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 
 | Item | Why | Status | Prepared material |
 | --- | --- | --- | --- |
-| Start the public network `humanity` | Irreversible: published memories can be copied indefinitely | Decided 2026-11-30; waiting for the operator to deploy | [DEPLOYMENT.md](../operations/DEPLOYMENT.md) |
+| Start the public network `humanity` | Irreversible: published memories can be copied indefinitely | Done 2026-12-03: release v2.0.0 deployed on humanmemoryprotocol.org by an AI agent under the operator's delegation | [DEPLOYMENT.md](../operations/DEPLOYMENT.md) |
 | Official relay policy | Proof of work, rate limit, content check | Decided: 16 bits for memories, 100 events per client per day, content check on | `HMP2_POLICY_JSON` in `apps/api/wrangler.toml` |
 | OpenTimestamps submission | Proof of time; contacts public calendars | Decided: on for `humanity` | `ANCHORING_ENABLED`, `ESPLORA_URL` |
 | Independent relays and Guardians | The network must not depend on one deployment | Not started | [HMP2_NODE.md](../operations/HMP2_NODE.md), the website's *Keep a copy* page |
@@ -30,3 +30,4 @@ HMP 2 needs no legal entity, foundation, Witness recruitment, moderation operato
 | 2026-11-30 | Step 6 decided by an AI agent under the operator's delegation; release tooling and launch steps prepared; launch left to the operator | AI agent (decided, prepared), operator (delegated) |
 | 2026-12-02 | The operator decided the project has no test network; documents and configuration describe only the production deployment | Operator (decided), AI agent (prepared) |
 | 2026-12-03 | Release keys created, security contact enabled, D1 database `humanity` created; the operator delegated the launch to an AI agent | Operator (decided), AI agent (done) |
+| 2026-12-03 | The public network `humanity` started on humanmemoryprotocol.org from release v2.0.0 (commit 828ba96), checked with `release:verify --live` | Operator (decided), AI agent (done) |
