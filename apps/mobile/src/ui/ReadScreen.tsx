@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
+import * as v2 from "@humanity/protocol/v2";
 import type { MessageKey } from "../i18n";
 import type { VerifiedMemory } from "../logic/relay";
-import { Button, Empty, Icon, Loading, Meta, Notice, P, Screen, useTheme } from "./components";
+import { Button, Empty, Icon, Loading, Meta, Notice, P, Screen, confirmAlert, useTheme } from "./components";
+import { SettingsStore } from "../logic/settings";
+import { hideAuthor, hideMemory, isHidden, loadHidden, reportUrl, type Hidden } from "../logic/hidden";
 import { useApp } from "./context";
 import { formatDate } from "./format";
 import { MemoryView, recipientText } from "./MemoryView";
@@ -10,7 +13,19 @@ import { NetworkBanner } from "./NetworkBanner";
 import { S, TYPE } from "./theme";
 
 export function ReadScreen() {
-  const { t, locale, relay } = useApp();
+  const { t, locale, relay, personalDb } = useApp();
+  const [hidden, setHidden] = useState<Hidden>({ memories: [], authors: [] });
+  useEffect(() => {
+    void loadHidden(new SettingsStore(personalDb)).then(setHidden);
+  }, [personalDb]);
+  const settings = () => new SettingsStore(personalDb);
+  const actions = (m: VerifiedMemory) =>
+    confirmAlert(t("read.actions"), undefined, [
+      { text: t("read.hideMemory"), onPress: () => void hideMemory(settings(), m.id).then(setHidden) },
+      { text: t("read.hideAuthor"), onPress: () => void hideAuthor(settings(), v2.keyIdOf(m.event.author)).then(setHidden) },
+      { text: t("read.report"), style: "destructive", onPress: () => void Linking.openURL(reportUrl(m.id, m.event.network)) },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
   const theme = useTheme();
   const [items, setItems] = useState<VerifiedMemory[]>([]);
   const [rejected, setRejected] = useState(0);
@@ -53,7 +68,7 @@ export function ReadScreen() {
       ) : null}
       {rejected > 0 ? <Notice kind="warning">{t("read.rejected", { n: rejected })}</Notice> : null}
       {!loading && !error && items.length === 0 ? <Empty>{t("read.empty")}</Empty> : null}
-      {items.map((m) => {
+      {items.filter((m) => !isHidden(hidden, m.id, v2.keyIdOf(m.event.author))).map((m) => {
         const b = m.event.body;
         const expanded = open === m.id;
         const author = b.display_name ?? t("common.anonymous");
@@ -77,10 +92,11 @@ export function ReadScreen() {
                 {b.context_note ? <Meta label={t("write.note")} value={b.context_note} /> : null}
                 <Meta label={t("read.claimed")} value={formatDate(m.event.created_at, locale)} />
                 <Meta label={t("read.authorship")} value={t(`memory.authorship.${b.authorship}` as MessageKey)} />
-                <Meta label={t("read.author")} value={m.event.author} mono />
+                <Meta label={t("read.author")} value={t("review.keyId", { id: v2.keyIdOf(m.event.author) })} mono />
                 <Meta label={t("read.id")} value={m.id} mono />
                 <Meta label={t("read.network")} value={m.event.network} />
                 <Meta label={t("read.relay")} value={relay.baseUrl} mono />
+                <Button kind="plain" label={t("read.actions")} icon="flag-outline" onPress={() => actions(m)} full={false} />
               </View>
             ) : null}
           </View>

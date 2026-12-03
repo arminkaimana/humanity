@@ -34,6 +34,7 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 - **Key packages** are published as `key_package` events signed by the messaging key; the MLS credential names that key, and receivers check it.
 - **Messages** are `mls_message` events signed with a fresh key each, in mailboxes derived from MLS secrets (a Welcome mailbox per KeyPackage, a group mailbox per epoch).
 - **Cipher suite 0xF018** (X-Wing, ChaCha20-Poly1305, SHA-256, ML-DSA-65; HIP-0004). It runs without WebCrypto (Hermes in React Native): hashing, ML-DSA and the AEAD come from ts-mls's noble provider, HPKE from hpke-js with its X-Wing KEM, and HMAC, HKDF and random bytes from `@noble/hashes`. A test checks that it interoperates with ts-mls's standard implementation. The OpenMLS interop test uses classical suite 3, because OpenMLS has no ML-DSA suite yet.
+- **Blocking.** `block(key)` hides a person's messages, leaves chats with only them and ignores new ones; it stays on the device (HIP-0003 Section 7, requirement 3).
 - **Messages in parts.** An MLS message longer than 16384 bytes (a Welcome with several post-quantum members, for example) is sent as up to 64 parts and reassembled by SHA-256, with false parts ignored (HMP-2 Section 4.10).
 
 ## Members, leaving and removal

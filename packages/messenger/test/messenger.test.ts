@@ -278,3 +278,38 @@ describe("long MLS messages in parts (HMP-2 Section 4.10)", () => {
     }
   });
 });
+
+describe("blocking", () => {
+  it("hides a blocked person, leaves chats with only them and ignores new ones", async () => {
+    const r = await relay();
+    const { m: alice } = await person(r);
+    const { m: bob } = await person(r);
+    const { m: carol } = await person(r);
+
+    const direct = await bob.createChat([alice.me]);
+    await bob.sendText(direct, "Hello Alice");
+    const group = await carol.createChat([alice.me, bob.me]);
+    await bob.sync();
+    await bob.sendText(group, "Bob in the group");
+    await carol.sync();
+    await carol.sendText(group, "Carol in the group");
+    expect((await alice.sync()).joined.sort()).toEqual([direct, group].sort());
+
+    await alice.block(bob.me);
+    expect(await alice.blocked()).toEqual([bob.me]);
+    // The direct chat is left and hidden; the group goes on without Bob's messages.
+    expect((await alice.chats()).map((c) => c.id)).toEqual([group]);
+    expect((await alice.messages(group)).filter((x) => x.kind === "text").map((x) => x.text)).toEqual(["Carol in the group"]);
+    await bob.sync();
+    expect((await bob.chats()).find((c) => c.id === direct)!.members).toEqual([]);
+
+    // A new chat from Bob alone is left as soon as it arrives.
+    const again = await bob.createChat([alice.me]);
+    await bob.sendText(again, "Are you there?");
+    expect((await alice.sync()).joined).toEqual([]);
+    expect((await alice.chats()).map((c) => c.id)).toEqual([group]);
+
+    await alice.unblock(bob.me);
+    expect((await alice.messages(group)).filter((x) => x.kind === "text").map((x) => x.text)).toEqual(["Bob in the group", "Carol in the group"]);
+  });
+});
