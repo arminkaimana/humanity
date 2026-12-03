@@ -1,133 +1,36 @@
 # Roadmap
 
-**Status:** The project is at Milestone 0. Nothing below is a promise of dates. Milestones are sequential gates: a milestone is complete only when its deliverables exist and are tested, not when they are described. Source: specification Sections 29, 31, 44.
+Direction decided on 2026-11-30 ([HIP-0001](docs/hips/hip-0001-permissionless-memory-protocol.md)): a permissionless protocol, a small community, useful local-first applications, and a founder who becomes one participant among others.
 
-Human-dependent tracks (H1–H8) run in parallel with every milestone and are tracked in [docs/human-tracks/STATUS.md](docs/human-tracks/STATUS.md).
+| # | Step | State |
+| --- | --- | --- |
+| 1 | HIP-0001 and the HMP 2 specification | Done (draft) |
+| 2 | Test vectors; TypeScript implementation; independent Python verifier | Done |
+| 3 | Node with Relay and Guardian modes; timestamps; export and import | Done |
+| 4 | First relay and the website on HMP 2 | Done |
+| 5 | Removal of HMP 1 from the code and documents (tag `hmp1-final`) | Done |
+| 6 | The official deployment of the network `humanity` on humanmemoryprotocol.org | Decided 2026-11-30; built and configured, with reproducible signed releases; deployed by the operator ([DEPLOYMENT.md](docs/operations/DEPLOYMENT.md)) |
+| 7 | App for phones and computers with a built-in Guardian | Redirected 2026-12-01 ([HIP-0002](docs/hips/hip-0002-sealed-letters-and-durable-personal-data.md)): notes move to the person's encrypted cloud, letters become sealed HMP events, and a messenger with developer bots is required. Built so far in `apps/mobile` (iOS and Android): notes in the person's cloud through the phone's own mechanisms (iCloud with keys in iCloud Keychain, which waits for the operator's iCloud container; the phone's Google backup with keys in Block Store on Android), a note turned into a letter, sealed letters in HMP (sealing, 24-hour hold, sending, retraction, opening by link and code on the date; checked in the iOS Simulator against a local relay), share-menu capture, public memories with the hold, verified reading, the opt-in Guardian with background sync, device-to-device transfer; checked in the iOS Simulator and an Android emulator. Not published to any store |
+| 8 | Independence Test ([INDEPENDENCE_TEST.md](INDEPENDENCE_TEST.md)) | Planned, after step 6 |
 
----
+## Step 6: decisions of 2026-11-30
 
-## MVP milestones
+The operator delegated these decisions to an AI agent on 2026-11-30 and chose to require signed, reproducible releases before the launch (SPECIFICATION Section 10).
 
-### Milestone 0 — Project foundation
+1. **The public network.** On humanmemoryprotocol.org, from a signed release: [DEPLOYMENT.md](docs/operations/DEPLOYMENT.md). On 2026-12-02 the operator decided the project has no test network.
+2. **Relay policy.** 16 bits of proof of work for memories, 8 for other kinds, 100 accepted events per client per day, legal-only content check on (moderation policy 2.0).
+3. **Timestamping.** On: public OpenTimestamps calendars, Bitcoin headers from Blockstream's Esplora. Both receive hashes only and can be replaced.
+4. **Independent relays and Guardians.** Invited openly by the documentation and the website's *Keep a copy* page. Inviting specific people or institutions is left to the operator: agents do not contact people.
+5. **Reviews.** Not commissioned now; they need people and money. The software stays labeled "not audited" until an independent review is done.
+6. **Old keys.** The five HMP 1 keys kept by the operator outside the repository, and the old Worker `humanity-preview` with three unused HMP 1 secrets, are to be destroyed by the operator ([STATUS.md](docs/human-tracks/STATUS.md)), because it is a permanent deletion.
 
-- Repository scaffold.
-- AGENTS.md.
-- Architecture documentation.
-- Threat model ([THREAT_MODEL.md](THREAT_MODEL.md)).
-- Protocol specification draft ([PROTOCOL.md](PROTOCOL.md)).
-- Dependency inventory.
-- Implementation task board.
-- **v1.1:** domain separator registry; legal framework drafts ([docs/legal/](docs/legal/LEGAL_FRAMEWORK.md)); moderation governance draft ([docs/moderation/MODERATION_GOVERNANCE.md](docs/moderation/MODERATION_GOVERNANCE.md)); human-track board.
+Done by the agent: release tooling ([RELEASES.md](docs/operations/RELEASES.md)) with a reproducibility check in CI, the production Worker `humanity`, the release build of the website. Left for the operator: the release key, the D1 database, merging and deploying (DEPLOYMENT.md).
 
-### Milestone 1 — Verifiable protocol
+## Step 7 in more detail
 
-- Genesis manifest.
-- Canonical message schemas.
-- Hashing.
-- Merkle trees.
-- Signature implementation.
-- Block validation.
-- Independent test vectors.
-- **v1.1:** entry digests; redaction-compatible body hash; lineage tag derivation; author and moderation attestations; Python reference verifier passing the same test vectors.
+One app that people want to share, useful with no other users. HMP is the only protocol of the project.
 
-Do not proceed until deterministic protocol tests pass.
-
-### Milestone 2 — Application platform
-
-- Public frontend.
-- Submission API.
-- Temporary storage.
-- Moderation pipeline.
-- Administrative review.
-- Public search interface.
-- **v1.1:** withdrawal window; lineage capsule and author key flows in the browser; keepsake certificate; low-bandwidth mode; moderation operator tooling with attestations.
-
-### Milestone 3 — Publication engine
-
-- Durable coordinator.
-- Block generation.
-- Publisher signing.
-- Witness certification.
-- Crash-safe state machine.
-- Public certificates.
-- **v1.1:** block entries with attestations; suppression notice handling.
-
-### Milestone 4 — Preservation network
-
-- Guardian Node.
-- IPFS integration.
-- Arweave adapter.
-- OpenTimestamps integration.
-- Archive exports.
-- Network health monitoring.
-- **v1.1:** offline Humanity Reader; Era Context Archive release pipeline; institutional deposit tooling with at least one completed deposit.
-
-### Milestone 5 — Independent governance
-
-- Governance certificates.
-- Witness membership rules.
-- Publisher succession.
-- Portable deployment.
-- Independent archive reconstruction.
-- **v1.1:** moderation operator succession; collection curator governance.
-
-### Milestone 6 — Genesis Test
-
-- Infrastructure disappearance simulation.
-- Complete archive reconstruction.
-- Cryptographic integrity verification.
-- Publisher succession.
-- Continued publication.
-- Documented actual results ([GENESIS_TEST.md](GENESIS_TEST.md)).
-- **v1.1:** moderation succession; recovery from an institutional deposit.
-
-### Milestone 7 — Release readiness
-
-- Security review findings.
-- Privacy and moderation documentation.
-- Deployment guide.
-- Operational runbooks.
-- Budget configuration.
-- Release artifacts.
-- Public documentation.
-- Known limitations.
-- **v1.1:** counsel-reviewed legal documents; Founding Collection ready for launch; partner-assisted submission with at least one partner.
-
-External dependencies, independent operators, legal review and production credentials require human participation. Each milestone report lists these blockers explicitly.
-
----
-
-## After MVP validation
-
-These phases are directions to investigate, not commitments.
-
-### Phase 2 — Community expansion
-
-- Additional languages.
-- Independent regional mirrors.
-- Guardian desktop application.
-- Improved peer discovery.
-- More independent publishers under a reviewed coordination model.
-- Historical collections.
-
-### Phase 3 — Intergenerational communication
-
-New archival messages may reference historical message identifiers, so that a person in a later century can respond to a message from this one. The response is a new immutable record; the original is never changed. Conversations across generations, not social media threads.
-
-### Phase 4 — Multimedia preservation
-
-- Photographs, audio recordings, video, scanned historical documents.
-- Open media format policies.
-- Larger archival packages.
-
-### Phase 5 — Experimental sealed capsules
-
-Investigate time-lock encryption and distributed key-release mechanisms. No promise that any cryptographic network or algorithm will remain operational or secure for centuries.
-
-### Phase 6 — Protocol decentralization
-
-Evaluate established consensus implementations, federated publication and independently operated admission mechanisms. No new consensus mechanism unless formally specified, reviewed and tested.
-
-### Phase 7 — Physical preservation
-
-Investigate archival optical media, ceramic and quartz-based storage, long-term library deposits, geographically distributed offline archives and international cultural partnerships. Physical thousand-year preservation is a roadmap objective, not an MVP promise.
+1. **Notes in the person's cloud.** Through the phone's own mechanisms: iCloud on Apple devices, the phone's Google backup on Android, keys in iCloud Keychain or Block Store; a new phone recovers everything without signing in to anything in the app. Real iCloud needs the operator's Apple iCloud container.
+2. **Sealed letters in HMP** (HIP-0002): a note can become a letter or part of one; letters open after a date, for key holders or whoever has the letter code; protocol vectors in two implementations first.
+3. **Messenger with bots for developers:** MLS (RFC 9420) over HMP Relays in transient events that expire and are never archived, specified in [HIP-0003](docs/hips/hip-0003-messaging-over-hmp.md) (Draft). Done: the `key_package` and `mls_message` kinds with vectors in TypeScript and Python, and the holder rules in the node. Also done: `packages/messenger` (MLS with ts-mls over HMP), the Chats tab in the app with contact cards and a bot warning, and an example bot; checked in the iOS Simulator against a local relay. Leaving and removing members, with handover when the creator leaves, are done too. Interoperability with OpenMLS is tested in CI. Notifications (background checks, no push service) and single-use key packages are done. Photos and files and several devices per person are done too. Instant push needs the project's own server.
+4. Share-menu capture, public memories, verified reading, opt-in Guardian, export: done.

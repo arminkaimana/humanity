@@ -4,7 +4,7 @@ Rules for every AI agent and human contributor working in this repository. Read 
 
 ## Source of truth
 
-- `docs/specification/SPECIFICATION.md` is the authoritative specification. When code and specification disagree, the specification wins until it is changed.
+- `docs/specification/SPECIFICATION.md` (version 2.0) is the authoritative specification and `docs/specification/HMP-2.md` the only protocol definition. HMP 1 is retired (HIP-0001) and preserved at the git tag `hmp1-final`. When code and specification disagree, the specification wins until it is changed.
 - Change the specification only through a reviewed commit that also updates `docs/specification/CHANGELOG.md`.
 - Specification changes may strengthen requirements. Do not remove, weaken, or postpone a requirement without explicit approval from the project operator, recorded in the changelog.
 - There is exactly one protocol definition. Do not duplicate protocol constants, schemas, or domain separators across packages.
@@ -21,6 +21,8 @@ The full list is in Section 3 of the specification. In short:
 
 - No cryptocurrency, token, NFT, advertising, data sale, or engagement mechanics.
 - No founder-controlled master key, hidden administrative access, or silent modification of history.
+- No permission, account or central operator required to create, relay, keep or verify public memories (HMP 2).
+- Private data never enters the public protocol.
 - No permanent dependence on Cloudflare, GitHub, any single blockchain, or any single operator.
 - No fabricated messages or statistics presented as real.
 - No claim of guaranteed eternal storage.
@@ -39,7 +41,7 @@ The full list is in Section 3 of the specification. In short:
 
 - Provisioning paid infrastructure or spending money or cryptocurrency.
 - Publishing anything irreversible, including uploads to Arweave, IPFS pinning services, or institutional archives.
-- Production deployment.
+- Production deployment, and starting or publishing on the public network `humanity`.
 - Contacting people or organizations, creating accounts, or making commitments on behalf of the project.
 - Committing secrets, keys, or credentials. Never commit them at all.
 

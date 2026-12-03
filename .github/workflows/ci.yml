@@ -25,20 +25,51 @@ jobs:
       - name: Typecheck
         run: pnpm -r --if-present typecheck
       - name: Protocol vectors are deterministic
-        run: pnpm vectors && git diff --exit-code tests/protocol-vectors
-      - name: Tests (TypeScript, including the local Genesis Test)
+        run: pnpm vectors && git diff --exit-code tests/protocol-vectors && test -z "$(git status --porcelain tests/protocol-vectors)"
+      - name: OpenMLS member for the MLS interoperability test (HIP-0003 Section 8)
+        run: cargo build --release --locked --manifest-path tools/mls-interop/Cargo.toml
+      - name: Tests (TypeScript, including the end-to-end node test)
         run: pnpm test
+        env:
+          HUMANITY_REQUIRE_INTEROP: "1"
       - name: Independent Python verifier
         run: |
-          python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors
+          python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
           python3 -I -m unittest discover -s verifiers/python
-      - name: Web app and offline reader
+      - name: Independent implementation (letters, composite signatures) (Rust, HIP-0002 Section 10)
+        run: |
+          cargo build --release --locked --manifest-path verifiers/rust/Cargo.toml
+          verifiers/rust/target/release/hmp2-letters vectors tests/protocol-vectors/v2
+      - name: Web app
         run: |
           pnpm --filter @humanity/web build
           pnpm --filter @humanity/web run budget
-          pnpm --filter @humanity/reader run check
       - name: CLI bundle
         run: pnpm --filter @humanity/cli build
+
+  reproducible:
+    # SPECIFICATION Section 10: two builds of the same commit in different directories give the same bytes.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: First build
+        run: node tools/release/release.mjs build --out "$RUNNER_TEMP/a"
+      - name: Second build in another directory
+        run: |
+          git clone --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/second"
+          cd "$RUNNER_TEMP/second"
+          git checkout --quiet "$GITHUB_SHA"
+          pnpm install --frozen-lockfile
+          node tools/release/release.mjs build --out "$RUNNER_TEMP/b"
+      - name: Compare
+        run: diff "$RUNNER_TEMP/a/humanity-release.json" "$RUNNER_TEMP/b/humanity-release.json"
 
   docker:
     runs-on: ubuntu-latest
@@ -48,4 +79,6 @@ jobs:
       - name: Build the reference node image
         run: docker build -f infrastructure/docker/Dockerfile -t humanity-node .
       - name: Smoke test
-        run: docker run --rm humanity-node help
+        run: |
+          docker run --rm humanity-node help
+          mkdir -m 777 node && docker run --rm -v "$PWD/node:/node" humanity-node node init --dir /node --network humanity-ci --mode guardian

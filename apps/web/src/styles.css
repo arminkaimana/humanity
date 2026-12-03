@@ -263,6 +263,15 @@ main:focus {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
+.key-full {
+  margin-top: 0.4rem;
+}
+.key-full > div {
+  max-height: 9rem;
+  overflow: auto;
+  font-size: 0.75em;
+  margin-top: 0.3rem;
+}
 .break {
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -866,4 +875,72 @@ textarea {
 }
 .participant-list li p {
   margin: 0.15rem 0;
+}
+
+/* HMP 2 pages */
+input:not([type]) {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  max-width: 100%;
+}
+.form-field {
+  margin: 1.4rem 0;
+  border: 0;
+  padding: 0;
+}
+.form-field > label,
+.form-field > legend {
+  display: block;
+  font-weight: 600;
+  margin: 0.8rem 0 0.3rem;
+}
+.help {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0.2rem 0 0.4rem;
+}
+.inline-field {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0 1.7rem;
+}
+.inline-field input:not([type="file"]) {
+  width: auto;
+  min-width: 8rem;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.panel h3 {
+  margin-top: 0;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+.grid-3 .panel {
+  margin: 0;
+}
+.command-block {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.6rem 0 1rem;
+}
+.command-block .command {
+  flex: 1;
+  margin: 0;
+  overflow-x: auto;
 }

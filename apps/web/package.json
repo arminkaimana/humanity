@@ -1,6 +1,6 @@
 {
   "name": "@humanity/web",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Humanity public web application: write to the future, explore, verify.",
   "license": "Apache-2.0",
@@ -10,10 +10,10 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
     "budget": "node scripts/budget.mjs",
-    "build:preview": "vite build --mode preview"
+    "build:release": "vite build --mode release"
   },
   "dependencies": {
-    "@humanity/sdk": "workspace:*",
+    "@humanity/protocol": "workspace:*",
     "qrcode-generator": "2.0.4",
     "react": "18.3.1",
     "react-dom": "18.3.1"

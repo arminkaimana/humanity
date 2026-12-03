@@ -1,0 +1,17 @@
+{
+  "description": "lineage_tag = HEX(PBKDF2-HMAC-SHA256(family_secret, UTF8(\"HMP:LINEAGE:2\") || 0x00 || UTF8(network), 600000, 32)).",
+  "cases": [
+    {
+      "secret_hex": "000102030405060708090a0b0c0d0e0f",
+      "network": "humanity-test",
+      "iterations": 600000,
+      "tag": "8577e5ebbdd44ab6cc57ab1cd3de5a0a48b9239e5d35577f413fe5b80a855007"
+    },
+    {
+      "secret_hex": "000102030405060708090a0b0c0d0e0f",
+      "network": "humanity",
+      "iterations": 600000,
+      "tag": "3290dc9c16644f2eaf35f70e1dfc5bfa26f9d80d76f5bd5005dbf42059708df2"
+    }
+  ]
+}

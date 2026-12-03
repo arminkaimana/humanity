@@ -14,7 +14,10 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck",
     "vectors": "pnpm --filter @humanity/protocol run vectors",
-    "verify:python": "python3 -I verifiers/python/humanity_verify.py vectors tests/protocol-vectors"
+    "verify:python": "python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2",
+    "release:build": "node tools/release/release.mjs build",
+    "release:sign": "node tools/release/release.mjs sign",
+    "release:verify": "node tools/release/release.mjs verify"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
@@ -27,6 +30,13 @@
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "esbuild"
-    ]
+    ],
+    "packageExtensions": {
+      "drand-client@1.2.5": {
+        "dependencies": {
+          "@noble/hashes": "1.8.0"
+        }
+      }
+    }
   }
 }

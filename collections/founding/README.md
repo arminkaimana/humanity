@@ -1,5 +1,7 @@
 # Founding Collection
 
+> **HMP 2 note (2026-11-30).** In HMP 2 a collection is a signed `manifest` that anyone may publish (HMP-2 Section 4.4); it needs no curator authority. The consent process below still applies to any founding memories the project helps gather. Sections cited below refer to the HMP 1 specification preserved at tag `hmp1-final`.
+
 Source: specification Section 41. Track H5.
 
 ## Purpose
@@ -21,7 +23,7 @@ Writers may themselves choose to use AI assistance in writing their own message,
 ## Consent process
 
 1. **Invitation.** The person is invited, with explicit operator authorization for the outreach, and receives a plain-language explanation of what Humanity is.
-2. **Same consent as everyone.** The person reads, or has read aloud to them in their own language, the same publication terms and consent acknowledgments as ordinary authors (see [docs/legal/PUBLICATION_TERMS.md](../../docs/legal/PUBLICATION_TERMS.md)). Consent checkboxes are never preselected. Particular emphasis: the message will be public and may be impossible to delete.
+2. **Same consent as everyone.** The person reads, or has read aloud to them in their own language, the same explanation and confirmations as every author (SPECIFICATION.md Section 6.3). Consent checkboxes are never preselected. Particular emphasis: the message will be public and may be impossible to delete.
 3. **Age.** Adults only, except as the reviewed legal framework permits for minors.
 4. **No pressure, no payment for content.** Participation is voluntary. Nobody is paid for what they write, and nothing about the content is suggested beyond the open invitation to write to the future.
 5. **Writing.** The person writes their own message on the public form, or a partner helps (Section "Transcription").

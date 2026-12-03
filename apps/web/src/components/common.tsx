@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
-import type { MessageSummary } from "@humanity/sdk";
 import { useI18n, type MessageKey, type Translate } from "../i18n";
 import { Link } from "../router";
-import { errorMessage, isNetworkFailure } from "../api";
+import { RelayError, errorText, isPublicNetwork, type VerifiedMemory } from "../relay";
 import { countryName, languageName } from "../lib/countries";
 import { generationsFrom } from "../lib/recipient";
 
@@ -19,6 +18,12 @@ export function formatDate(iso: string | null | undefined, locale: string, withT
 
 export function formatNumber(n: number | undefined, locale: string): string {
   return n === undefined ? "" : new Intl.NumberFormat(locale).format(n);
+}
+
+export function formatBytes(n: number, locale: string): string {
+  if (n < 1024) return `${formatNumber(n, locale)} B`;
+  if (n < 1024 * 1024) return `${formatNumber(Math.round(n / 102.4) / 10, locale)} KiB`;
+  return `${formatNumber(Math.round(n / (1024 * 102.4)) / 10, locale)} MiB`;
 }
 
 export function recipientLabel(t: Translate, type: string, year: number | null | undefined): string {
@@ -55,7 +60,8 @@ export function Loading({ label }: { label?: string }) {
 
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n();
-  const text = isNetworkFailure(error) ? t("common.networkError") : t("common.error", { message: errorMessage(error) });
+  const network = error instanceof TypeError || (error instanceof RelayError && error.status >= 500);
+  const text = network ? t("common.networkError") : t("common.error", { message: errorText(error) });
   return (
     <div className="notice notice-error" role="alert">
       <p>{text}</p>
@@ -66,6 +72,11 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
       )}
     </div>
   );
+}
+
+export function NetworkNotice({ network }: { network: string }) {
+  const { t } = useI18n();
+  return <p className={`notice ${isPublicNetwork(network) ? "notice-quiet" : "notice-warning"}`}>{t(isPublicNetwork(network) ? "net.public" : "net.test", { network })}</p>;
 }
 
 export function CopyButton({ value, label }: { value: string; label?: string }) {
@@ -99,70 +110,38 @@ export function Field({ label, value, mono }: { label: string; value: ReactNode;
   );
 }
 
-/** A published message summary. Content is rendered as text only. */
-export type CardMessage = MessageSummary & { opened?: "ok" | "failed" };
-
-export function MessageCard({ m }: { m: CardMessage }) {
+/** A verified memory. Content is rendered as text only. */
+export function MemoryCard({ m }: { m: VerifiedMemory }) {
   const { t, locale } = useI18n();
-  const excerpt = m.content && m.content.length > 420 ? `${Array.from(m.content).slice(0, 400).join("")}…` : m.content;
+  const b = m.event.body;
+  const excerpt = b.content.length > 420 ? `${Array.from(b.content).slice(0, 400).join("")}…` : b.content;
   return (
     <article className="message-card">
       <header className="message-card-meta">
-        <span>{recipientLabel(t, m.recipient_type, m.recipient_year)}</span>
+        <span>{recipientLabel(t, b.recipient.type, b.recipient.year)}</span>
         <span aria-hidden="true">·</span>
-        <span>{codeLabel(t, "category", m.category)}</span>
+        <span>{codeLabel(t, "category", b.category)}</span>
       </header>
-      {m.sealed && (
-        <p className="message-sealed small">{t(m.opened === "ok" ? "card.sealedOpened" : m.opened === "failed" ? "card.sealedFailed" : "card.sealed")}</p>
-      )}
-      {m.content !== null ? (
-        <p className="message-text" dir="auto" lang={m.language}>
-          {excerpt}
-        </p>
-      ) : m.sealed ? null : (
-        <p className="message-unavailable">{m.suppressed ? t("card.suppressed", { scope: m.suppressed }) : t("msg.unavailable")}</p>
-      )}
+      <p className="message-text" dir="auto" lang={b.language}>
+        {excerpt}
+      </p>
       <footer className="message-card-meta">
-        <span dir="auto">{t("card.by", { name: authorLabel(t, m.identity_type, m.display_name) })}</span>
+        <span dir="auto">{t("card.by", { name: authorLabel(t, b.identity_type, b.display_name) })}</span>
         <span aria-hidden="true">·</span>
-        <span>{languageName(m.language, locale)}</span>
-        {m.country && (
+        <span>{languageName(b.language, locale)}</span>
+        {b.origin?.country && (
           <>
             <span aria-hidden="true">·</span>
-            <span>{countryName(m.country, locale)}</span>
+            <span>{countryName(b.origin.country, locale)}</span>
           </>
         )}
         <span aria-hidden="true">·</span>
-        <span>{t("card.recorded", { date: formatDate(m.created_at, locale) })}</span>
+        <span>{t("card.written", { date: formatDate(m.event.created_at, locale) })}</span>
       </footer>
-      <Link className="message-card-link" href={`/message/${m.message_id}`}>
+      <Link className="message-card-link" href={`/m/${m.id}`}>
         {t("card.read")}
-        <span className="visually-hidden"> {m.message_id.slice(0, 12)}</span>
+        <span className="visually-hidden"> {m.id.slice(0, 12)}</span>
       </Link>
     </article>
   );
-}
-
-export function MessageList({ items }: { items: CardMessage[] }) {
-  return (
-    <ul className="message-list">
-      {items.map((m) => (
-        <li key={m.message_id}>
-          <MessageCard m={m} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function downloadJson(filename: string, value: unknown): void {
-  const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

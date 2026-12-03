@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { availablePresets, generationsFrom, recipientFromPreset } from "../src/lib/recipient";
 import { codePointCount, directionOf, groupHex, isLanguageTag, measureContent, normalizeDraftText, suggestLanguage } from "../src/lib/text";
-import { parseReceiptFragment, receiptFragment, receiptUrl } from "../src/lib/receiptLink";
+import { holdUntil, isHeld } from "../src/lib/pending";
 import { COUNTRY_CODES } from "../src/lib/countries";
 
 describe("recipient mapping", () => {
@@ -73,18 +73,14 @@ describe("text helpers", () => {
   });
 });
 
-describe("receipt links", () => {
-  const id = "0123456789abcdef0123456789abcdef";
-  const secret = "q3Jx_0-AbcdEfghIjklMnopQrstUvwxYz0123456789A";
-  it("keeps the secret in the fragment", () => {
-    const url = receiptUrl("https://example.org", id, secret);
-    expect(url).toBe(`https://example.org/receipt#${id}.${secret}`);
-    expect(new URL(url).search).toBe("");
-    expect(parseReceiptFragment(receiptFragment(id, secret))).toEqual({ id, secret });
-  });
-  it("rejects malformed fragments", () => {
-    expect(parseReceiptFragment("#nothex.secret")).toBeNull();
-    expect(parseReceiptFragment("")).toBeNull();
+describe("memories held on this device", () => {
+  it("holds a memory for the withdrawal window", () => {
+    const now = Date.parse("2026-11-30T12:00:00Z");
+    const until = holdUntil(24, now);
+    expect(until).toBe("2026-12-01T12:00:00Z");
+    const p = { id: "x", signed: {} as never, created_at: "", hold_until: until, state: "held" as const, result: null };
+    expect(isHeld(p, now)).toBe(true);
+    expect(isHeld(p, now + 24 * 3600_000 + 1)).toBe(false);
   });
 });
 

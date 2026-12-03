@@ -1,0 +1,105 @@
+{
+  "description": "Leading zero bits of an identifier, most significant bit of the first byte first.",
+  "cases": [
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000000",
+      "leading_zero_bits": 256
+    },
+    {
+      "id": "8000000000000000000000000000000000000000000000000000000000000000",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "0f00000000000000000000000000000000000000000000000000000000000000",
+      "leading_zero_bits": 4
+    },
+    {
+      "id": "00000100000000000000000000000000000000000000000000000000000000ff",
+      "leading_zero_bits": 23
+    },
+    {
+      "id": "0001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "leading_zero_bits": 15
+    },
+    {
+      "id": "698357bffadac490c045395ce5d65086596c7db63fbab5f7871baef3f0d376d6",
+      "leading_zero_bits": 1
+    },
+    {
+      "id": "00022a606515d33039150093ecd7feb18469ec790ec7244629952a97f747f106",
+      "leading_zero_bits": 14
+    },
+    {
+      "id": "a3145af2cf962d4725d9c05da39a96b4c55964f77a3f707eea8455eb03682b8e",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "b090b5365747e6c0ec16169d736b519de754209ae3aa81fb805287c5b70856c4",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "d4e7a2ea0fabf17cd9a311aa58d0bbeedcdc3f6d50eac7909cba4f8d390b025d",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "0e30753f674c182777a149ba9caafb504ce2a4f1954d8eff6d7ee43da7b0c118",
+      "leading_zero_bits": 4
+    },
+    {
+      "id": "feddcadb083f2c94dcbe82eda62c4d0ae807b9fecfd155b50dcfc2e68c22873d",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "bff75d59653971d071c581cab1188efbef2b89065bc3ce46546adb739f1fdc96",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "d270ef62915f187d732e885473db8e412ffbe4149a4b7ded7279c32c26735581",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "a6c5f2c69399f88bdd9ed1dee54cab0d75680df7a5b323c642f0ac570c8bbee9",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "046c7673a6dad98a6cd0fb10587b8c3842327342245a0c6cd772326542e520ee",
+      "leading_zero_bits": 5
+    },
+    {
+      "id": "31cb730aa9d60d9e7f01bce035202676e30b6178472a947eeaa09dca87978fbe",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "c7a6345137c539aba5f5d16cc74867c08866f49be9a0678880a834b8637e1aea",
+      "leading_zero_bits": 0
+    },
+    {
+      "id": "3575ffc30ecb6125ac2b3e9e24077cd3440b7da98075f1ef7945231f3f5a289b",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "7f8035b0c274292907708f44e7f6247e85cc3fa677861b5837fbf9d803a4dd01",
+      "leading_zero_bits": 1
+    },
+    {
+      "id": "318287983ab15e229746756c72935915302dd22120ebf871f7e9ab223db95ea6",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "36acd9d2720e4c720a2f85ba6ff8ec02280f52aeda36513bc72fa500379ef634",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "543afeccdfe3d2df8e1f5c127fdff1a94b53f1cb4005b342791f959097db0246",
+      "leading_zero_bits": 1
+    },
+    {
+      "id": "33966b3ec53c5b860448dec6a2f1c8599a646791f9fea381e346fac7384a1ffd",
+      "leading_zero_bits": 2
+    },
+    {
+      "id": "02c32650617e8db0d6bb7889c3841d3fd9af94e5f3e24b8db6c7341077f355b0",
+      "leading_zero_bits": 6
+    }
+  ]
+}

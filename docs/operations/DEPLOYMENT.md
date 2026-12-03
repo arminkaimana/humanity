@@ -1,67 +1,75 @@
-# Deployment guide
+# Deploying humanmemoryprotocol.org
 
-This guide covers the two supported deployments. Both run the same code and produce byte-identical archives. Nothing here authorizes publishing real messages: a production network additionally needs the human tracks in [docs/human-tracks/STATUS.md](../human-tracks/STATUS.md).
+The official deployment of HUMANITY is one Cloudflare Worker, `humanity` (`apps/api/wrangler.toml`), on `humanmemoryprotocol.org` and `www.humanmemoryprotocol.org`. It serves:
 
-## 0. Environments
+- the website (`apps/web`, built for the network `humanity` by `apps/web/.env.release`);
+- the HMP 2 relay of the network `humanity` at `/v2` ([HMP-2.md](../specification/HMP-2.md) Section 8), which carries public memories, sealed letters (Section 4.8) and chat messages (Sections 3.7, 4.9, 4.10);
+- an hourly job that sends timestamp commitments to OpenTimestamps, checks proofs against Bitcoin headers and deletes expired messages.
 
-| Environment | Network id | Purpose | Rules |
-| ----------- | ---------- | ------- | ----- |
-| development | `humanity-devnet*` | Local work | Any keys, synthetic content only |
-| test | `humanity-test*` | Automated tests | Deterministic test keys (never reuse) |
-| staging | `humanity-staging*` | Production rehearsal, Genesis Test | Real key ceremony, separate keys, synthetic or consented test content |
-| production | chosen by governance | The real archive | Everything in Specification Section 32 |
+Cloudflare is a convenient host, never a dependency: the same relay runs anywhere with `humanity node start` ([HMP2_NODE.md](HMP2_NODE.md)).
 
-Each environment has its own genesis manifest, keys, databases, buckets, queues and secrets. Development and staging content must never be published to production.
+Publishing on `humanity` is irreversible: once a memory or letter is accepted, anyone can copy and keep it. Every deployment is a signed, reproducible release ([RELEASES.md](RELEASES.md)) and is run by the operator.
 
-## 1. Key ceremony and genesis
+## Configuration
 
-1. Each role holder (publisher, every Witness, moderation operators, suppression signers, curators, context editors, partner approvers) generates their own key on their own machine, following [KEY_CEREMONY.md](../human-tracks/KEY_CEREMONY.md):
+| Setting | Value |
+| --- | --- |
+| Network | `humanity` |
+| Proof of work | 16 bits for memories (HMP-2 recommended value), 8 bits for every other kind |
+| Rate limit | 100 accepted events per client per day, counted with a daily keyed hash (no IP addresses stored) |
+| Content check | The legal-only check of moderation policy 2.0 on memories (Workers AI, Llama Guard 3), failing closed. Letters and messages are encrypted and not checked |
+| Timestamps | Public OpenTimestamps calendars every hour; Bitcoin headers from `https://blockstream.info/api` |
+| Database | D1 database `humanity`, migrations in `packages/database/migrations` |
+| Secrets | `ABUSE_SECRET` (32 random bytes, hex). Never committed |
+
+## First deployment
+
+Run from the repository root with Node.js 22. The `wrangler` commands run in `apps/api`.
+
+1. **Database.**
    ```bash
-   humanity key generate --out publisher.key.json --label "publisher, epoch 1"
-   humanity key show-public --key publisher.key.json
+   npx wrangler d1 create humanity
    ```
-   Only the public key and key id leave the holder's machine.
-2. Collect public keys into a genesis input file (example: `docs/operations/genesis-input.example.json`), including the moderation policy digest (`shasum -a 256 policies/1.0.txt`).
-3. Create the manifest and publish its hash through several independent channels before use:
+   Put the printed `database_id` into `[[d1_databases]]` in `apps/api/wrangler.toml`, replacing the placeholder, and commit it.
+
+2. **Release keys.** Create the Ed25519 key on a hardware key and the post-quantum `ssh-mldsa44-ed25519` key offline, and add both to `RELEASE_SIGNERS` ([RELEASES.md](RELEASES.md), "The release keys"). Publish both fingerprints in two independent places.
+
+3. **Publish the source.** Merge into `main`, so the released commit is public, and wait for CI, including the reproducibility check.
+
+4. **Build and sign the release** on that `main` commit, from a clean checkout:
    ```bash
-   humanity genesis create --input genesis-input.json --out genesis.json
+   pnpm install --frozen-lockfile
+   pnpm release:build
+   pnpm release:sign --key ~/.ssh/humanity_release --pq-key ~/.ssh/humanity_release_pq
+   pnpm release:verify
+   git tag -s v2.0.0 -m "HUMANITY 2.0.0" && git push origin v2.0.0
+   gh release create v2.0.0 release/humanity-release.json release/humanity-release.json.sig release/humanity-release.json.pq.sig tools/humanity-cli/dist/humanity.mjs --title "HUMANITY 2.0.0" --notes "Signed, reproducible release. Verify: docs/operations/RELEASES.md"
    ```
 
-## 2. Reference deployment (Node.js, no Cloudflare)
+5. **Database tables and the secret.**
+   ```bash
+   cd apps/api
+   npx wrangler d1 migrations apply humanity --remote
+   openssl rand -hex 32 | npx wrangler secret put ABUSE_SECRET
+   ```
 
-Requirements: Node.js 20+, a persistent disk, HTTPS termination (for example a reverse proxy).
+6. **Deploy.**
+   ```bash
+   npx wrangler deploy
+   ```
+   If another Worker in the account still holds the domains, wrangler asks whether to point them to `humanity`; answer yes.
 
-1. Build the single-file CLI: `pnpm --filter @humanity/cli build` → `tools/humanity-cli/dist/humanity.mjs` (needs `better-sqlite3` installed next to it), or use the Docker image (`infrastructure/docker/Dockerfile`).
-2. Write a publisher config (see the one produced by `humanity devnet create` for every field). Keep secrets in environment variables: `HUMANITY_ABUSE_SECRET` (≥ 32 random characters), `TURNSTILE_SECRET`, optional `ANTHROPIC_API_KEY`.
-3. Place `policies/{version}.txt` next to `genesis.json`; the node checks its digest and archives it.
-4. Start: `humanity serve --config publisher.json`.
-5. Register reviewers and administrators: `humanity admin add-user --config publisher.json --key reviewer.pub.key.json --role reviewer`.
-6. Witness operators each run `humanity witness start --config witness.json` on their own infrastructure.
-7. Anyone can run a Guardian: `humanity guardian start --config guardian.json`.
+7. **Check.**
+   ```bash
+   curl -s https://humanmemoryprotocol.org/v2/info
+   pnpm release:verify --live https://humanmemoryprotocol.org
+   ```
+   `/v2/info` must show `"network":"humanity"`, `"memory":16`, and the kinds `letter`, `key_package` and `mls_message`.
 
-## 3. Cloudflare deployment
+## Later releases
 
-Requirements: a Cloudflare account, Node.js 22+ (wrangler requirement), wrangler 4.
+Build, sign and verify the new commit as in step 4, apply new migrations (`npx wrangler d1 migrations apply humanity --remote`), then `npx wrangler deploy`. Migrations only add tables, columns and indexes, so they are applied before the Worker that needs them.
 
-1. Create resources per environment: a D1 database, an R2 bucket, a Turnstile site.
-2. Put the environment's `genesis.json` in `apps/api/genesis.json` and set `PINNED_GENESIS_HASH` in `wrangler.toml`.
-3. Apply migrations: `wrangler d1 migrations apply humanity --remote` (migrations come from `packages/database/migrations`).
-4. Set secrets: `wrangler secret put PUBLISHER_SECRET_KEY` and likewise `MODERATOR_SECRET_KEY`, `ABUSE_SECRET`, `TURNSTILE_SECRET`, optional `ANTHROPIC_API_KEY`.
-5. Set `WITNESS_URLS` and `ALLOWED_ORIGINS`; build the web app (`pnpm --filter @humanity/web build`); deploy with `wrangler deploy`. `WITNESS_URLS` may stay empty: once a Witness key is authorized by a governance transition, the publisher uses the endpoint from that Witness's candidacy (Specification 49.3). Set `WITNESS_DISCOVERY = "off"` to use only `WITNESS_URLS`.
-6. Publication runs every 10 minutes from the cron trigger inside the Durable Object.
-7. Governance transitions are imported with a signed administrative request: `humanity admin request --network URL --key operator-admin.key.json --method POST --path /v1/admin/governance/transitions --body certificate.json` (see `docs/participants/ADMISSION.md`).
+## If something goes wrong
 
-Keep at least one Cloudflare-independent replica (a Guardian) from the first day.
-
-## 4. Budget safeguards
-
-Configure in node settings (`settings.abuse`, `settings.publication`) and in provider dashboards:
-
-- `globalDailySubmissions`, `perClientDailySubmissions`, `humanQueueCapacity`.
-- Arweave daily and monthly spending limits (`ArweaveStore` options).
-- Provider budget alerts at 50%, 75% and 90%.
-- Emergency pause: `POST /v1/admin/publication/pause {"paused": true}` (signed, operator administrator). It stops new blocks and never touches history.
-
-## 5. Anchoring
-
-Disabled by default. Enabling it (`anchoring.enabled: true` or `ANCHORING_ENABLED=true`) submits one 32-byte digest per day to public OpenTimestamps calendars. Configure `esplora_url` or, preferably, verify proofs independently with the OpenTimestamps client and your own Bitcoin node.
+The Worker can be fixed or rolled back (`npx wrangler rollback`), but events already accepted may already be copied by others. That is by design.

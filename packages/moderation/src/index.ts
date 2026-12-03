@@ -14,11 +14,11 @@
  * - Political criticism, testimony and controversial opinions are not risk signals by themselves.
  */
 
-import { sha256, toHex, utf8, type MessagePayload } from "@humanity/protocol";
+import { sha256, toHex, utf8 } from "@humanity/protocol";
 
 export type Risk = "low" | "medium" | "high";
 
-/** Public reason codes, matching docs/moderation/POLICY-1.0.md. */
+/** Public reason codes (docs/moderation/POLICY-2.0.md uses the illegal and sensitive subsets). */
 export type ReasonCode =
   | "csam"
   | "doxxing"
@@ -101,18 +101,6 @@ export interface ClassifierResult {
 export interface ModerationClassifier {
   readonly name: string;
   classify(input: ClassifierInput): Promise<ClassifierResult>;
-}
-
-/** For sealed messages pass the decrypted plaintext; it is used for this decision only and never stored. */
-export function classifierInputFromPayload(p: MessagePayload, sealedPlaintext: { content: string; context_note: string | null } | null = null): ClassifierInput {
-  return {
-    content: sealedPlaintext?.content ?? p.content ?? "",
-    contextNote: sealedPlaintext ? sealedPlaintext.context_note : p.context_note,
-    displayName: p.author.display_name,
-    region: p.origin.region,
-    lineageLabel: p.lineage?.public_label ?? null,
-    language: p.language,
-  };
 }
 
 function allText(i: ClassifierInput): string {

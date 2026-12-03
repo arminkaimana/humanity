@@ -1,8 +1,8 @@
 /**
- * Lineage capsules (Specification Section 34).
+ * Lineage tags (HMP-2 Section 4.1).
  *
  * lineage_tag = HEX(PBKDF2-HMAC-SHA256(password = family_secret_bytes,
- *                                      salt = UTF8("HMP:LINEAGE:1") || 0x00 || UTF8(network_id),
+ *                                      salt = UTF8("HMP:LINEAGE:2") || 0x00 || UTF8(network),
  *                                      iterations = 600000, length = 32))
  *
  * The 128-bit family secret is encoded for humans as a 12-word BIP-39 English mnemonic
@@ -13,10 +13,9 @@ import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from "@scure/b
 import { wordlist as english } from "@scure/bip39/wordlists/english.js";
 import { pbkdf2Async } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { FAMILY_SECRET_BYTES, LINEAGE_ITERATIONS, LINEAGE_SCHEME, SEP } from "./constants.js";
+import { FAMILY_SECRET_BYTES, LINEAGE_ITERATIONS, SEP_V2, type DomainSeparator } from "./constants.js";
 import { ProtocolError, fromHex, randomBytes, toHex, utf8 } from "./encoding.js";
 import { domainInput } from "./hash.js";
-import type { LineageField } from "./payload.js";
 
 export function newFamilySecret(): Uint8Array {
   return randomBytes(FAMILY_SECRET_BYTES);
@@ -41,13 +40,19 @@ export function familySecretToHex(secret: Uint8Array): string {
   return toHex(secret).replace(/(.{4})(?!$)/g, "$1-");
 }
 
-export function lineageSalt(networkId: string): Uint8Array {
-  return domainInput(SEP.LINEAGE, utf8(networkId));
+/** Lineage salt: UTF8("HMP:LINEAGE:2") || 0x00 || UTF8(network) (HMP-2 Section 4.1). */
+export function lineageSalt(networkId: string, separator: DomainSeparator = SEP_V2.LINEAGE): Uint8Array {
+  return domainInput(separator, utf8(networkId));
 }
 
-export async function deriveLineageTag(secret: Uint8Array, networkId: string, iterations: number = LINEAGE_ITERATIONS): Promise<string> {
+export async function deriveLineageTag(
+  secret: Uint8Array,
+  networkId: string,
+  iterations: number = LINEAGE_ITERATIONS,
+  separator: DomainSeparator = SEP_V2.LINEAGE,
+): Promise<string> {
   if (secret.length !== FAMILY_SECRET_BYTES) throw new ProtocolError("invalid_length", "Family secret must be 16 bytes");
-  const salt = lineageSalt(networkId);
+  const salt = lineageSalt(networkId, separator);
   const subtle = typeof crypto !== "undefined" ? crypto.subtle : undefined;
   if (subtle) {
     const key = await subtle.importKey("raw", secret as BufferSource, "PBKDF2", false, ["deriveBits"]);
@@ -55,8 +60,4 @@ export async function deriveLineageTag(secret: Uint8Array, networkId: string, it
     return toHex(new Uint8Array(bits));
   }
   return toHex(await pbkdf2Async(sha256, secret, salt, { c: iterations, dkLen: 32 }));
-}
-
-export async function lineageField(secret: Uint8Array, networkId: string, publicLabel: string | null = null): Promise<LineageField> {
-  return { scheme: LINEAGE_SCHEME, iterations: LINEAGE_ITERATIONS, tag: await deriveLineageTag(secret, networkId), public_label: publicLabel };
 }
