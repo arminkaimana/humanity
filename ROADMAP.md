@@ -22,7 +22,7 @@ The operator delegated these decisions to an AI agent on 2026-11-30 and chose to
 3. **Timestamping.** On: public OpenTimestamps calendars, Bitcoin headers from Blockstream's Esplora. Both receive hashes only and can be replaced.
 4. **Independent relays and Guardians.** Invited openly by the documentation and the website's *Keep a copy* page. Inviting specific people or institutions is left to the operator: agents do not contact people.
 5. **Reviews.** Not commissioned now; they need people and money. The software stays labeled "not audited" until an independent review is done.
-6. **Old keys.** The five HMP 1 keys kept by the operator outside the repository, and the old Worker `humanity-preview` with three unused HMP 1 secrets, are to be destroyed by the operator ([STATUS.md](docs/human-tracks/STATUS.md)), because it is a permanent deletion.
+6. **Old keys.** The five HMP 1 keys kept by the operator outside the repository are to be destroyed by the operator (the old Worker `humanity-preview` and its database were deleted on 2026-12-03) ([STATUS.md](docs/human-tracks/STATUS.md)), because it is a permanent deletion.
 
 Done by the agent: release tooling ([RELEASES.md](docs/operations/RELEASES.md)) with a reproducibility check in CI, the production Worker `humanity`, the release build of the website. Left for the operator: the release key, the D1 database, merging and deploying (DEPLOYMENT.md).
 
