@@ -8,9 +8,10 @@
  */
 
 import { AUTHORSHIP_TYPES, CATEGORIES, IDENTITY_TYPES, LINEAGE_ITERATIONS, PROTOCOL, SEP_V2, type Authorship, type Category, type IdentityType, type RecipientType, RECIPIENT_TYPES } from "../constants.js";
-import { fromHex, isSha256Hex, randomBytes, toHex } from "../encoding.js";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { fromHex, isSha256Hex, randomBytes, toHex, utf8 } from "../encoding.js";
 import { objectHash } from "../hash.js";
-import { canonicalBytes } from "../jcs.js";
+import { canonicalBytes, canonicalize } from "../jcs.js";
 import { COMPOSITE, ED25519, isEd25519PublicKey, isPublicKey, keyIdOf, signDomain, verifyDomain, type SignOptions } from "../keys.js";
 import { Issues, NETWORK_ID_PATTERN, checkText, isRfc3339Utc, type ValidationIssue } from "../text.js";
 import {
@@ -458,6 +459,23 @@ export interface EventDraft<B> {
   deterministic?: boolean;
 }
 
+/**
+ * Proof of work without re-encoding the event on every attempt. The JCS encoding is computed once; the nonce is the
+ * last top-level key that precedes only prev, protocol and version, and always has 32 characters, so the bytes before
+ * and after it never change. The SHA-256 state over the separator and the bytes before the nonce is kept, and each
+ * attempt hashes only the nonce and the short rest. The identifiers are exactly those of computeEventId.
+ */
+function eventMiner(event: Event<unknown>): ((nonce: string) => string) | null {
+  const text = canonicalize(event);
+  const marker = `"nonce":"${event.nonce}"`;
+  const at = text.lastIndexOf(marker);
+  if (at < 0 || event.nonce.length !== 32) return null;
+  const head = utf8(text.slice(0, at + '"nonce":"'.length));
+  const tail = utf8(text.slice(at + marker.length - 1));
+  const mid = nobleSha256.create().update(utf8(SEP_V2.EVENT)).update(new Uint8Array([0])).update(head);
+  return (nonce) => toHex(mid.clone().update(utf8(nonce)).update(tail).digest());
+}
+
 function incrementNonce(nonce: string): string {
   const bytes = fromHex(nonce, 16);
   for (let i = 15; i >= 0; i--) {
@@ -482,11 +500,13 @@ export function createEvent<B>(draft: EventDraft<B>, secretKey: string, publicKe
     prev: draft.prev ?? null,
     body: draft.body,
   };
-  let id = computeEventId(event);
+  const mine = eventMiner(event) ?? ((n: string) => computeEventId({ ...event, nonce: n }));
+  let id = mine(event.nonce);
   while (leadingZeroBits(id) < difficulty) {
     event.nonce = incrementNonce(event.nonce);
-    id = computeEventId(event);
+    id = mine(event.nonce);
   }
+  if (computeEventId(event) !== id) throw new Error("internal error: mined identifier differs");
   return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32), { deterministic: draft.deterministic }) } };
 }
 
@@ -519,7 +539,8 @@ export async function createEventAsync<B>(draft: EventDraft<B>, secretKey: strin
     prev: draft.prev ?? null,
     body: draft.body,
   };
-  let id = computeEventId(event);
+  const mine = eventMiner(event) ?? ((n: string) => computeEventId({ ...event, nonce: n }));
+  let id = mine(event.nonce);
   let attempts = 1;
   while (leadingZeroBits(id) < difficulty) {
     if (attempts % chunk === 0) {
@@ -527,9 +548,10 @@ export async function createEventAsync<B>(draft: EventDraft<B>, secretKey: strin
       if (options.signal?.aborted) throw new Error("mining aborted");
     }
     event.nonce = incrementNonce(event.nonce);
-    id = computeEventId(event);
+    id = mine(event.nonce);
     attempts++;
   }
+  if (computeEventId(event) !== id) throw new Error("internal error: mined identifier differs");
   return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32), { deterministic: draft.deterministic }) } };
 }
 
