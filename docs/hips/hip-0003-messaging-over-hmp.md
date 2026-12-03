@@ -1,6 +1,6 @@
 # HIP-0003: Messaging over HMP (MLS, transient events)
 
-- Status: Draft (event kinds implemented in TypeScript and Python; holder rules in the node; messenger in `packages/messenger`, used by the app and an example bot; interoperability with OpenMLS tested)
+- Status: Proposed (2026-12-03; complete and open for review). Event kinds implemented in TypeScript and Python, holder rules in the node, the messenger in `packages/messenger` used by the app and an example bot, checked on iOS and Android. Interoperability with OpenMLS is tested with suite 3; the post-quantum suite has no second implementation yet
 - Type: Protocol and Client
 - Created: 2026-12-01
 - Requires: HIP-0001, HIP-0002
@@ -133,9 +133,10 @@ Each part is one more event on the Relay, counted by its rate limits like any me
 
 1. Generate MLS keys on the device and keep MLS state there. Never copy MLS state to another device or installation: each device is its own member (Section 5.1). The messaging key is generated on the person's first device and may be carried to their other devices only end-to-end encrypted.
 2. Sign every `mls_message` with a fresh key. Never reuse the messaging key, a memory key or a letter key for messages.
-3. Publish key packages only to Relays the person chose. Read mailboxes only from them.
-4. Use MLS PrivateMessages for content. Never put names, phone numbers or any readable content outside the MLS ciphertext.
-5. Label the messenger "not audited" until the MLS implementation and the client have been independently reviewed.
+3. Let people block a member: their messages are no longer shown, chats with only them are left, and new chats with only them are ignored. Blocking stays on the device and is not announced (app store rules for user-generated content).
+4. Publish key packages only to Relays the person chose. Read mailboxes only from them.
+5. Use MLS PrivateMessages for content. Never put names, phone numbers or any readable content outside the MLS ciphertext.
+6. Label the messenger "not audited" until the MLS implementation and the client have been independently reviewed.
 
 ## 8. Implementations
 

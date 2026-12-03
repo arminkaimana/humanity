@@ -1,6 +1,6 @@
 # HIP-0004: Post-quantum signatures and messaging before the first public event
 
-- Status: Draft. Implemented: HMP-2 Draft 3 with composite event signatures, the new size limits and `author_id`, vectors reproduced in TypeScript, Python and Rust; composite keys in the node, the messenger and the clients; the letter date-lock wording in the app; the MLS suite 0xF018 (X-Wing + ML-DSA-65) with messages in parts, checked in the iOS Simulator; release signatures by an Ed25519 and an ssh-mldsa44-ed25519 key, both required (Section 4.5, tested with throwaway keys). Open: interoperability of that suite with a second MLS implementation (OpenMLS has none yet), and the operator's two release keys
+- Status: Proposed (2026-12-03; complete and open for review). Implemented: HMP-2 Draft 3 with composite event signatures, the new size limits and `author_id`, vectors reproduced in TypeScript, Python and Rust; composite keys in the node, the messenger and the clients; the letter date-lock wording; the MLS suite 0xF018 (X-Wing + ML-DSA-65) with messages in parts, checked on iOS and Android; release signatures by an Ed25519 and an ssh-mldsa44-ed25519 key, both required, used for release v2.0.0. Open: a second MLS implementation of suite 0xF018 (Section 4.3)
 - Type: Protocol and Client
 - Created: 2026-12-03
 - Requires: HIP-0001, HIP-0002, HIP-0003
@@ -89,7 +89,7 @@ The response does not depend on knowing exactly what was found. A composite sign
   - A Welcome carries the ratchet tree. With post-quantum leaves (about 6.6 KB each), a chat with more than three or four devices no longer fits in one event.
   - Messages larger than the payload limit are therefore sent in parts. `mls_message` gains `part` and `parts` fields and a message identifier, and receivers reassemble before handing bytes to MLS.
   - Vectors cover reassembly and refusals.
-- **Interoperability.** HIP-0003 requires a second MLS implementation in CI. Whether OpenMLS 0.8.3 (through its libcrux provider), mls-rs or another implementation offers X-Wing with ML-DSA-65 must be checked first. If none does, the interop test covers the closest suite available, and that gap stays open in the HIP status.
+- **Interoperability.** As of 2026-12-03, OpenMLS 0.10.0-rc.1 offers ML-DSA only in its suite ML-KEM-1024 + ML-DSA-87 under its own code point 0x0906, and X-Wing only with Ed25519 (0x004D); mls-rs has an open proposal for the IETF draft's suites; no implementation shares 0xF018 with ts-mls. HIP-0003 requires a second MLS implementation in CI. Whether OpenMLS 0.8.3 (through its libcrux provider), mls-rs or another implementation offers X-Wing with ML-DSA-65 must be checked first. If none does, the interop test covers the closest suite available, and that gap stays open in the HIP status.
 - **Existing chats.** MLS cannot change the suite of a group. No chat exists on `humanity`, so the default simply changes.
 
 ### 4.4 Letters
