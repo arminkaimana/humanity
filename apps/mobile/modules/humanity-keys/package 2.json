@@ -1,8 +1,0 @@
-{
-  "name": "humanity-keys",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Small secrets that follow the person to a new phone: iCloud Keychain on Apple devices, Block Store on Android.",
-  "license": "Apache-2.0",
-  "main": "index.ts"
-}

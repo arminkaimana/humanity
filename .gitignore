@@ -43,3 +43,9 @@ __pycache__/
 
 # Local release builds (tools/release); signed manifests are attached to releases, not committed here.
 /release/
+
+# Conflict copies made by iCloud Drive or Finder ("name 2.ext"); never part of the project
+* [0-9]
+* [0-9].*
+* [0-9][0-9]
+* [0-9][0-9].*

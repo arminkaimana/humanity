@@ -222,6 +222,9 @@ export const en = {
   "review.lead": "This is everything that will become public, exactly as it will be signed. Nothing else about you is sent.",
   "review.network": "Network",
   "review.authorKey": "Author key (public)",
+  "review.keyId": "Key id {id}",
+  "review.fullKey": "Show the whole public key ({n} characters, post-quantum)",
+  "review.hideKey": "Hide the whole key",
   "review.claimed": "Date written (stated by you, not a proof)",
   "review.difficulty": "Proof of work",
   "review.difficultyValue": "{bits} bits (can take a minute on a phone)",
@@ -492,6 +495,12 @@ export const en = {
   "guardian.background.failed": "In the background {date}: could not sync ({error}).",
   "guardian.background.test": "Run the background task's work now (development build)",
   "notes.fromShare": "Saved from the share menu. This note is private and will not be published.",
+  "chats.block": "Block",
+  "chats.blockConfirm": "Block {name}? Their messages are hidden on this phone, chats with only them are left, and new chats from them are ignored. They are not told.",
+  "read.actions": "Hide or report",
+  "read.hideMemory": "Hide this memory",
+  "read.hideAuthor": "Hide everything from this author key",
+  "read.report": "Report to the relay's maintainers",
 } as const;
 
 export type MessageKey = keyof typeof en;

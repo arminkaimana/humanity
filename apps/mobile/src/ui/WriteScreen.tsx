@@ -255,6 +255,7 @@ function WriteFlow({ info, draft, setDraft, keyChoice, setKeyChoice, onClose, on
 function Review({ info, body, keyPair, onEdit, onHeld }: { info: RelayInfo; body: v2.MemoryBody; keyPair: v2.KeyPair; onEdit: (step: number) => void; onHeld: () => void }) {
   const { t, locale, held } = useApp();
   const theme = useTheme();
+  const [showKey, setShowKey] = useState(false);
   const [checks, setChecks] = useState([false, false, false, false]);
   const [signing, setSigning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -294,7 +295,9 @@ function Review({ info, body, keyPair, onEdit, onHeld }: { info: RelayInfo; body
           <Meta label={t("read.authorship")} value={t(`memory.authorship.${body.authorship}` as MessageKey)} />
           {body.context_note ? <Meta label={t("write.note")} value={body.context_note} /> : null}
           <Meta label={t("review.claimed")} value={formatDate(new Date().toISOString(), locale)} />
-          <Meta label={t("review.authorKey")} value={keyPair.publicKey} mono />
+          <Meta label={t("review.authorKey")} value={t("review.keyId", { id: keyPair.keyId })} mono />
+          <Button kind="plain" label={showKey ? t("review.hideKey") : t("review.fullKey", { n: String(keyPair.publicKey.length) })} onPress={() => setShowKey((v) => !v)} full={false} />
+          {showKey ? <Meta label={t("review.authorKey")} value={keyPair.publicKey} mono /> : null}
           <Meta label={t("review.network")} value={info.network} />
           <Meta label={t("review.difficulty")} value={t("review.difficultyValue", { bits: difficulty })} />
         </View>

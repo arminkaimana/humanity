@@ -47,6 +47,30 @@ jobs:
       - name: CLI bundle
         run: pnpm --filter @humanity/cli build
 
+  release-signatures:
+    # Release signatures (HIP-0004 Section 4.5) need ssh-mldsa44-ed25519 keys, which arrived in OpenSSH 10.5; the Ubuntu
+    # image has an older OpenSSH, so a current one comes from Homebrew, which the image includes.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: pnpm
+      - name: Current OpenSSH
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install openssh
+          echo "$(brew --prefix openssh)/bin" >> "$GITHUB_PATH"
+      - run: ssh -V && ssh -Q key | grep mldsa
+      - run: pnpm install --frozen-lockfile
+      - name: Sign and verify a release with both keys
+        run: pnpm vitest run tools/release
+        env:
+          HUMANITY_REQUIRE_RELEASE_SIGNATURES: "1"
+
   reproducible:
     # SPECIFICATION Section 10: two builds of the same commit in different directories give the same bytes.
     runs-on: ubuntu-latest

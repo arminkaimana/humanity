@@ -150,7 +150,7 @@ export function ChatsScreen() {
           }}
         />
       ) : null}
-      {m && open ? <ChatSheet m={m} chatId={open} names={names} onClose={() => (setOpen(null), reload())} /> : null}
+      {m && open ? <ChatSheet m={m} chatId={open} names={names} resolve={resolve} onClose={() => (setOpen(null), reload())} /> : null}
     </>
   );
 }
@@ -306,7 +306,7 @@ function AddSheet({ m, initial, onClose }: { m: Messenger; initial: string; onCl
 
 type Names = Record<string, { name: string | null; bot: boolean }>;
 
-function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string; names: Names; onClose: () => void }) {
+function ChatSheet({ m, chatId, names, resolve, onClose }: { m: Messenger; chatId: string; names: Names; resolve: (keys: string[]) => Promise<void>; onClose: () => void }) {
   const { t, locale, chatsVersion, chatsChanged } = useApp();
   const theme = useTheme();
   const [chat, setChat] = useState<Chat | null>(null);
@@ -318,9 +318,14 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   const list = useRef<FlatList<ChatMessage>>(null);
 
   const reload = useCallback(() => {
-    void m.chats().then((all) => setChat(all.find((c) => c.id === chatId) ?? null));
+    void m.chats().then((all) => {
+      const found = all.find((c) => c.id === chatId) ?? null;
+      setChat(found);
+      // The names of this chat's members, even when the list behind it has not caught up yet (a chat just started).
+      if (found) void resolve(found.members);
+    });
     void m.messages(chatId).then(setMessages);
-  }, [m, chatId]);
+  }, [m, chatId, resolve]);
   useEffect(reload, [reload, chatsVersion]);
 
   const who = (k: string) => (k === m.me ? t("chats.you") : (names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`));
@@ -521,6 +526,17 @@ function MembersSheet({ m, chat, who, names, onClose }: { m: Messenger; chat: Ch
       { text: t("common.cancel"), style: "cancel" },
       { text: t("chats.removeMember"), style: "destructive", onPress: () => void run(() => m.removeMembers(chat.id, [k])) },
     ]);
+  const block = (k: string) =>
+    confirmAlert(t("chats.block"), t("chats.blockConfirm", { name: who(k) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("chats.block"), style: "destructive", onPress: () => void run(() => m.block(k)) },
+    ]);
+  const actions = (k: string) =>
+    confirmAlert(who(k), undefined, [
+      ...(chat.owner ? [{ text: t("chats.removeMember"), style: "destructive" as const, onPress: () => remove(k) }] : []),
+      { text: t("chats.block"), style: "destructive" as const, onPress: () => block(k) },
+      { text: t("common.cancel"), style: "cancel" as const },
+    ]);
 
   return (
     <Sheet visible onClose={onClose} title={t("chats.members")} closeLabel={t("common.done")}>
@@ -528,7 +544,7 @@ function MembersSheet({ m, chat, who, names, onClose }: { m: Messenger; chat: Ch
         <Group>
           <Row label={t("chats.you")} icon="person-circle-outline" value={chat.owner ? t("chats.committer") : undefined} />
           {chat.members.map((k) => (
-            <Row key={k} label={who(k)} detail={names[k]?.bot ? t("chats.botDetail") : keyCode(k)} icon={names[k]?.bot ? "hardware-chip-outline" : "person-outline"} onPress={chat.owner ? () => remove(k) : undefined} hint={chat.owner ? t("chats.removeMember") : undefined} />
+            <Row key={k} label={who(k)} detail={names[k]?.bot ? t("chats.botDetail") : keyCode(k)} icon={names[k]?.bot ? "hardware-chip-outline" : "person-outline"} onPress={() => actions(k)} hint={chat.owner ? `${t("chats.removeMember")}, ${t("chats.block")}` : t("chats.block")} />
           ))}
         </Group>
         <P tone="tertiary" size="meta">

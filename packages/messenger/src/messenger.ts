@@ -823,17 +823,51 @@ export class Messenger {
     await this.store.set(`msg:${chatId}:${String(seq).padStart(12, "0")}`, JSON.stringify(m));
   }
 
+  // -------------------------------------------------------------------------------------------------------------
+  // Blocking (store requirements for user-generated content; nothing about it leaves this device)
+
+  /**
+   * Blocks a person or bot: their messages are no longer shown, chats where they are the only other member are left
+   * and hidden, and new chats with only them are left as soon as they arrive. Groups with others go on; only their
+   * messages are hidden. Nothing is sent to them or to the relay about the block itself.
+   */
+  async block(key: string): Promise<void> {
+    await this.store.set(`blocked:${key}`, "1");
+    for (const c of await this.chats({ includeBlocked: true })) {
+      if (!c.ended && c.members.length > 0 && (await this.allBlocked(c.members))) await this.leave(c.id).catch(() => undefined);
+    }
+  }
+
+  async unblock(key: string): Promise<void> {
+    await this.store.delete(`blocked:${key}`);
+  }
+
+  async blocked(): Promise<string[]> {
+    return (await this.store.list("blocked:")).map(([k]) => k.slice("blocked:".length));
+  }
+
+  private async isBlocked(key: string): Promise<boolean> {
+    return (await this.store.get(`blocked:${key}`)) !== null;
+  }
+
+  private async allBlocked(members: string[]): Promise<boolean> {
+    for (const k of members) if (!(await this.isBlocked(k))) return false;
+    return true;
+  }
+
   async messages(chatId: string): Promise<ChatMessage[]> {
     const out: ChatMessage[] = [];
     for (const [, v] of await this.store.list(`msg:${chatId}:`)) {
       const m = JSON.parse(v) as ChatMessage;
+      if (!m.mine && (m.kind ?? "text") === "text" && (await this.isBlocked(m.from))) continue;
       if (m.file) m.file = { ...m.file, ready: (await this.store.get(`blob:${m.file.id}`)) !== null };
       out.push({ ...m, kind: m.kind ?? "text" });
     }
     return out;
   }
 
-  async chats(): Promise<Chat[]> {
+  /** Chats on this device, newest first. Chats whose only other members are blocked are left out unless asked for. */
+  async chats(options: { includeBlocked?: boolean } = {}): Promise<Chat[]> {
     const out: Chat[] = [];
     for (const [, raw] of await this.store.list("group:")) {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
@@ -842,6 +876,7 @@ export class Messenger {
       const members = state ? [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.me) : g.members;
       const msgs = await this.messages(g.id);
       const last = [...msgs].reverse().find((m) => m.kind === "text") ?? msgs[msgs.length - 1] ?? null;
+      if (!options.includeBlocked && members.length > 0 && (await this.allBlocked(members))) continue;
       out.push({ id: g.id, title: g.title, members, owner: state ? this.isCommitter(g, state) : false, ended: g.ended, waiting: g.waiting, last });
     }
     return out.sort((a, b) => ((a.last?.at ?? "") < (b.last?.at ?? "") ? 1 : -1));
@@ -862,12 +897,18 @@ export class Messenger {
 
   /** Reads Welcomes and messages from the relay. Returns the messages that arrived. */
   async sync(): Promise<{ joined: string[]; received: { chat: string; message: ChatMessage }[] }> {
-    const joined = await this.readWelcomes();
+    const joined: string[] = [];
+    for (const id of await this.readWelcomes()) {
+      // A new chat with nobody but blocked members is left at once and not reported.
+      const c = (await this.chats({ includeBlocked: true })).find((x) => x.id === id);
+      if (c && c.members.length > 0 && (await this.allBlocked(c.members))) await this.leave(id).catch(() => undefined);
+      else joined.push(id);
+    }
     const received: { chat: string; message: ChatMessage }[] = [];
     for (const [, raw] of await this.store.list("group:")) {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
       if (g.ended || g.waiting) continue;
-      for (const m of await this.readGroup(g.id)) received.push({ chat: g.id, message: m });
+      for (const m of await this.readGroup(g.id)) if (m.mine || !(await this.isBlocked(m.from))) received.push({ chat: g.id, message: m });
     }
     return { joined, received };
   }

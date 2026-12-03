@@ -1,5 +1,13 @@
 # Specification changelog
 
+## 2.1-draft.10 — 2026-12-03
+
+No protocol rule changed. Requirements were strengthened; none was removed or weakened.
+
+- HIP-0003 and HIP-0004: status Proposed, complete and open for review. HIP-0004 records that no second MLS implementation offers suite 0xF018 yet.
+- HIP-0003 Section 7, requirement 3 (new): clients let people block a member; the block stays on the device and is not announced. Requirements 3 to 5 became 4 to 6.
+- Proof of work is computed from a SHA-256 state kept up to the nonce instead of re-encoding the event on every attempt; identifiers and vectors are unchanged byte for byte.
+
 ## 2.1-draft.9 — 2026-12-03
 
 Post-quantum conversations ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md) Section 4.3). Requirements were strengthened; none was removed or weakened.
