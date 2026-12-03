@@ -41,15 +41,15 @@ A person (or a bot) publishes MLS KeyPackages so that others can add them to con
 {
   "scheme": "hmp-mls-1",
   "cipher_suite": integer 1..65535,
-  "key_package": base64url, 1..8192 bytes (an MLS KeyPackage, RFC 9420 Section 10),
+  "key_package": base64url, 1..16384 bytes (an MLS KeyPackage, RFC 9420 Section 10),
   "role": "person" | "bot",
   "relays": [relay URL, ...]  1..5, where the owner reads messages,
   "expires_at": RFC 3339 UTC, later than created_at and at most 90 days after it
 }
 ```
 
-- The author is the person's **messaging key**, a long-lived Ed25519 key used for nothing else. Contacts know a person by it.
-- The MLS credential in the KeyPackage is a basic credential whose identity is the 32 bytes of the author key. Clients MUST check this before using a KeyPackage and MUST ignore KeyPackages whose credential names another key. Validity cannot check it, because validity does not parse MLS.
+- The author is the person's **messaging key**, a long-lived composite ML-DSA-65 + Ed25519 key (HMP-2 Section 1.3, [HIP-0004](hip-0004-post-quantum-signatures-and-messaging.md)) used for nothing else. Contacts know a person by its `key_id`.
+- The MLS credential in the KeyPackage is a basic credential whose identity begins with the 32-byte `key_id` of the author key. Clients MUST check this before using a KeyPackage and MUST ignore KeyPackages whose credential names another key. Validity cannot check it, because validity does not parse MLS.
 - `role` is the author's own claim. Clients MUST show `bot` members as bots (Section 6).
 - The default cipher suite is 1 (`MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`). Clients SHOULD also publish suite 3 (`MLS_128_DHKEMX25519_CHACHA20POLY1305_SHA256_Ed25519`).
 
@@ -90,10 +90,10 @@ Every MLS message (Welcome, Commit, Proposal, application message) travels as on
 A **contact card** is a client format, not an HMP event:
 
 ```
-humanity://contact/{base64url(JCS({ "v": 1, "key": messaging key, "relays": [relay URL, ...] }))}
+humanity://contact/{base64url(JCS({ "v": 2, "id": key_id of the messaging key, "relays": [relay URL, ...] }))}
 ```
 
-It is shown as a QR code or shared as a link. Display names are chosen by whoever saves the contact and never leave their device. To start a conversation, a client fetches the contact's newest unexpired `key_package` events by `author` from the listed Relays, checks the credential, creates an MLS group, and sends the Welcome to the Welcome mailbox.
+It is shown as a QR code or shared as a link. Display names are chosen by whoever saves the contact and never leave their device. The card carries the 64-hex-character `key_id`, not the 1984-byte composite key, so that its QR code stays readable. To start a conversation, a client fetches the contact's newest unexpired `key_package` events by `author_id` from the listed Relays, checks that their author key has that `key_id`, checks the credential, creates an MLS group, and sends the Welcome to the Welcome mailbox.
 
 Directories of short handles are optional services on Relays that choose to offer them. They are not part of this HIP.
 
@@ -101,7 +101,7 @@ Directories of short handles are optional services on Relays that choose to offe
 
 A person is one messaging key; each of their devices is a separate MLS member. No HMP event changes:
 
-- The basic credential of a key package is the messaging key followed by a **device identifier** of 16 random bytes (48 bytes in all). A credential of the messaging key alone (32 bytes) remains valid and means a member without device identifiers. The `key_package` event is signed by the messaging key, so the credential and the event author still name the same key.
+- The basic credential of a key package is the `key_id` of the messaging key followed by a **device identifier** of 16 random bytes (48 bytes in all). A credential of the `key_id` alone (32 bytes) remains valid and means a member without device identifiers. The `key_package` event is signed by the messaging key, so the credential and the event author still name the same key.
 - To add a person, a client adds the newest unexpired key package of **each device** of that key. A person who starts a conversation adds their own other devices too. Clients show the members of a conversation by messaging key, so the devices of one person appear as one member, and a message from another device of the same key is shown as the person's own.
 - **New devices.** The committer looks, at most every few hours, for key packages of the members' keys from devices that are not in the conversation yet, and adds them.
 - **Retiring a device.** A device can announce in a conversation that another device of the same messaging key is retired (an application message `retire` with the device identifier). Members ignore such a message from a different key. A retired device no longer counts for the choice of committer, and the committer removes it. The committer also removes a device whose key packages have all expired while the same key publishes key packages from another device.

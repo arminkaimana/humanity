@@ -1,6 +1,6 @@
 # HIP-0004: Post-quantum signatures and messaging before the first public event
 
-- Status: Draft (a plan; nothing implemented)
+- Status: Draft. Steps 1 and 2 of Section 7 are implemented: HMP-2 Draft 3 with composite event signatures, the new size limits and `author_id`, vectors reproduced in TypeScript, Python and Rust; the node, the messenger (credentials and contact cards by `key_id`) and the clients use composite keys. The app describes the letter date lock as Section 4.4 requires. Open: the post-quantum MLS suite and messages in parts (Section 4.3), release keys
 - Type: Protocol and Client
 - Created: 2026-12-03
 - Requires: HIP-0001, HIP-0002, HIP-0003
@@ -151,10 +151,10 @@ Each step is done when its tests pass in CI; nothing is called implemented befor
 
 ## 8. Open questions for the operator
 
-1. **ML-DSA-65 or ML-DSA-87?** Level 3 or level 5: an ML-DSA-87 composite is about 1.4 times larger (key 2624 bytes, signature 4691 bytes). CNSA 2.0 requires level 5 for national security systems. The recommendation is **ML-DSA-65**, because every memory pays the size and the composite keeps a second, independent part.
-2. **Accept draft MLS code points now?** The recommendation is **yes**. Messaging is transient, so a later change costs only a client update.
-3. **Separator names.** For example `HMP:EVENT:2Q`, `HMP:EVENT_SIG:2Q` and `HMP:KEY_LINK:2Q`.
-4. **Letters.** Keep X-Wing and the drand lock with honest wording (recommended), or wait for a level-5 hybrid before letters go to `humanity`.
+1. **ML-DSA-65 or ML-DSA-87?** Decided 2026-12-03: ML-DSA-65. Level 3 or level 5: an ML-DSA-87 composite is about 1.4 times larger (key 2624 bytes, signature 4691 bytes). CNSA 2.0 requires level 5 for national security systems. The recommendation is **ML-DSA-65**, because every memory pays the size and the composite keeps a second, independent part.
+2. **Accept draft MLS code points now?** Decided 2026-12-03: yes. The recommendation is **yes**. Messaging is transient, so a later change costs only a client update.
+3. **Separator names.** Decided 2026-12-03: `HMP:EVENT:2Q`, `HMP:EVENT_SIG:2Q` and `HMP:KEY_LINK:2Q`.
+4. **Letters.** Decided 2026-12-03: keep X-Wing and the drand lock with honest wording (recommended), or wait for a level-5 hybrid before letters go to `humanity`.
 
 ## 9. What this does not solve
 

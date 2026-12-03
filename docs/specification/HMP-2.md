@@ -1,6 +1,6 @@
 # Humanity Memory Protocol (HMP) — Version 2
 
-**Status:** Draft 2 (2026-11-30), with the `letter` kind of HIP-0002 and the transient messaging kinds of HIP-0003 (2026-12-01; HIP-0003 is a Draft). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
+**Status:** Draft 3 (2026-12-03): composite post-quantum signatures of HIP-0004 (Draft), before the first event of the public network. Draft 2 (2026-11-30) added the `letter` kind of HIP-0002 and the transient messaging kinds of HIP-0003 (2026-12-01; HIP-0003 is a Draft). Adopted by the project operator to replace HMP 1 completely ([HIP-0001](../hips/hip-0001-permissionless-memory-protocol.md)). Sections 1–7 and 9 (events, kinds, sets, segments, time, archives) are implemented in `packages/protocol/src/v2` and independently in `verifiers/python/hmp2_verify.py`, and both reproduce `tests/protocol-vectors/v2/`. Sections 8 and 10 are implemented by the node (`packages/core`, `packages/server`, `humanity node`) and by the website and CLI. Not audited.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174.
 
@@ -29,7 +29,7 @@ What HMP 2 cannot do, by design: it cannot guarantee that a single complete arch
 | Text encoding | UTF-8, Unicode scalar values only | RFC 3629 |
 | Canonical JSON | JCS, HMP integer profile (Section 2) | RFC 8785 |
 | Hash | SHA-256 | FIPS 180-4 |
-| Signatures | Ed25519, strict verification (Section 1.3) | RFC 8032 |
+| Signatures | Composite ML-DSA-65 + Ed25519 (`id-MLDSA65-Ed25519-SHA512`) for every event except `mls_message`; Ed25519 with strict verification for `mls_message` (Section 1.3) | RFC 10073; FIPS 204; RFC 8032 |
 | Merkle tree | Certificate Transparency construction | RFC 9162 Section 2.1 |
 | Lineage tag | PBKDF2-HMAC-SHA256 | RFC 8018 |
 | Binary text encoding | base64url without padding for keys and signatures; lowercase hex for digests | RFC 4648 |
@@ -53,9 +53,9 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 
 | Separator | Used for |
 | --- | --- |
-| `HMP:EVENT:2` | Event identifier |
-| `HMP:EVENT_SIG:2` | Author signature over the event identifier bytes |
-| `HMP:KEY_LINK:2` | Signature by a new key accepting a key rotation |
+| `HMP:EVENT:2Q` | Event identifier |
+| `HMP:EVENT_SIG:2Q` | Author signature over the event identifier bytes |
+| `HMP:KEY_LINK:2Q` | Signature by a new key accepting a key rotation |
 | `HMP:SEGMENT:2` | Segment assignment of an event identifier |
 | `HMP:TIMESTAMP:2` | Timestamp commitment digest |
 | `HMP:LINEAGE:2` | Lineage tag salt |
@@ -66,15 +66,28 @@ object_hash(SEP, value) = HEX(domain_hash(SEP, JCS(value)))
 | `HMP:MAILBOX:2` | Welcome mailbox of an MLS KeyPackage (Section 4.10) |
 | `HMP:KEY_ID:1` | Key identifier (unchanged from HMP 1) |
 
-A separator MUST NOT be reused for a different purpose. A changed format requires a new separator. HMP 1 separators other than `HMP:KEY_ID:1` are retired and MUST NOT be used by HMP 2 objects.
+A separator MUST NOT be reused for a different purpose. A changed format requires a new separator. HMP 1 separators other than `HMP:KEY_ID:1` are retired and MUST NOT be used by HMP 2 objects. `HMP:EVENT:2`, `HMP:EVENT_SIG:2` and `HMP:KEY_LINK:2`, used by Draft 2 with Ed25519 authors, are retired too ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md)); events made with them are never valid.
 
 ### 1.3 Keys
 
-- An Ed25519 secret key is the 32-byte seed. Public keys are 32 bytes. Both are written in base64url without padding (43 characters).
-- Public keys MUST be canonical encodings of points that are not of small order.
-- `key_id = HEX(domain_hash("HMP:KEY_ID:1", public_key_bytes))`.
-- `sign(SEP, data) = Ed25519.Sign(secret, domain_input(SEP, data))`, written as base64url (86 characters).
-- Verification is strict: public keys and `R` MUST be canonical point encodings, `S` MUST be less than the group order L, public keys of small order are rejected, and the cofactored equation `[8][S]B = [8]R + [8][k]A` of RFC 8032 Section 5.1.7 is checked. Every implementation MUST use this exact rule so that all verifiers accept and reject the same signatures.
+HMP has two key types ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md)). Every key is written in base64url without padding, and its type follows from its length.
+
+**Composite keys** sign every event except `mls_message`, and every `new_key_sig`. They are the composite ML-DSA-65 + Ed25519 keys of RFC 10073 (`id-MLDSA65-Ed25519-SHA512`):
+
+- A secret key is 64 bytes: the 32-byte ML-DSA seed (FIPS 204 `ML-DSA.KeyGen_internal`), then the 32-byte Ed25519 seed. Both are random and used for nothing else.
+- A public key is 1984 bytes (2646 characters): the ML-DSA-65 public key (1952 bytes), then the Ed25519 public key (32 bytes). The Ed25519 component MUST be valid under the strict rule below.
+- `sign(SEP, data)` signs `M = domain_input(SEP, data)` as RFC 10073 Section 3.2 specifies, with an empty context: `M' = "CompositeAlgorithmSignatures2025" || "COMPSIG-MLDSA65-Ed25519-SHA512" || 0x00 || SHA512(M)` (ASCII strings), the ML-DSA-65 signature of `M'` with context `"COMPSIG-MLDSA65-Ed25519-SHA512"`, then the Ed25519 signature of `M'`. The result is 3373 bytes (4498 characters): the ML-DSA signature (3309 bytes), then the Ed25519 signature (64 bytes).
+- A composite signature is valid only if **both** components verify: ML-DSA-65 as FIPS 204 `ML-DSA.Verify` specifies, and Ed25519 under the strict rule below. Signers MAY use hedged or deterministic ML-DSA; verification does not depend on it.
+
+**Ed25519 keys** are the one-time author keys of `mls_message` (Section 4.10):
+
+- A secret key is the 32-byte seed. Public keys are 32 bytes (43 characters).
+- `sign(SEP, data) = Ed25519.Sign(secret, domain_input(SEP, data))`, 64 bytes (86 characters).
+
+**Both types:**
+
+- `key_id = HEX(domain_hash("HMP:KEY_ID:1", public_key_bytes))`, over the whole public key.
+- Ed25519 verification is strict, alone or as a component: public keys and `R` MUST be canonical point encodings, `S` MUST be less than the group order L, public keys of small order are rejected, and the cofactored equation `[8][S]B = [8]R + [8][k]A` of RFC 8032 Section 5.1.7 is checked. Every implementation MUST use this exact rule so that all verifiers accept and reject the same signatures.
 
 A key is not an account and not an identity. It proves only that whoever signed held the key.
 
@@ -131,8 +144,8 @@ and an event is
 ```
 
 ```
-event_id = object_hash("HMP:EVENT:2", event)
-sig      = sign("HMP:EVENT_SIG:2", event_id_bytes)   made with the author key
+event_id = object_hash("HMP:EVENT:2Q", event)
+sig      = sign("HMP:EVENT_SIG:2Q", event_id_bytes)   made with the author key
 ```
 
 The identifier is not stored in the event; every holder computes it. Transport formats MAY carry it alongside for convenience, and a receiver MUST recompute it and refuse a mismatch.
@@ -144,7 +157,7 @@ All fields are REQUIRED; optional information is expressed with `null`. Unknown 
 | Field | Rule |
 | --- | --- |
 | `network` | `^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$`. The public network is `humanity`. Any other name denotes a separate test or private network; events of one network are never valid in another |
-| `author` | Valid Ed25519 public key (Section 1.3) |
+| `author` | A valid composite public key; for `mls_message`, a valid Ed25519 public key (Section 1.3) |
 | `created_at` | A real calendar time. It is the author's claim, not a proof (Section 7) |
 | `nonce` | 32 lowercase hex characters. Creating software chooses it from a CSPRNG and MAY vary it to meet `difficulty` |
 | `difficulty` | The number of leading zero bits the event identifier MUST have (Section 3.4) |
@@ -152,7 +165,7 @@ All fields are REQUIRED; optional information is expressed with `null`. Unknown 
 
 ### 3.3 Size
 
-The JCS encoding of an event MUST NOT exceed 16384 bytes, except `filter_list` events, which MUST NOT exceed 262144 bytes, and `letter` events, which MUST NOT exceed 65536 bytes.
+The JCS encoding of an event MUST NOT exceed 24576 bytes, except `filter_list` events, which MUST NOT exceed 262144 bytes, `letter` events, which MUST NOT exceed 81920 bytes, and `key_package` events, which MUST NOT exceed 32768 bytes.
 
 ### 3.4 Proof of work
 
@@ -175,7 +188,7 @@ A signed event is valid when all of the following hold:
 2. `protocol` is `"HMP"` and `version` is `2`.
 3. The size limit holds.
 4. `event_id` meets `difficulty`.
-5. `sig` verifies under `author` with `HMP:EVENT_SIG:2` over `event_id_bytes`.
+5. `sig` verifies under `author` with `HMP:EVENT_SIG:2Q` over `event_id_bytes` (Section 1.3).
 
 Validity is a local, context-free check. It never depends on a server, another event, a time source or a list of authorized keys. Rules that relate events to each other (retractions, rotations, chains, manifests) are interpretation rules applied by readers, never conditions of validity.
 
@@ -214,7 +227,7 @@ A public message to the future.
 - `origin` is `null` when nothing is declared; an origin object with both fields `null` is invalid.
 - `language` is at most 35 characters and matches `^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$`.
 - `display_name` is `null` if and only if `identity_type` is `anonymous`; otherwise it is single-line text.
-- `assisted_by` is the key of the person or program that helped record the message. It is REQUIRED when `authorship` is `transcribed`.
+- `assisted_by` is the composite public key of the person or program that helped record the message. It is REQUIRED when `authorship` is `transcribed`.
 - `recipient.year` is REQUIRED for `future_year`, greater than the year of `created_at` and at most 99999; otherwise `null`.
 - `content` is at most 8192 UTF-8 bytes.
 - `category` is one of `personal_memories`, `life_lessons`, `love_and_family`, `hopes_for_the_future`, `warnings`, `philosophy`, `culture_and_traditions`, `scientific_knowledge`, `everyday_life`, `historical_observations`, `questions_for_future_generations`, `other`.
@@ -257,7 +270,7 @@ The author moves to a new key, either routinely or because the old one was expos
 }
 ```
 
-- The event is signed by the old key (`author`). `new_key_sig = sign("HMP:KEY_LINK:2", key_id_bytes(author))`, made with the new key, proves that the holder of the new key accepts the link. It is checked as part of validity. `new_key` MUST differ from `author`.
+- The event is signed by the old key (`author`). `new_key_sig = sign("HMP:KEY_LINK:2Q", key_id_bytes(author))`, made with the new key, proves that the holder of the new key accepts the link. It is checked as part of validity. `new_key` MUST differ from `author`.
 - `compromised_since` is REQUIRED when `reason` is `compromise` and MUST be `null` otherwise. Readers flag events of the old key created after that time as possibly not the author's (if several compromise rotations exist, the earliest time applies; rotation events themselves are not flagged).
 - A thief holding the old key can also publish a rotation. Two rotations of one key to different new keys are a conflict; readers MUST show both and MUST NOT treat either new key as the author's successor without the reader's own decision. Rotation is therefore a convenience for honest authors, not a recovery mechanism against theft. Creating software SHOULD let authors prepare and store a rotation to a recovery key in advance, offline.
 
@@ -359,7 +372,7 @@ slot = { "type": "key",  "kem": "x-wing",      "enc": base64url (1120 bytes), "w
 - The decoded payload is 24 + *c* + 16 bytes long, where *c* is one of 1024, 2048, 4096, 8192, 16384 or 32768.
 - All base64url values are canonical.
 - `prev` is `null`.
-- The JCS encoding of the event is at most 65536 bytes (Section 3.3).
+- The JCS encoding of the event is at most 81920 bytes (Section 3.3).
 
 **Encryption.** The letter is encrypted as follows:
 
@@ -388,7 +401,8 @@ pad(x)  = x || 0x80 || 0x00 ... up to the smallest size class above len(x)
 - sign every letter with a fresh key used for nothing else;
 - give the writer a key slot;
 - keep `K_t` and the letter's author key in the writer's encrypted storage, so the writer can retract the letter or release it if the beacon stops;
-- follow the safeguards of Section 10.2 adapted to letters ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) Section 5).
+- follow the safeguards of Section 10.2 adapted to letters ([HIP-0002](../hips/hip-0002-sealed-letters-and-durable-personal-data.md) Section 5);
+- describe the opening date as a lock that relies on the drand network and its pairing-based cryptography, and never promise that a recipient cannot open the letter before it ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md) Section 4.4). Secrecy from everyone else does not depend on the lock: the content key also needs `K_r`.
 
 Recipient names never appear outside the payload.
 
@@ -400,14 +414,14 @@ MLS KeyPackages with which others can add the author to conversations ([HIP-0003
 {
   "scheme": "hmp-mls-1",
   "cipher_suite": integer 1..65535,
-  "key_package": base64url (1..8192 bytes),
+  "key_package": base64url (1..16384 bytes),
   "role": "person" | "bot",
   "relays": [relay URL, ...],
   "expires_at": RFC 3339 UTC
 }
 ```
 
-- `key_package` is an MLS KeyPackage (RFC 9420 Section 10). Its credential is a basic credential whose identity is the 32 bytes of `author`. Clients MUST check this before use; validity does not parse MLS.
+- `key_package` is an MLS KeyPackage (RFC 9420 Section 10). Its credential is a basic credential whose identity begins with the 32 bytes of `key_id(author)`. Clients MUST check this before use; validity does not parse MLS.
 - `relays` has 1 to 5 distinct URLs, each following the endpoint rule of Section 4.7: where the author reads messages.
 - `expires_at` is later than `created_at` and at most 90 days after it.
 - `role` is the author's claim. Clients MUST show members whose key packages claim `bot` as bots.
@@ -524,10 +538,10 @@ A Relay accepts events, keeps them under its own policy and serves them. Anyone 
 GET  /v2/info                          Relay description and policy
 POST /v2/events                        Submit one signed event
 GET  /v2/events/{event_id}             One signed event
-GET  /v2/events?kind=&kinds=&author=&mailbox=&segment_bits=&segment=&after=&limit=
+GET  /v2/events?kind=&kinds=&author=&author_id=&mailbox=&segment_bits=&segment=&after=&limit=
                                         { "events": [...], "next": cursor, "more": boolean }: served events in the order
-                                        this relay received them; mailbox= takes up to 50 comma-separated mailboxes
-                                        (Section 4.10)
+                                        this relay received them; author_id= takes the key_id of the author key;
+                                        mailbox= takes up to 50 comma-separated mailboxes (Section 4.10)
 GET  /v2/ids?kind=&kinds=&author=&segment_bits=&segment=&after=&limit=
                                         { "ids": [...], "next": cursor, "more": boolean }: identifiers served, for
                                         comparison of copies
@@ -672,11 +686,11 @@ Holders MAY refuse letters, like any kind. A letter in the archive cannot be del
 | False claims of holding copies | `holds` is a claim; peers request random identifiers from claimed segments; recovery exercises | Proof of storage is not part of the protocol |
 | Loss of segments | Replication preferences for rare segments, manifests per segment, recovery exercises | Data that nobody kept is lost |
 | Cross-network replay | `network` is signed | — |
-| Malleability | Strict Ed25519, canonical JSON, identifiers over the whole event | — |
+| Malleability | Strict Ed25519, deterministic ML-DSA verification, canonical JSON, identifiers over the whole event | — |
 | Retraction abuse | Only the author key (or its successor) can retract | Retraction depends on holders' good will |
 | Correlation of an author's events | Fresh keys by default for anonymous memories; `prev` is optional | Writing style and metadata can still link events |
 | Relay metadata | Short retention, keyed hashes, any transport including Tor | A Relay sees the connection it receives |
-| Cryptographic obsolescence | New versions with new separators; re-timestamping old commitments under new algorithms | Old signatures lose meaning if Ed25519 is broken before re-timestamping |
+| Cryptographic obsolescence | Composite ML-DSA-65 + Ed25519 signatures, valid only while both components hold and secure while either does (HIP-0004); new versions with new separators; re-timestamping old commitments under new algorithms | Old signatures lose meaning if both ML-DSA-65 and Ed25519 are broken before re-timestamping |
 | Encrypted letters in a permanent archive | X-Wing (post-quantum hybrid) key slots, 256-bit content keys, fresh author key per letter, no recipient identifiers, padded sizes | A future break of these primitives exposes every archived letter to everyone holding a copy; opening date and size class are public; the time lock (BLS12-381) is not post-quantum and only delays recipients |
 | Messages and key packages on Relays | MLS end-to-end encryption; fresh author key per message; mailboxes from MLS secrets; expiry after at most 30 (messages) or 90 (key packages) days; never archived | A Relay that ignores expiry keeps ciphertext; it sees connections, times, sizes and mailboxes read; key packages show when a messaging key is active |
 | Malicious software update | Signed, reproducible releases from independent builders | Users must verify what they install |
@@ -695,7 +709,8 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 
 | File | Rules |
 | --- | --- |
-| `events.json` | Valid events of every kind; invalid events each breaking one rule of Sections 3–4, signed correctly otherwise |
+| `composite.json` | Section 1.3: composite and Ed25519 keys (secret, public key, key_id) and signatures, valid and invalid (wrong component, swapped components, wrong or retired separator). Also reproduced by `verifiers/rust` with RustCrypto `ml-dsa` and `ed25519-dalek`, including key derivation |
+| `events.json` | Valid events of every kind; invalid events each breaking one rule of Sections 3–4, signed correctly otherwise, including composite signatures with one broken component, a non-canonical Ed25519 `S`, malformed ML-DSA hints, and authors of the wrong key type |
 | `agreement.json` | Deterministic single-field mutations of valid events, re-signed, with the verdict both implementations must reach |
 | `pow.json`, `segments.json` | Section 3.4 and Section 6 |
 | `sets.json` | Section 5: set roots, inclusion proofs, invalid lists |
@@ -706,4 +721,4 @@ Changes to HMP are proposed as Humanity Improvement Proposals ([docs/hips](../hi
 | `interpretation.json` | Sections 3.5, 4.2, 4.3: forks, rotation conflicts, retraction status, invalid `prev`, events after compromise |
 | `archive/`, `archive-report.json` | Section 9: the complete report for a sample archive and the errors for tampered copies |
 
-Canonical JSON and strict Ed25519 are shared with HMP 1 and covered by `tests/protocol-vectors/jcs.json` and `signatures.json`. Within the field limits of Section 4 no event reaches the size limits of Section 3.3; those limits are a safety bound and have no vector.
+Canonical JSON and strict Ed25519 alone are shared with HMP 1 and covered by `tests/protocol-vectors/jcs.json` and `signatures.json`. Within the field limits of Section 4 no event reaches the size limits of Section 3.3; those limits are a safety bound and have no vector.

@@ -21,7 +21,7 @@ Spammers and automated publishers; people who want a memory erased or a narrativ
 
 | # | Threat | Mitigations | State | Residual risk |
 | --- | --- | --- | --- | --- |
-| T1 | Forged or altered memory | Identifier = hash of the event; strict Ed25519 signature; canonical JSON; two independent verifiers | Implemented | None known while Ed25519 and SHA-256 hold |
+| T1 | Forged or altered memory | Identifier = hash of the event; composite ML-DSA-65 + Ed25519 signature, valid only if both components verify (HIP-0004); canonical JSON; three independent verifiers | Implemented | None known while SHA-256 and either ML-DSA-65 or Ed25519 hold |
 | T2 | Spam, mass AI-generated publishing | Proof of work per event; relay minimum difficulty, daily limit per client, clock-skew limit; filter lists | Implemented | Computation can be bought; holders filter |
 | T3 | Illegal or harmful content | Each holder's policy; official relay's legal-only content check (fails closed); filter lists; tombstones | Implemented (official relay) | No one can erase every copy |
 | T4 | Erasure by pressure on one operator | Any number of relays and Guardians; archives as plain files; export and import | Implemented | Requires that independent people keep copies |

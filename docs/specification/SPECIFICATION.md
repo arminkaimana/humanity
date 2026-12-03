@@ -175,7 +175,7 @@ One application for phones and computers, useful with no other users: notes kept
 
 # 10. Security
 
-See [THREAT_MODEL.md](../../THREAT_MODEL.md) and [SECURITY.md](../../SECURITY.md). Secrets are never committed. The website uses a strict Content Security Policy. Releases will be signed and reproducible before the public network starts.
+See [THREAT_MODEL.md](../../THREAT_MODEL.md) and [SECURITY.md](../../SECURITY.md). Secrets are never committed. The website uses a strict Content Security Policy. Releases will be signed and reproducible before the public network starts. The public network starts only with composite post-quantum event signatures (HMP-2 Section 1.3) and a post-quantum MLS cipher suite for conversations ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md)).
 
 # 11. Privacy
 

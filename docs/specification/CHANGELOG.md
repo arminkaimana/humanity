@@ -1,5 +1,18 @@
 # Specification changelog
 
+## 2.1-draft.8 — 2026-12-03
+
+Composite post-quantum signatures before the first event of the public network ([HIP-0004](../hips/hip-0004-post-quantum-signatures-and-messaging.md), Draft), decided by the operator on 2026-12-03 with the HIP's recommendations: ML-DSA-65, draft MLS code points, separators ending in `2Q`, and X-Wing with the drand lock for letters. Requirements were strengthened; none was removed or weakened. No event exists on the public network, so nothing already published changes meaning.
+
+- HMP-2 Draft 3, Sections 1 and 1.3: every event except `mls_message` is signed with a composite ML-DSA-65 + Ed25519 signature (RFC 10073 `id-MLDSA65-Ed25519-SHA512`), valid only if both components verify; `mls_message` keeps a one-time Ed25519 key. Keys and signatures are told apart by length.
+- Section 1.2: `HMP:EVENT:2Q`, `HMP:EVENT_SIG:2Q` and `HMP:KEY_LINK:2Q` replace the retired `HMP:EVENT:2`, `HMP:EVENT_SIG:2` and `HMP:KEY_LINK:2`.
+- Section 3.3: events up to 24576 bytes, letters up to 81920, key packages up to 32768 (their MLS KeyPackage up to 16384).
+- Section 4.8: creating software MUST describe the letter date as a lock that relies on drand and never promise that a recipient cannot open a letter early.
+- Section 4.9: the credential identity begins with the 32-byte `key_id` of the messaging key; contact cards carry that `key_id` (HIP-0003 Section 5, card version 2).
+- Section 8.1: `author_id=` lists events by the `key_id` of their author (database migration `0009_hmp2_author_id`).
+- Section 14: `composite.json` (new); `events.json` gains composite cases. Reproduced in TypeScript (@noble), Python (FIPS 204 ML-DSA verification written from the standard, no dependencies) and Rust (RustCrypto `ml-dsa`, `ed25519-dalek`).
+- SPECIFICATION Section 10: the public network starts only with composite event signatures and a post-quantum MLS suite.
+
 ## 2.1-draft.7 — 2026-12-02
 
 The project has one deployment, the production system; the operator decided on 2026-12-02 that it needs no test network. No protocol rule changed, and no requirement was removed or weakened.
