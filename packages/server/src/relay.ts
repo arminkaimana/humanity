@@ -54,6 +54,11 @@ function listQuery(c: Context): hmp2.ListQuery {
     q.kinds = list;
   }
   if (author) q.author = author;
+  const authorId = c.req.query("author_id");
+  if (authorId) {
+    if (!/^[0-9a-f]{64}$/.test(authorId)) throw new AppError(400, "bad_parameter", "author_id takes a 64-character hex key_id");
+    q.authorId = authorId;
+  }
   const mailbox = c.req.query("mailbox");
   if (mailbox) {
     const list = mailbox.split(",");

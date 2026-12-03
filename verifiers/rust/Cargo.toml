@@ -3,7 +3,7 @@ name = "hmp2-letters"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Opens HMP 2 sealed letters with libraries independent of the TypeScript implementation (HIP-0002 Section 9)."
+description = "Opens HMP 2 sealed letters and checks composite signatures with libraries independent of the TypeScript implementation (HIP-0002 Section 9, HIP-0004)."
 publish = false
 
 [dependencies]
@@ -15,6 +15,8 @@ sha2 = "0.10"
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
 hex = "0.4"
+ml-dsa = "0.1.2"
+ed25519-dalek = "2"
 
 [profile.release]
 opt-level = 1

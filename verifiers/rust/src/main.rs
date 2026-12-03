@@ -1,4 +1,5 @@
-//! Opens HMP 2 sealed letters (HMP-2.md Section 4.8, HIP-0002) as a second implementation.
+//! Opens HMP 2 sealed letters (HMP-2.md Section 4.8, HIP-0002) and checks composite signatures (Section 1.3) as an
+//! independent implementation.
 //!
 //! Written from the specification, with libraries that share no code with the TypeScript implementation:
 //! X-Wing from RustCrypto (`x-wing`), XChaCha20-Poly1305, HKDF and SHA-256 from RustCrypto, and the drand time
@@ -23,6 +24,8 @@ use serde_json::{Map, Value};
 use sha2::Sha256;
 use std::{fs, process::ExitCode};
 use x_wing::{Ciphertext, Decapsulate, DecapsulationKey};
+
+mod composite;
 
 const SCHEME: &str = "hmp-letter-1";
 const QUICKNET_CHAIN_HASH: &str = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971";
@@ -248,6 +251,22 @@ fn run_vectors(dir: &str) -> ExitCode {
         println!("{}  {what}", if ok { "PASS" } else { "FAIL" });
         if ok { passed += 1 } else { failed += 1 }
     };
+
+    // Composite and Ed25519 signatures (composite.json), with libraries independent of the other implementations.
+    let sigs = load(&format!("{dir}/composite.json"));
+    for k in sigs["keys"].as_array().unwrap() {
+        let secret = URL_SAFE_NO_PAD.decode(k["secret_key"].as_str().unwrap()).unwrap();
+        let public = URL_SAFE_NO_PAD.decode(k["public_key"].as_str().unwrap()).unwrap();
+        report(composite::public_key_of(&secret).as_deref() == Some(&public[..]), format!("key {}: public key from secret", k["name"]));
+        report(composite::key_id(&public) == k["key_id"].as_str().unwrap(), format!("key {}: key_id", k["name"]));
+    }
+    for c in sigs["cases"].as_array().unwrap() {
+        let pk = URL_SAFE_NO_PAD.decode(c["public_key"].as_str().unwrap()).unwrap();
+        let sig = URL_SAFE_NO_PAD.decode(c["signature"].as_str().unwrap()).unwrap();
+        let data = hex::decode(c["data_hex"].as_str().unwrap()).unwrap();
+        let ok = composite::verify_domain(&pk, &sig, c["separator"].as_str().unwrap(), &data);
+        report(ok == c["valid"].as_bool().unwrap(), format!("signature: {}", c["name"].as_str().unwrap()));
+    }
 
     for c in letters["codes"].as_array().unwrap() {
         let got = normalize_code(c["input"].as_str().unwrap());

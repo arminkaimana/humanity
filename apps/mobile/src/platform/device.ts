@@ -9,7 +9,7 @@ import * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
 import { randomBytes } from "@noble/hashes/utils.js";
-import { fromBase64url, toBase64url } from "@humanity/protocol";
+import { fromBase64url, isCompositeSecretKey, toBase64url } from "@humanity/protocol";
 import * as v2 from "@humanity/protocol/v2";
 import { syncedKeys } from "../../modules/humanity-keys";
 import type { Connection, Power } from "../logic/guardian";
@@ -58,7 +58,8 @@ const KEY_ITEM = "humanity.author-secret-key";
 
 export async function loadDeviceKey(): Promise<v2.KeyPair | null> {
   const secret = await SecureStore.getItemAsync(KEY_ITEM);
-  if (!secret) return null;
+  // Only composite post-quantum keys sign events (HIP-0004); an Ed25519-only key from before is not used again.
+  if (!secret || !isCompositeSecretKey(secret)) return null;
   try {
     return v2.keyPairFromSecret(secret);
   } catch {
@@ -82,6 +83,7 @@ export async function deviceKeySecret(): Promise<string | null> {
 
 /** Keeps a key moved from another device, replacing any key already kept here. Refuses anything that is not a key. */
 export async function storeDeviceKey(secret: string): Promise<void> {
+  if (!isCompositeSecretKey(secret)) throw new Error("not a composite key");
   v2.keyPairFromSecret(secret);
   await SecureStore.setItemAsync(KEY_ITEM, secret, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
 }

@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEP_V2, canonicalize, canonicalBytes, concatBytes, deriveLineageTag, fromBase64url, fromHex, keyIdOf, sha256, signDomain, testing, toBase64url, toHex, utf8, type KeyPair } from "../src/index.js";
+import { SEP_V2, canonicalize, canonicalBytes, concatBytes, deriveLineageTag, fromBase64url, fromHex, keyIdOf, sha256, signDomain, verifyDomain, testing, toBase64url, toHex, utf8, type KeyPair } from "../src/index.js";
 import { offlineTimeLock, QUICKNET_BEACON_1000000 } from "./drand-tlock.js";
 import {
   EMPTY_SET_ROOT,
@@ -54,7 +54,9 @@ import {
   type SignedEvent,
 } from "../src/v2/index.js";
 
-const { testKey } = testing;
+const { testKey, testEd25519Key } = testing;
+/** Deterministic ML-DSA signing, so that regenerating the vectors gives the same bytes. */
+const DET = { deterministic: true } as const;
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../tests/protocol-vectors/v2");
 rmSync(root, { recursive: true, force: true });
 mkdirSync(root, { recursive: true });
@@ -78,7 +80,7 @@ let counter = 0;
 const nonce = () => toHex(utf8(`v2-nonce-${String(counter++).padStart(6, "0")}`)).slice(0, 32).padEnd(32, "0");
 
 function make<B>(key: KeyPair, kind: EventKind, body: B, opts: Partial<EventDraft<B>> = {}): { id: string; signed: SignedEvent<B> } {
-  const r = createEvent<B>({ network: NET, kind, body, createdAt: "2026-11-30T12:00:00Z", nonce: nonce(), ...opts }, key.secretKey, key.publicKey);
+  const r = createEvent<B>({ network: NET, kind, body, createdAt: "2026-11-30T12:00:00Z", nonce: nonce(), deterministic: true, ...opts }, key.secretKey, key.publicKey);
   const check = verifySignedEvent(r.signed);
   if (!check.ok) throw new Error(`generated ${kind} is invalid: ${JSON.stringify(check.issues)}`);
   return r;
@@ -87,10 +89,12 @@ function make<B>(key: KeyPair, kind: EventKind, body: B, opts: Partial<EventDraf
 /** Signs any value as an event, without validation and without mining. Used for invalid cases. */
 function rawSign(key: KeyPair, event: unknown): SignedEvent {
   const id = computeEventId(event as Event);
-  return { event: event as Event, sig: signDomain(key.secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32)) };
+  return { event: event as Event, sig: signDomain(key.secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32), DET) };
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const COMPOSITE_MLDSA_SIG = 3309;
+const COMPOSITE_MLDSA_PK = 1952;
 
 const memory = (overrides: Partial<MemoryBody> = {}): MemoryBody => ({
   language: "en",
@@ -166,10 +170,10 @@ add(
   ),
 );
 add("retraction", make(A, "retraction", { target: m1.id, reason: "author_withdrawal", note: null }));
-add("routine key rotation", make(D, "key_rotation", { new_key: E.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(E.secretKey, D.publicKey) }));
+add("routine key rotation", make(D, "key_rotation", { new_key: E.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(E.secretKey, D.publicKey, DET) }));
 add(
   "compromise key rotation",
-  make(G, "key_rotation", { new_key: F.publicKey, reason: "compromise", compromised_since: "2026-11-29T00:00:00Z", new_key_sig: signKeyLink(F.secretKey, G.publicKey) }),
+  make(G, "key_rotation", { new_key: F.publicKey, reason: "compromise", compromised_since: "2026-11-29T00:00:00Z", new_key_sig: signKeyLink(F.secretKey, G.publicKey, DET) }),
 );
 add(
   "manifest of an empty set",
@@ -246,7 +250,8 @@ add("letter sealed until 2044 with a key and two codes", make(L2, "letter", seal
 // deterministic stream; the Welcome mailbox is derived from a stand-in KeyPackageRef.
 const mlsBytes = letterStream("mls");
 const M1 = testKey("v2-messaging-key");
-const M2 = testKey("v2-message-1");
+// The author of an mls_message is a fresh Ed25519 key (HMP-2 Section 1.3, HIP-0004); every other author is composite.
+const M2 = testEd25519Key("v2-message-1");
 const keyPackageBody = {
   scheme: "hmp-mls-1",
   cipher_suite: 1,
@@ -302,10 +307,10 @@ bad("retraction with unknown reason", (e) => {
   e.kind = "retraction";
   e.body = { target: m1.id, reason: "regret", note: null };
 });
-const rotation = (newKey: KeyPair, extra: Record<string, unknown> = {}) => ({ new_key: newKey.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(newKey.secretKey, A.publicKey), ...extra });
+const rotation = (newKey: KeyPair, extra: Record<string, unknown> = {}) => ({ new_key: newKey.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(newKey.secretKey, A.publicKey, DET), ...extra });
 bad("rotation accepted by another key", (e) => {
   e.kind = "key_rotation";
-  e.body = rotation(B, { new_key_sig: signKeyLink(C.secretKey, A.publicKey) });
+  e.body = rotation(B, { new_key_sig: signKeyLink(C.secretKey, A.publicKey, DET) });
 });
 bad("rotation to the same key", (e) => {
   e.kind = "key_rotation";
@@ -381,7 +386,7 @@ badTransient("key package with prev", keyPackageEvent, M1, (e) => (e.prev = m1.i
 badTransient("key package with unknown scheme", keyPackageEvent, M1, (e) => (e.body.scheme = "hmp-mls-0"));
 badTransient("key package cipher suite zero", keyPackageEvent, M1, (e) => (e.body.cipher_suite = 0));
 badTransient("key package empty", keyPackageEvent, M1, (e) => (e.body.key_package = ""));
-badTransient("key package over 8192 bytes", keyPackageEvent, M1, (e) => (e.body.key_package = toBase64url(new Uint8Array(8193))));
+badTransient("key package over 16384 bytes", keyPackageEvent, M1, (e) => (e.body.key_package = toBase64url(new Uint8Array(16385))));
 badTransient("key package with unknown role", keyPackageEvent, M1, (e) => (e.body.role = "admin"));
 badTransient("key package without relays", keyPackageEvent, M1, (e) => (e.body.relays = []));
 badTransient("key package with duplicate relays", keyPackageEvent, M1, (e) => (e.body.relays = ["https://relay.example.org", "https://relay.example.org"]));
@@ -430,15 +435,122 @@ badLetter("letter payload not a size class", (e) => (e.body.payload = toBase64ur
 badLetter("letter payload with padding characters", (e) => (e.body.payload = e.body.payload + "=="));
 // Envelope and signature failures.
 invalid.push({ name: "signature by another key", signed: { event: base, sig: rawSign(B, base).sig } });
-invalid.push({ name: "signature with the HMP 1 author separator", signed: { event: base, sig: signDomain(A.secretKey, "HMP:AUTHOR:1" as never, fromHex(m1.id, 32)) } });
+invalid.push({ name: "signature with the HMP 1 author separator", signed: { event: base, sig: signDomain(A.secretKey, "HMP:AUTHOR:1" as never, fromHex(m1.id, 32), DET) } });
+// Composite signatures (HMP-2 Section 1.3, RFC 10073): both components must verify, in their order, strictly.
+const baseId = computeEventId(base);
+const baseSig = fromBase64url(valid[0]!.signed.sig);
+const withSig = (bytes: Uint8Array) => ({ event: base, sig: toBase64url(bytes) });
+invalid.push({ name: "signature with the retired separator HMP:EVENT_SIG:2", signed: { event: base, sig: signDomain(A.secretKey, "HMP:EVENT_SIG:2", fromHex(baseId, 32), DET) } });
+{
+  const b = baseSig.slice();
+  b[100]! ^= 1;
+  invalid.push({ name: "composite signature with a wrong ML-DSA component", signed: withSig(b) });
+}
+{
+  const b = baseSig.slice();
+  b[COMPOSITE_MLDSA_SIG + 10]! ^= 1;
+  invalid.push({ name: "composite signature with a wrong Ed25519 component", signed: withSig(b) });
+}
+{
+  // The Ed25519 component alone, verified as if the key were Ed25519, must not be accepted either.
+  const b = concatBytes(baseSig.subarray(COMPOSITE_MLDSA_SIG), baseSig.subarray(0, COMPOSITE_MLDSA_SIG));
+  invalid.push({ name: "composite signature with its components swapped", signed: withSig(b) });
+}
+{
+  // S + L: the same Ed25519 signature in a non-canonical form, which strict verification rejects.
+  const b = baseSig.slice();
+  const L = 2n ** 252n + 27742317777372353535851937790883648493n;
+  const sBytes = b.subarray(COMPOSITE_MLDSA_SIG + 32);
+  let S = 0n;
+  for (let i = 31; i >= 0; i--) S = (S << 8n) | BigInt(sBytes[i]!);
+  let T = S + L;
+  if (T < 2n ** 256n) {
+    for (let i = 0; i < 32; i++) {
+      sBytes[i] = Number(T & 0xffn);
+      T >>= 8n;
+    }
+    invalid.push({ name: "composite signature with a non-canonical Ed25519 S", signed: withSig(b) });
+  }
+}
+{
+  // Hint bytes of the ML-DSA component out of range (FIPS 204 HintBitUnpack fails).
+  const b = baseSig.slice();
+  b[COMPOSITE_MLDSA_SIG - 6] = 255;
+  invalid.push({ name: "composite signature with malformed ML-DSA hints", signed: withSig(b) });
+}
+{
+  const ed = testEd25519Key("v2-ed25519-memory-author");
+  const e = clone(base) as Record<string, any>;
+  e.nonce = nonce();
+  e.author = ed.publicKey;
+  invalid.push({ name: "memory with an Ed25519 author key", signed: rawSign(ed, e) });
+}
+{
+  const e = clone(messageEvent.signed.event) as Record<string, any>;
+  e.nonce = nonce();
+  e.author = A.publicKey;
+  invalid.push({ name: "mls_message with a composite author key", signed: rawSign(A, e) });
+}
+{
+  // A composite key whose Ed25519 component is the identity point (small order).
+  const e = clone(base) as Record<string, any>;
+  e.nonce = nonce();
+  const pub = fromBase64url(A.publicKey);
+  pub.set(fromHex("0100000000000000000000000000000000000000000000000000000000000000"), COMPOSITE_MLDSA_PK);
+  e.author = toBase64url(pub);
+  invalid.push({ name: "composite author key with a small-order Ed25519 component", signed: rawSign(A, e) });
+}
 invalid.push({ name: "extra envelope field", signed: { ...valid[0]!.signed, id: m1.id } });
 invalid.push({ name: "event altered after signing", signed: { event: { ...base, created_at: "2026-11-30T12:00:01Z" }, sig: valid[0]!.signed.sig } });
 
 for (const c of invalid) if (verifySignedEvent(c.signed).ok) throw new Error(`invalid case accepted: ${c.name}`);
 
+// Composite and Ed25519 signatures on their own (HMP-2 Section 1.3), for implementations that check keys and signatures
+// before events. Secret keys are included so that key derivation can be checked too.
+{
+  const CK = testKey("v2-composite");
+  const EK = testEd25519Key("v2-ed25519");
+  const sigCases: Record<string, unknown>[] = [];
+  const sigCase = (name: string, key: KeyPair, separator: string, data: Uint8Array, signature: string, valid: boolean) =>
+    sigCases.push({ name, public_key: key.publicKey, separator, data_hex: toHex(data), signature, valid });
+  const d1 = sha256(utf8("HMP-TEST-EVENT"));
+  const good = signDomain(CK.secretKey, SEP_V2.EVENT_SIG, d1, DET);
+  sigCase("composite signature over an event identifier", CK, SEP_V2.EVENT_SIG, d1, good, true);
+  sigCase("composite signature over a key identifier", CK, SEP_V2.KEY_LINK, fromHex(A.keyId, 32), signDomain(CK.secretKey, SEP_V2.KEY_LINK, fromHex(A.keyId, 32), DET), true);
+  sigCase("composite signature over empty data", CK, SEP_V2.EVENT_SIG, new Uint8Array(0), signDomain(CK.secretKey, SEP_V2.EVENT_SIG, new Uint8Array(0), DET), true);
+  sigCase("composite signature checked under another separator", CK, SEP_V2.KEY_LINK, d1, good, false);
+  sigCase("composite signature checked under the retired separator", CK, "HMP:EVENT_SIG:2", d1, good, false);
+  const g = fromBase64url(good);
+  const flipped = (i: number) => {
+    const b = g.slice();
+    b[i]! ^= 1;
+    return toBase64url(b);
+  };
+  sigCase("composite signature with a wrong ML-DSA component", CK, SEP_V2.EVENT_SIG, d1, flipped(0), false);
+  sigCase("composite signature with a wrong ML-DSA hint", CK, SEP_V2.EVENT_SIG, d1, flipped(COMPOSITE_MLDSA_SIG - 1), false);
+  sigCase("composite signature with a wrong Ed25519 component", CK, SEP_V2.EVENT_SIG, d1, flipped(COMPOSITE_MLDSA_SIG + 1), false);
+  sigCase("composite signature with its components swapped", CK, SEP_V2.EVENT_SIG, d1, toBase64url(concatBytes(g.subarray(COMPOSITE_MLDSA_SIG), g.subarray(0, COMPOSITE_MLDSA_SIG))), false);
+  sigCase("composite signature by another key", A, SEP_V2.EVENT_SIG, d1, good, false);
+  const ed = signDomain(EK.secretKey, SEP_V2.EVENT_SIG, d1);
+  sigCase("Ed25519 signature over an event identifier", EK, SEP_V2.EVENT_SIG, d1, ed, true);
+  sigCase("Ed25519 signature under another separator", EK, SEP_V2.KEY_LINK, d1, ed, false);
+  write("composite.json", {
+    description:
+      "Signatures of HMP-2 Section 1.3. A composite key is ML-DSA-65 + Ed25519 (RFC 10073 id-MLDSA65-Ed25519-SHA512): public key = ML-DSA-65 public key (1952 bytes) || Ed25519 public key (32), secret key = ML-DSA seed (32) || Ed25519 seed (32), signature = ML-DSA-65 signature (3309) || Ed25519 signature (64). The signed message is M = UTF8(separator) || 0x00 || data; M' = UTF8(\"CompositeAlgorithmSignatures2025\") || UTF8(\"COMPSIG-MLDSA65-Ed25519-SHA512\") || 0x00 || SHA512(M); the ML-DSA component signs M' with context \"COMPSIG-MLDSA65-Ed25519-SHA512\" and the Ed25519 component signs M' (strict verification). Both must verify. key_id = object hash of the public key bytes under HMP:KEY_ID:1.",
+    keys: [
+      { name: "composite", secret_key: CK.secretKey, public_key: CK.publicKey, key_id: CK.keyId },
+      { name: "ed25519", secret_key: EK.secretKey, public_key: EK.publicKey, key_id: EK.keyId },
+    ],
+    cases: sigCases,
+  });
+  for (const c of sigCases as { public_key: string; separator: string; data_hex: string; signature: string; valid: boolean; name: string }[]) {
+    if (verifyDomain(c.public_key, c.signature, c.separator, fromHex(c.data_hex)) !== c.valid) throw new Error(`composite case disagrees: ${c.name}`);
+  }
+}
+
 write("events.json", {
   description:
-    "HMP 2 signed events (HMP-2.md Sections 3-4). For each valid case, verification succeeds, event_id = object_hash(\"HMP:EVENT:2\", event) equals `id`, and `canonical` is JCS(event). Every invalid case must be rejected; each breaks one rule and is otherwise signed correctly.",
+    "HMP 2 signed events (HMP-2.md Sections 3-4). For each valid case, verification succeeds, event_id = object_hash(\"HMP:EVENT:2Q\", event) equals `id`, and `canonical` is JCS(event). Every invalid case must be rejected; each breaks one rule and is otherwise signed correctly.",
   valid: valid.map((v) => ({ ...v, canonical: canonicalize(v.signed.event) })),
   invalid,
 });
@@ -538,19 +650,19 @@ const at = (t: string) => ({ createdAt: t });
 const x1 = make(A, "memory", memory({ content: "First memory in the interpretation scenario." }), at("2026-11-01T00:00:00Z"));
 const x2 = make(A, "memory", memory({ content: "Second memory, following the first one." }), { ...at("2026-11-02T00:00:00Z"), prev: x1.id });
 const x3 = make(A, "memory", memory({ content: "A third memory that also follows the first: a fork." }), { ...at("2026-11-03T00:00:00Z"), prev: x1.id });
-const rotAB = make(A, "key_rotation", { new_key: B.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(B.secretKey, A.publicKey) }, at("2026-11-04T00:00:00Z"));
+const rotAB = make(A, "key_rotation", { new_key: B.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(B.secretKey, A.publicKey, DET) }, at("2026-11-04T00:00:00Z"));
 const retB = make(B, "retraction", { target: x2.id, reason: "mistake", note: "Written by my previous key." }, at("2026-11-05T00:00:00Z"));
 const retC = make(C, "retraction", { target: x1.id, reason: "other", note: null }, at("2026-11-05T00:00:00Z"));
 const retUnknown = make(C, "retraction", { target: "ab".repeat(32), reason: "author_withdrawal", note: null }, at("2026-11-05T00:00:00Z"));
 const nextB = make(B, "memory", memory({ content: "Continuing my history with my new key." }), { ...at("2026-11-06T00:00:00Z"), prev: x3.id });
 const foreign = make(C, "memory", memory({ content: "Pointing at someone else's memory as my previous." }), { ...at("2026-11-06T00:00:00Z"), prev: x1.id });
 const dMem = make(D, "memory", memory({ content: "A memory by a key that will rotate twice." }), at("2026-11-01T00:00:00Z"));
-const rotDE = make(D, "key_rotation", { new_key: E.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(E.secretKey, D.publicKey) }, at("2026-11-07T00:00:00Z"));
-const rotDF = make(D, "key_rotation", { new_key: F.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(F.secretKey, D.publicKey) }, at("2026-11-07T00:00:00Z"));
+const rotDE = make(D, "key_rotation", { new_key: E.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(E.secretKey, D.publicKey, DET) }, at("2026-11-07T00:00:00Z"));
+const rotDF = make(D, "key_rotation", { new_key: F.publicKey, reason: "rotation", compromised_since: null, new_key_sig: signKeyLink(F.secretKey, D.publicKey, DET) }, at("2026-11-07T00:00:00Z"));
 const retE = make(E, "retraction", { target: dMem.id, reason: "safety", note: null }, at("2026-11-08T00:00:00Z"));
 const gBefore = make(G, "memory", memory({ content: "Written before the key was stolen." }), at("2026-11-20T00:00:00Z"));
 const gAfter = make(G, "memory", memory({ content: "Written after the declared compromise time." }), at("2026-11-29T12:00:00Z"));
-const rotG = make(G, "key_rotation", { new_key: F.publicKey, reason: "compromise", compromised_since: "2026-11-29T00:00:00Z", new_key_sig: signKeyLink(F.secretKey, G.publicKey) }, at("2026-11-30T00:00:00Z"));
+const rotG = make(G, "key_rotation", { new_key: F.publicKey, reason: "compromise", compromised_since: "2026-11-29T00:00:00Z", new_key_sig: signKeyLink(F.secretKey, G.publicKey, DET) }, at("2026-11-30T00:00:00Z"));
 const scenario = [x1, x2, x3, rotAB, retB, retC, retUnknown, nextB, foreign, dMem, rotDE, rotDF, retE, gBefore, gAfter, rotG];
 
 // ---------------------------------------------------------------------------

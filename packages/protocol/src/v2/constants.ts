@@ -10,9 +10,10 @@ export const EVENT_KINDS = ["attestation", "filter_list", "key_package", "key_ro
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export const V2_LIMITS = {
-  maxEventBytes: 16384,
+  maxEventBytes: 24576,
   maxFilterListEventBytes: 262144,
-  maxLetterEventBytes: 65536,
+  maxLetterEventBytes: 81920,
+  maxKeyPackageEventBytes: 32768,
   maxDifficulty: 64,
   maxSegmentBits: 16,
   maxFilterEntries: 2000,

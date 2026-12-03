@@ -11,7 +11,7 @@ import { AUTHORSHIP_TYPES, CATEGORIES, IDENTITY_TYPES, LINEAGE_ITERATIONS, PROTO
 import { fromHex, isSha256Hex, randomBytes, toHex } from "../encoding.js";
 import { objectHash } from "../hash.js";
 import { canonicalBytes } from "../jcs.js";
-import { isPublicKey, keyIdOf, signDomain, verifyDomain } from "../keys.js";
+import { COMPOSITE, ED25519, isEd25519PublicKey, isPublicKey, keyIdOf, signDomain, verifyDomain, type SignOptions } from "../keys.js";
 import { Issues, NETWORK_ID_PATTERN, checkText, isRfc3339Utc, type ValidationIssue } from "../text.js";
 import {
   ATTESTATION_CLAIMS,
@@ -117,7 +117,17 @@ export interface PeerHintBody {
 const EVENT_FIELDS = ["protocol", "version", "network", "kind", "author", "created_at", "nonce", "difficulty", "prev", "body"] as const;
 const LANGUAGE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
 const NONCE_PATTERN = /^[0-9a-f]{32}$/;
-const SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{86}$/;
+const B64_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+/** Composite signatures (4498 characters) everywhere except the Ed25519 author key of `mls_message` (86). */
+function isSignatureText(value: unknown, chars: number): value is string {
+  return typeof value === "string" && value.length === chars && B64_PATTERN.test(value);
+}
+
+/** The author key type of a kind: Ed25519 for `mls_message`, composite ML-DSA-65 + Ed25519 for every other kind. */
+export function authorKeyIsEd25519(kind: unknown): boolean {
+  return kind === "mls_message";
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -164,12 +174,13 @@ export function eventByteLength(event: Event): number {
 
 export function maxEventBytes(kind: unknown): number {
   if (kind === "filter_list") return V2_LIMITS.maxFilterListEventBytes;
+  if (kind === "key_package") return V2_LIMITS.maxKeyPackageEventBytes;
   return kind === "letter" ? V2_LIMITS.maxLetterEventBytes : V2_LIMITS.maxEventBytes;
 }
 
-/** key_rotation.new_key_sig = sign("HMP:KEY_LINK:2", key_id_bytes(old key)) by the new key. */
-export function signKeyLink(newSecretKey: string, oldPublicKey: string): string {
-  return signDomain(newSecretKey, SEP_V2.KEY_LINK, fromHex(keyIdOf(oldPublicKey), 32));
+/** key_rotation.new_key_sig = sign("HMP:KEY_LINK:2Q", key_id_bytes(old key)) by the new key. */
+export function signKeyLink(newSecretKey: string, oldPublicKey: string, options: SignOptions = {}): string {
+  return signDomain(newSecretKey, SEP_V2.KEY_LINK, fromHex(keyIdOf(oldPublicKey), 32), options);
 }
 
 function checkMemory(issues: Issues, b: Record<string, unknown>, createdAt: unknown): void {
@@ -182,7 +193,7 @@ function checkMemory(issues: Issues, b: Record<string, unknown>, createdAt: unkn
     line(issues, "$.body.display_name", b.display_name, V2_LIMITS.maxDisplayNameCodePoints, false);
   }
   if (!AUTHORSHIP_TYPES.includes(b.authorship as Authorship)) issues.add("$.body.authorship", "value", "Invalid authorship");
-  if (b.assisted_by !== null && !isPublicKey(b.assisted_by)) issues.add("$.body.assisted_by", "format", "Expected Ed25519 public key or null");
+  if (b.assisted_by !== null && !isPublicKey(b.assisted_by)) issues.add("$.body.assisted_by", "format", "Expected composite public key or null");
   if (b.authorship === "transcribed" && b.assisted_by === null) issues.add("$.body.assisted_by", "value", "Transcribed memories name who assisted");
 
   const origin = b.origin;
@@ -241,7 +252,7 @@ function checkRetraction(issues: Issues, b: Record<string, unknown>): void {
 
 function checkKeyRotation(issues: Issues, b: Record<string, unknown>, author: unknown): void {
   issues.exactKeys("$.body", b, ["new_key", "reason", "compromised_since", "new_key_sig"]);
-  if (!isPublicKey(b.new_key)) issues.add("$.body.new_key", "format", "Invalid Ed25519 public key");
+  if (!isPublicKey(b.new_key)) issues.add("$.body.new_key", "format", "Invalid composite public key");
   else if (b.new_key === author) issues.add("$.body.new_key", "value", "The new key must differ from the author key");
   if (!ROTATION_REASONS.includes(b.reason as never)) issues.add("$.body.reason", "value", "Invalid reason");
   if (b.reason === "compromise") {
@@ -249,7 +260,7 @@ function checkKeyRotation(issues: Issues, b: Record<string, unknown>, author: un
   } else if (b.compromised_since !== null) {
     issues.add("$.body.compromised_since", "value", "Must be null unless the reason is compromise");
   }
-  if (typeof b.new_key_sig !== "string" || !SIGNATURE_PATTERN.test(b.new_key_sig)) issues.add("$.body.new_key_sig", "format", "Expected base64url signature");
+  if (!isSignatureText(b.new_key_sig, COMPOSITE.signatureChars)) issues.add("$.body.new_key_sig", "format", "Expected base64url signature");
   else if (isPublicKey(b.new_key) && isPublicKey(author) && !verifyDomain(b.new_key, b.new_key_sig, SEP_V2.KEY_LINK, fromHex(keyIdOf(author), 32))) {
     issues.add("$.body.new_key_sig", "signature", "The new key did not accept the link");
   }
@@ -351,7 +362,9 @@ export function validateEventShape(value: unknown): ValidationIssue[] {
   if (value.version !== V2_VERSION) issues.add("$.version", "value", "Expected version 2");
   if (typeof value.network !== "string" || !NETWORK_ID_PATTERN.test(value.network)) issues.add("$.network", "format", "Invalid network name");
   if (!EVENT_KINDS.includes(value.kind as EventKind)) issues.add("$.kind", "value", "Unknown kind");
-  if (!isPublicKey(value.author)) issues.add("$.author", "format", "Invalid Ed25519 public key");
+  if (authorKeyIsEd25519(value.kind)) {
+    if (!isEd25519PublicKey(value.author)) issues.add("$.author", "format", "Invalid Ed25519 public key");
+  } else if (!isPublicKey(value.author)) issues.add("$.author", "format", "Invalid composite public key");
   if (!isRfc3339Utc(value.created_at)) issues.add("$.created_at", "format", "Expected RFC 3339 UTC timestamp YYYY-MM-DDTHH:MM:SSZ");
   if (typeof value.nonce !== "string" || !NONCE_PATTERN.test(value.nonce)) issues.add("$.nonce", "format", "Nonce must be 32 lowercase hex characters");
   if (!isInt(value.difficulty, 0, V2_LIMITS.maxDifficulty)) issues.add("$.difficulty", "value", "Expected an integer 0..64");
@@ -412,7 +425,7 @@ export function verifySignedEvent<B = unknown>(signed: unknown, expectedNetwork?
   issues.exactKeys("$envelope", signed, ["event", "sig"]);
   const shape = validateEventShape(signed.event);
   issues.list.push(...shape);
-  if (typeof signed.sig !== "string" || !SIGNATURE_PATTERN.test(signed.sig)) issues.add("$envelope.sig", "format", "Expected base64url signature");
+  if (!isSignatureText(signed.sig, authorKeyIsEd25519(isObject(signed.event) ? signed.event.kind : undefined) ? ED25519.signatureChars : COMPOSITE.signatureChars)) issues.add("$envelope.sig", "format", "Expected base64url signature");
   if (shape.length > 0 || issues.list.length > 0) return { ok: false, id: null, issues: issues.list };
   const event = signed.event as Event<B>;
   let id: string;
@@ -441,6 +454,8 @@ export interface EventDraft<B> {
   difficulty?: number;
   /** Starting nonce; mining increments it as a 128-bit counter. Random when omitted. */
   nonce?: string;
+  /** Deterministic ML-DSA signing, for reproducible test vectors only. */
+  deterministic?: boolean;
 }
 
 function incrementNonce(nonce: string): string {
@@ -472,7 +487,7 @@ export function createEvent<B>(draft: EventDraft<B>, secretKey: string, publicKe
     event.nonce = incrementNonce(event.nonce);
     id = computeEventId(event);
   }
-  return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32)) } };
+  return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32), { deterministic: draft.deterministic }) } };
 }
 
 export interface MiningOptions {
@@ -515,7 +530,7 @@ export async function createEventAsync<B>(draft: EventDraft<B>, secretKey: strin
     id = computeEventId(event);
     attempts++;
   }
-  return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32)) } };
+  return { id, signed: { event, sig: signDomain(secretKey, SEP_V2.EVENT_SIG, fromHex(id, 32), { deterministic: draft.deterministic }) } };
 }
 
 /** Exact JCS bytes of a signed event, as stored in archives (Section 9.2). */

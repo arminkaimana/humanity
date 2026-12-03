@@ -43,7 +43,7 @@ python3 -I -m unittest discover -s verifiers/python
 
 ## What the checks prove
 
-- **Each memory is exactly what its author's key signed.** A memory's identifier is a SHA-256 fingerprint of its exact canonical bytes, and the author's Ed25519 signature covers that fingerprint. Changing a single character breaks both.
+- **Each memory is exactly what its author's key signed.** A memory's identifier is a SHA-256 fingerprint of its exact canonical bytes, and the author's composite signature (ML-DSA-65 and Ed25519, both checked; ML-DSA verification written here from FIPS 204) covers that fingerprint. Changing a single character breaks both.
 - **Each memory follows the rules** of the protocol: text length, allowed characters, Unicode normalization, valid dates, the stated proof of work, and so on.
 - **A copy is what its keeper said it is.** A manifest names a set of identifiers by a Merkle root; the archive's list must match it, and every listed memory that is present must belong to the manifest's scope. Missing memories are reported, not hidden.
 - **Timestamp commitments are consistent.** The identifiers committed to must match the commitment's root. The Bitcoin part (the `.ots` file) is checked separately with OpenTimestamps software; this program prints the 32-byte digest that OpenTimestamps attests.

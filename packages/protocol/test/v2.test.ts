@@ -118,7 +118,7 @@ describe("HMP 2 behavior", () => {
     expect(computeEventId(r.signed.event)).toBe(r.id);
   });
   it("mines in chunks with the same result as createEvent", async () => {
-    const draft = { network: "humanity-test", kind: "memory" as const, body, difficulty: 8, createdAt: "2026-11-30T12:00:00Z", nonce: "00000000000000000000000000000000" };
+    const draft = { network: "humanity-test", kind: "memory" as const, body, difficulty: 8, createdAt: "2026-11-30T12:00:00Z", nonce: "00000000000000000000000000000000", deterministic: true };
     let pauses = 0;
     const r = await createEventAsync(draft, key.secretKey, key.publicKey, { chunk: 16, pause: async () => void pauses++ });
     expect(r).toEqual(createEvent(draft, key.secretKey, key.publicKey));

@@ -167,7 +167,7 @@ function CardSheet({ m, onClose }: { m: Messenger; onClose: () => void }) {
           <Qr value={link} label={t("chats.qrLabel")} />
         </View>
         <Text selectable style={{ fontFamily: MONO, fontSize: 13, color: theme.text2, textAlign: "center", marginBottom: S.lg }}>
-          {keyCode(m.identity.publicKey)}
+          {keyCode(m.me)}
         </Text>
         <Button label={t("chats.shareCard")} icon="share-outline" onPress={() => void Share.share({ message: t("chats.shareText", { link }) }).catch(() => {})} />
         <P tone="tertiary" size="meta" style={{ marginTop: S.lg }}>
@@ -270,7 +270,7 @@ function AddSheet({ m, initial, onClose }: { m: Messenger; initial: string; onCl
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const card: ContactCard | null = parseContactLink(text);
-  const self = card?.key === m.identity.publicKey;
+  const self = card?.key === m.me;
 
   const start = async () => {
     if (!card) return setError(t("chats.badCard"));
@@ -323,7 +323,7 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   }, [m, chatId]);
   useEffect(reload, [reload, chatsVersion]);
 
-  const who = (k: string) => (k === m.identity.publicKey ? t("chats.you") : (names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`));
+  const who = (k: string) => (k === m.me ? t("chats.you") : (names[k]?.name ?? `${names[k]?.bot ? t("chats.bot") : t("chats.unknown")} ${keyCode(k)}`));
   const bots = (chat?.members ?? []).filter((k) => names[k]?.bot);
   const title = chat ? (chat.title ?? (chat.members.map(who).join(", ") || t("chats.justYou"))) : "";
   const ended = chat?.ended ?? null;
@@ -401,8 +401,8 @@ function ChatSheet({ m, chatId, names, onClose }: { m: Messenger; chatId: string
   const system = (x: ChatMessage): string => {
     const name = who(x.about ?? x.from);
     if (x.kind === "joined") return t("chats.sys.joined", { name });
-    if (x.kind === "left") return x.about === m.identity.publicKey ? t("chats.sys.youLeft") : t("chats.sys.left", { name });
-    return x.about === m.identity.publicKey ? t("chats.sys.youRemoved") : t("chats.sys.removed", { name });
+    if (x.kind === "left") return x.about === m.me ? t("chats.sys.youLeft") : t("chats.sys.left", { name });
+    return x.about === m.me ? t("chats.sys.youRemoved") : t("chats.sys.removed", { name });
   };
 
   return (

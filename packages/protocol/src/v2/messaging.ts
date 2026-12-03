@@ -19,7 +19,7 @@ export const KEY_PACKAGE_ROLES = ["bot", "person"] as const;
 export const TRANSIENT_KINDS = ["key_package", "mls_message"] as const;
 
 export const MESSAGING_LIMITS = {
-  maxKeyPackageBytes: 8192,
+  maxKeyPackageBytes: 16384,
   maxPayloadBytes: 11000,
   maxRelays: 5,
   maxKeyPackageDays: 90,

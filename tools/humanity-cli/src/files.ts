@@ -14,7 +14,7 @@ export class CliError extends Error {
 }
 
 export interface KeyFile {
-  type: "hmp-ed25519-secret-key";
+  type: "hmp-composite-secret-key";
   label: string;
   secret_key: string;
   public_key: string;
@@ -27,7 +27,7 @@ export function writeKeyFile(path: string, label: string, pair: KeyPair = genera
   if (existsSync(path)) throw new CliError(`Refusing to overwrite existing key file: ${path}`);
   mkdirSync(dirname(path), { recursive: true });
   const file: KeyFile = {
-    type: "hmp-ed25519-secret-key",
+    type: "hmp-composite-secret-key",
     label,
     secret_key: pair.secretKey,
     public_key: pair.publicKey,
@@ -42,7 +42,7 @@ export function writeKeyFile(path: string, label: string, pair: KeyPair = genera
 
 export function readKeyFile(path: string): KeyPair {
   const f = readJsonFile<KeyFile>(path);
-  if (f.type !== "hmp-ed25519-secret-key") throw new CliError(`Not a Humanity key file: ${path}`);
+  if (f.type !== "hmp-composite-secret-key") throw new CliError(`Not a Humanity key file: ${path}`);
   const pair = keyPairFromSecret(f.secret_key);
   if (pair.publicKey !== f.public_key) throw new CliError(`Key file is inconsistent: ${path}`);
   return pair;

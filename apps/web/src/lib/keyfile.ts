@@ -2,7 +2,7 @@
 import { v2 } from "../relay";
 
 export interface KeyFile {
-  type: "hmp-ed25519-secret-key";
+  type: "hmp-composite-secret-key";
   label: string;
   secret_key: string;
   public_key: string;
@@ -13,7 +13,7 @@ export interface KeyFile {
 
 export function keyFileFor(key: v2.KeyPair, label: string): KeyFile {
   return {
-    type: "hmp-ed25519-secret-key",
+    type: "hmp-composite-secret-key",
     label,
     secret_key: key.secretKey,
     public_key: key.publicKey,
@@ -26,7 +26,7 @@ export function keyFileFor(key: v2.KeyPair, label: string): KeyFile {
 /** Parses a key file and checks that the secret and public key belong together. */
 export function parseKeyFile(text: string): v2.KeyPair {
   const value = v2.parseStrictJson(text) as Partial<KeyFile>;
-  if (value?.type !== "hmp-ed25519-secret-key" || typeof value.secret_key !== "string") throw new Error("not_a_key_file");
+  if (value?.type !== "hmp-composite-secret-key" || typeof value.secret_key !== "string") throw new Error("not_a_key_file");
   const pair = v2.keyPairFromSecret(value.secret_key);
   if (value.public_key && value.public_key !== pair.publicKey) throw new Error("key_mismatch");
   return pair;

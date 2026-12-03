@@ -23,7 +23,7 @@ describe("checking the inbox in the background", () => {
     await preparePersonal(db);
     const parts = { messenger: bob, sealed: new SealedLettersStore(db, now), received: new ReceivedLettersStore(db, now), relay: new RelayClient(r.base, r.fetchFn), timeLock: noTimeLock };
 
-    const chat = await alice.createChat([bob.identity.publicKey]);
+    const chat = await alice.createChat([bob.me]);
     const first = await checkInbox(parts);
     expect(first.errors).toEqual([]);
     expect(first.notices).toEqual([{ kind: "chat", chat, name: "Alice", count: 0 }]);

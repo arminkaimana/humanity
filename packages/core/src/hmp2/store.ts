@@ -28,6 +28,8 @@ export interface ListQuery {
   kind?: string;
   kinds?: string[];
   author?: string;
+  /** key_id of the author key (Section 8.1). */
+  authorId?: string;
   /** Mailboxes of mls_message events (Section 4.10). */
   mailboxes?: string[];
   segmentBits?: number;
@@ -89,8 +91,8 @@ export class EventStore {
     const expiresAt = transient && typeof body.expires_at === "string" ? body.expires_at : null;
     const mailbox = event.kind === "mls_message" && typeof body.mailbox === "string" ? body.mailbox : null;
     const r = await this.db.run(
-      "INSERT OR IGNORE INTO hmp2_events (id, network, kind, author, created_at, segment16, bytes, signed_json, received_at, expires_at, mailbox) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [id, event.network, event.kind, event.author, event.created_at, v2.segmentOf(id, 16), new TextEncoder().encode(json).length, json, now, expiresAt, mailbox],
+      "INSERT OR IGNORE INTO hmp2_events (id, network, kind, author, created_at, segment16, bytes, signed_json, received_at, expires_at, mailbox, author_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, event.network, event.kind, event.author, event.created_at, v2.segmentOf(id, 16), new TextEncoder().encode(json).length, json, now, expiresAt, mailbox, v2.keyIdOf(event.author)],
     );
     if (r.changes === 0) return "exists";
     await this.applyEffects(id, event);
@@ -181,6 +183,10 @@ export class EventStore {
     if (q.author) {
       clauses.push("author = ?");
       params.push(q.author);
+    }
+    if (q.authorId) {
+      clauses.push("author_id = ?");
+      params.push(q.authorId);
     }
     if (q.mailboxes && q.mailboxes.length > 0) {
       clauses.push(`mailbox IN (${q.mailboxes.map(() => "?").join(",")})`);

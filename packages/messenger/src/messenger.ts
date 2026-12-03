@@ -14,7 +14,7 @@
  *
  * The same class runs in the app and in bots; the platform supplies a store and a relay.
  */
-import { fromBase64url, generateKeyPair, toBase64url, toHex, utf8, fromUtf8, v2, type KeyPair } from "@humanity/protocol";
+import { fromBase64url, fromHex, generateKeyPair, isCompositeSecretKey as isCompositeSecret, toBase64url, toHex, utf8, fromUtf8, v2, type KeyPair } from "@humanity/protocol";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import {
@@ -197,15 +197,16 @@ const MAX_TEXT = 4000;
 
 const DEVICE_BYTES = 16;
 
-/** A credential's identity: the messaging key, then the device (absent in credentials from before devices). */
+/**
+ * A credential's identity: the key_id of the person's messaging key (32 bytes), then the device (absent in
+ * credentials from before devices). `key` is that key_id in hex: the person's identifier in chats (HMP-2 Section 4.9).
+ */
 function parseIdentity(identity: Uint8Array | undefined): { key: string; device: string | null } | null {
   if (!identity || (identity.length !== 32 && identity.length !== 32 + DEVICE_BYTES)) return null;
-  const key = toBase64url(identity.subarray(0, 32));
-  if (!v2.isPublicKey(key)) return null;
-  return { key, device: identity.length === 32 ? null : toBase64url(identity.subarray(32)) };
+  return { key: toHex(identity.subarray(0, 32)), device: identity.length === 32 ? null : toBase64url(identity.subarray(32)) };
 }
 
-/** Accepts basic credentials whose identity is an Ed25519 messaging key, optionally followed by a device. The key packages that carry them are signed by that key. */
+/** Accepts basic credentials whose identity is the key_id of a messaging key, optionally followed by a device. The key packages that carry them are signed by that key. */
 const authService: AuthenticationService = {
   batchSize: 64,
   async validateCredentialBatch(batches) {
@@ -247,8 +248,13 @@ export class Messenger {
    */
   static async open(store: MessengerStore, relay: MessagingRelay, options: MessengerOptions = {}): Promise<Messenger> {
     let secret = await store.get("identity");
+    // Messaging keys are composite ML-DSA-65 + Ed25519 keys (HIP-0004). An Ed25519-only key from before is replaced.
+    if (secret && !isCompositeSecret(secret)) {
+      for (const [k] of await store.list("kp:")) await store.delete(k);
+      secret = null;
+    }
     if (!secret) {
-      secret = options.identitySecret ?? generateKeyPair().secretKey;
+      secret = options.identitySecret && isCompositeSecret(options.identitySecret) ? options.identitySecret : generateKeyPair().secretKey;
       await store.set("identity", secret);
     }
     const { identitySecret: _s, installation, ...rest } = options;
@@ -270,6 +276,7 @@ export class Messenger {
    * person in chats. Only while this device has no chats: their MLS members carry the key it has now.
    */
   static async adoptIdentity(store: MessengerStore, secret: string): Promise<boolean> {
+    if (!isCompositeSecret(secret)) return false;
     const key = v2.keyPairFromSecret(secret);
     const current = await store.get("identity");
     if (current && v2.keyPairFromSecret(current).publicKey === key.publicKey) return true;
@@ -282,7 +289,7 @@ export class Messenger {
 
   private credential() {
     const identity = new Uint8Array(32 + DEVICE_BYTES);
-    identity.set(fromBase64url(this.identity.publicKey, 32));
+    identity.set(fromHex(this.me, 32));
     identity.set(fromBase64url(this.device, DEVICE_BYTES), 32);
     return { credentialType: defaultCredentialTypes.basic, identity };
   }
@@ -291,9 +298,14 @@ export class Messenger {
     return { cipherSuite: this.cs, authService };
   }
 
+  /** This person's identifier in chats: the key_id of the messaging key (64 hex characters). */
+  get me(): string {
+    return this.identity.keyId;
+  }
+
   /** The card others scan or open to start a conversation with this messenger. */
   card(): ContactCard {
-    return { key: this.identity.publicKey, relays: [this.relay.baseUrl] };
+    return { key: this.me, relays: [this.relay.baseUrl] };
   }
 
   link(): string {
@@ -323,7 +335,7 @@ export class Messenger {
   /** Sends one MLS message to a mailbox, signed with a fresh key (HMP-2 Section 4.10). */
   private async send(mailbox: string, mlsMessage: Uint8Array): Promise<string> {
     const body: v2.MlsMessageBody = { scheme: v2.MLS_SCHEME, mailbox, payload: toBase64url(mlsMessage), expires_at: stamp(new Date(this.opts.now().getTime() + this.opts.messageDays * DAY)) };
-    return this.publish("mls_message", body, generateKeyPair());
+    return this.publish("mls_message", body, v2.generateEd25519KeyPair());
   }
 
   /**
@@ -371,10 +383,10 @@ export class Messenger {
     const found: { kp: KeyPackage; role: Role; created: string; device: string | null }[] = [];
     let after: string | undefined;
     for (let page = 0; page < 10; page++) {
-      const res = await this.relay.list({ kind: "key_package", author: key, after, limit: 200 });
+      const res = await this.relay.list({ kind: "key_package", authorId: key, after, limit: 200 });
       for (const value of res.events) {
         const r = v2.verifySignedEvent<v2.KeyPackageBody>(value, network);
-        if (!r.ok || r.event.kind !== "key_package" || r.event.author !== key) continue;
+        if (!r.ok || r.event.kind !== "key_package" || v2.keyIdOf(r.event.author) !== key) continue;
         const b = r.event.body;
         if (b.cipher_suite !== MLS_CIPHER_SUITE || v2.isExpired(b, now)) continue;
         const kp = decode(keyPackageDecoder, fromBase64url(b.key_package));
@@ -401,7 +413,7 @@ export class Messenger {
 
   /** This person's devices, as their key packages on the relay show them, and this one. */
   async devices(): Promise<Device[]> {
-    const list = await this.fetchKeyPackages(this.identity.publicKey);
+    const list = await this.fetchKeyPackages(this.me);
     const out: Device[] = list.filter((k) => k.device).map((k) => ({ id: k.device!, current: k.device === this.device, seen: k.created }));
     if (!out.some((d) => d.current)) out.unshift({ id: this.device, current: true, seen: stamp(this.opts.now()) });
     return out.sort((a, b) => (a.current ? -1 : b.current ? 1 : a.seen < b.seen ? 1 : -1));
@@ -418,7 +430,7 @@ export class Messenger {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
       if (g.ended || g.waiting) continue;
       const { state } = await this.loadGroup(g.id);
-      if (!leaves(state).some((l) => l.key === this.identity.publicKey && l.device === device)) continue;
+      if (!leaves(state).some((l) => l.key === this.me && l.device === device)) continue;
       await this.sendPayload(g.id, { v: 1, type: "retire", device });
       n++;
     }
@@ -487,7 +499,7 @@ export class Messenger {
     const g = newGroup(toHex(groupId), title, this.opts.now());
     await this.saveGroup(g, state);
     // This person's other devices join too.
-    await this.addMembers(g.id, [...new Set([...keys, this.identity.publicKey])]);
+    await this.addMembers(g.id, [...new Set([...keys, this.me])]);
     if (title) await this.sendPayload(g.id, { v: 1, type: "title", title });
     return g.id;
   }
@@ -509,7 +521,7 @@ export class Messenger {
       const all = await this.fetchKeyPackages(key);
       // Devices already in the chat are skipped; members from before devices existed are left as they are.
       const missing = present.some((l) => l.key === key && l.device === null) ? [] : all.filter((k) => k.device !== null && !present.some((l) => l.key === key && l.device === k.device));
-      if (all.length === 0 && key !== this.identity.publicKey && !present.some((l) => l.key === key)) throw new MessengerError("no_key_package", `No key package found for ${key}`);
+      if (all.length === 0 && key !== this.me && !present.some((l) => l.key === key)) throw new MessengerError("no_key_package", `No key package found for ${key}`);
       if (all.length > 0 && missing.length === 0 && !present.some((l) => l.key === key)) add.push(all[0]!.keyPackage);
       for (const k of missing) add.push(k.keyPackage);
     }
@@ -546,12 +558,12 @@ export class Messenger {
     const { g, state } = await this.loadGroup(chatId);
     if (!this.isCommitter(g, state)) throw new MessengerError("not_owner", "Only the chat's committer removes people from it");
     const present = leaves(state);
-    for (const k of keys) if (k === this.identity.publicKey || !present.some((l) => l.key === k)) throw new MessengerError("not_member", "Not a member that can be removed");
+    for (const k of keys) if (k === this.me || !present.some((l) => l.key === k)) throw new MessengerError("not_member", "Not a member that can be removed");
     await this.commitRemovals(g, state, keys);
   }
 
   private async commitRemovals(g: StoredGroup, state: ClientState, keys: string[]): Promise<ClientState> {
-    const targets = leaves(state).filter((l) => keys.includes(l.key) && l.key !== this.identity.publicKey);
+    const targets = leaves(state).filter((l) => keys.includes(l.key) && l.key !== this.me);
     if (targets.length === 0) return state;
     return this.commitChanges(g, state, [], targets.map((l) => l.index));
   }
@@ -590,12 +602,12 @@ export class Messenger {
    */
   async leave(chatId: string): Promise<void> {
     const { state } = await this.loadGroup(chatId);
-    const others = leaves(state).filter((l) => l.key !== this.identity.publicKey);
+    const others = leaves(state).filter((l) => l.key !== this.me);
     // Sent also when only this person's other devices remain: they leave with it.
     if (leaves(state).length > 1) await this.sendPayload(chatId, { v: 1, type: "leave" });
     const after = (await this.store.get(`group:${chatId}`))!;
     const g2 = normalizeGroup(JSON.parse(after) as StoredGroup);
-    await this.remember(chatId, { id: `left:${chatId}`, from: this.identity.publicKey, mine: true, text: "", at: stamp(this.opts.now()), kind: "left", about: this.identity.publicKey });
+    await this.remember(chatId, { id: `left:${chatId}`, from: this.me, mine: true, text: "", at: stamp(this.opts.now()), kind: "left", about: this.me });
     await this.end(g2, "left", [...new Set(others.map((l) => l.key))]);
   }
 
@@ -614,7 +626,7 @@ export class Messenger {
     const was = new Set(leaves(before).map((l) => l.key));
     const now = new Set(leaves(after).map((l) => l.key));
     const time = at ?? stamp(this.opts.now());
-    for (const k of now) if (!was.has(k) && k !== this.identity.publicKey) await this.remember(g.id, { id: `join:${g.id}:${k}:${time}`, from: k, mine: false, text: "", at: time, kind: "joined", about: k });
+    for (const k of now) if (!was.has(k) && k !== this.me) await this.remember(g.id, { id: `join:${g.id}:${k}:${time}`, from: k, mine: false, text: "", at: time, kind: "joined", about: k });
     for (const k of was)
       if (!now.has(k)) {
         if (!g.left.includes(k)) await this.remember(g.id, { id: `rm:${g.id}:${k}:${time}`, from: k, mine: false, text: "", at: time, kind: "removed", about: k });
@@ -686,7 +698,7 @@ export class Messenger {
   private async sendPayload(chatId: string, payload: Payload): Promise<ChatMessage> {
     const id = await this.sendBytes(chatId, utf8(JSON.stringify(payload)));
     const text = payload.type === "text" ? payload.text : payload.type === "file" ? payload.caption : "";
-    const msg: ChatMessage = { id, from: this.identity.publicKey, mine: true, text, at: stamp(this.opts.now()), kind: "text" };
+    const msg: ChatMessage = { id, from: this.me, mine: true, text, at: stamp(this.opts.now()), kind: "text" };
     if (payload.type === "file") msg.file = { ...fileInfo(payload), ready: (await this.store.get(`blob:${payload.id}`)) !== null };
     if (payload.type === "text" || payload.type === "file") await this.remember(chatId, msg);
     return msg;
@@ -753,7 +765,7 @@ export class Messenger {
       const g = normalizeGroup(JSON.parse(raw) as StoredGroup);
       const state = g.ended || g.waiting ? null : decode(clientStateDecoder, fromBase64url(g.state));
       if (!g.ended && !g.waiting && !state) continue;
-      const members = state ? [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey) : g.members;
+      const members = state ? [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.me) : g.members;
       const msgs = await this.messages(g.id);
       const last = [...msgs].reverse().find((m) => m.kind === "text") ?? msgs[msgs.length - 1] ?? null;
       out.push({ id: g.id, title: g.title, members, owner: state ? this.isCommitter(g, state) : false, ended: g.ended, waiting: g.waiting, last });
@@ -850,7 +862,7 @@ export class Messenger {
   private async learnRoles(chatId: string): Promise<void> {
     const { state } = await this.loadGroup(chatId);
     for (const key of new Set(leaves(state).map((l) => l.key))) {
-      if (key !== this.identity.publicKey && !(await this.roleOf(key))) await this.fetchKeyPackage(key).catch(() => null);
+      if (key !== this.me && !(await this.roleOf(key))) await this.fetchKeyPackage(key).catch(() => null);
     }
   }
 
@@ -880,7 +892,7 @@ export class Messenger {
               continue;
             }
             const payload = parsePayload(r.message);
-            const mine = sender?.key === this.identity.publicKey;
+            const mine = sender?.key === this.me;
             if (payload?.type === "file" && sender) {
               await this.store.set(`file:${payload.id}`, JSON.stringify(payload));
               await this.assemble(payload.id);
@@ -896,7 +908,7 @@ export class Messenger {
             else if (payload?.type === "leave" && sender && mine) {
               // Another device of this person left the chat: so does this one.
               await this.remember(chatId, { id, from: sender.key, mine: true, text: "", at: event.created_at, kind: "left", about: sender.key });
-              await this.end(g, "left", [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey));
+              await this.end(g, "left", [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.me));
               return out;
             } else if (payload?.type === "leave" && sender && !g.left.includes(sender.key)) {
               g.left.push(sender.key);
@@ -910,8 +922,8 @@ export class Messenger {
             }
           } else if (state.groupActiveState.kind === "removedFromGroup") {
             // A removed member's epoch does not advance; ts-mls marks the state instead.
-            await this.remember(chatId, { id, from: this.identity.publicKey, mine: true, text: "", at: event.created_at, kind: "removed", about: this.identity.publicKey });
-            await this.end(g, "removed", [...new Set(leaves(prev).map((l) => l.key))].filter((k) => k !== this.identity.publicKey));
+            await this.remember(chatId, { id, from: this.me, mine: true, text: "", at: event.created_at, kind: "removed", about: this.me });
+            await this.end(g, "removed", [...new Set(leaves(prev).map((l) => l.key))].filter((k) => k !== this.me));
             return out;
           } else if (state.groupContext.epoch !== before) {
             await this.noteChanges(g, prev, state, event.created_at);
@@ -936,7 +948,7 @@ export class Messenger {
         await this.saveGroup(g, state);
         if (leaves(state).length > 1) await this.sendPayload(chatId, { v: 1, type: "retire", device: old }).catch(() => null);
         const after = normalizeGroup(JSON.parse((await this.store.get(`group:${chatId}`))!) as StoredGroup);
-        await this.store.set(`group:${chatId}`, JSON.stringify({ ...after, state: "", waiting: true, members: [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.identity.publicKey) }));
+        await this.store.set(`group:${chatId}`, JSON.stringify({ ...after, state: "", waiting: true, members: [...new Set(leaves(state).map((l) => l.key))].filter((k) => k !== this.me) }));
         return out;
       }
       if (!this.isCommitter(g, state)) break;

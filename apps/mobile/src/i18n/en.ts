@@ -457,7 +457,7 @@ export const en = {
   "letters.noNetwork": "The relay cannot be reached, so the letter cannot be sealed now. Your text is still here; try again later.",
   "letters.sealing": "Sealing the letter… {n} attempts",
   "letters.consentOk": "Seal",
-  "letters.consentText": "The letter will be stored encrypted in a public network. Copies may be kept indefinitely by people you do not know, and it cannot be deleted. It is protected by encryption that may weaken over the decades: nobody can guarantee that it stays unreadable or that it is kept. Its opening date and approximate size are visible to everyone.",
+  "letters.consentText": "The letter will be stored encrypted in a public network. Copies may be kept indefinitely by people you do not know, and it cannot be deleted. It is protected by encryption that may weaken over the decades: nobody can guarantee that it stays unreadable or that it is kept. Its opening date and approximate size are visible to everyone. The date is kept by the public drand network and its cryptography; if that is broken, someone who has the letter code could open it early, but nobody else could read it.",
   "letters.consentTitle": "Seal this letter into the network?",
   "letters.sealedMark": "Encrypted on this phone · only its recipients can open it",
   "settings.transfer": "Move to another device",

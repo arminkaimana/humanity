@@ -173,7 +173,7 @@ describe("transient events (HMP-2 Section 3.7, HIP-0003)", () => {
       key.publicKey,
     );
   const message = (mailbox: string, expires = "2026-12-08T12:00:00Z") => {
-    const key = generateKeyPair();
+    const key = v2.generateEd25519KeyPair();
     return v2.createEvent({ network: NET, kind: "mls_message", createdAt: "2026-12-01T11:00:00Z", body: { scheme: "hmp-mls-1", mailbox, payload: b64(bytes(256, 2)), expires_at: expires } }, key.secretKey, key.publicKey);
   };
 

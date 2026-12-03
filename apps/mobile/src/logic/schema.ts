@@ -120,8 +120,8 @@ CREATE TABLE note_sync (
   },
 ];
 
-const hmp2 = initialMigrations.filter((m) => m.id === "0007_hmp2" || m.id === "0008_hmp2_transient");
-if (hmp2.length !== 2) throw new Error("HMP 2 node migrations not found");
+const hmp2 = initialMigrations.filter((m) => m.id === "0007_hmp2" || m.id === "0008_hmp2_transient" || m.id === "0009_hmp2_author_id");
+if (hmp2.length !== 3) throw new Error("HMP 2 node migrations not found");
 export const GUARDIAN_MIGRATIONS: Migration[] = hmp2;
 
 export async function preparePersonal(db: SqlDatabase): Promise<void> {

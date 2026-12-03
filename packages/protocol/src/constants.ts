@@ -10,11 +10,15 @@ export const SEP = {
   KEY_ID: "HMP:KEY_ID:1",
 } as const;
 
-/** HMP 2 domain separators (HMP-2 Section 1.2). A separator is never reused for another purpose. */
+/**
+ * HMP 2 domain separators (HMP-2 Section 1.2). A separator is never reused for another purpose. The event separators
+ * end in "2Q" since composite post-quantum signatures replaced Ed25519 (HIP-0004); "HMP:EVENT:2", "HMP:EVENT_SIG:2" and
+ * "HMP:KEY_LINK:2" are retired.
+ */
 export const SEP_V2 = {
-  EVENT: "HMP:EVENT:2",
-  EVENT_SIG: "HMP:EVENT_SIG:2",
-  KEY_LINK: "HMP:KEY_LINK:2",
+  EVENT: "HMP:EVENT:2Q",
+  EVENT_SIG: "HMP:EVENT_SIG:2Q",
+  KEY_LINK: "HMP:KEY_LINK:2Q",
   SEGMENT: "HMP:SEGMENT:2",
   TIMESTAMP: "HMP:TIMESTAMP:2",
   LINEAGE: "HMP:LINEAGE:2",

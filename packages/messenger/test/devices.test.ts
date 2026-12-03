@@ -36,15 +36,15 @@ describe("several devices per person", () => {
     const { m: phone } = await device(r, alice, "phone");
     const { m: tablet } = await device(r, alice, "tablet");
     const { m: bob } = await device(r, generateKeyPair().secretKey, "bob");
-    expect(phone.identity.publicKey).toBe(tablet.identity.publicKey);
+    expect(phone.me).toBe(tablet.me);
     expect(phone.device).not.toBe(tablet.device);
     expect((await phone.devices()).map((d) => d.current)).toEqual([true, false]);
 
-    const chat = await bob.createChat([phone.identity.publicKey]);
+    const chat = await bob.createChat([phone.me]);
     await bob.sendText(chat, "Hello Alice");
     expect((await phone.sync()).joined).toEqual([chat]);
     expect((await tablet.sync()).joined).toEqual([chat]);
-    expect((await bob.chats())[0]!.members).toEqual([phone.identity.publicKey]);
+    expect((await bob.chats())[0]!.members).toEqual([phone.me]);
 
     await tablet.sendText(chat, "Written on the tablet");
     await bob.sync();
@@ -63,7 +63,7 @@ describe("several devices per person", () => {
     const { m: tablet } = await device(r, alice, "tablet");
     const { m: bob } = await device(r, generateKeyPair().secretKey, "bob");
 
-    const chat = await phone.createChat([bob.identity.publicKey]);
+    const chat = await phone.createChat([bob.me]);
     await phone.sendText(chat, "From the phone");
     expect((await tablet.sync()).joined).toEqual([chat]);
     expect(await texts(tablet, chat)).toEqual([[true, "From the phone"]]);
@@ -81,7 +81,7 @@ describe("several devices per person", () => {
     const alice = generateKeyPair().secretKey;
     const { m: phone } = await device(r, alice, "phone");
     const { m: bob } = await device(r, generateKeyPair().secretKey, "bob");
-    const chat = await bob.createChat([phone.identity.publicKey]);
+    const chat = await bob.createChat([phone.me]);
     await phone.sync();
 
     const { m: laptop } = await device(r, alice, "laptop");
@@ -110,7 +110,7 @@ describe("several devices per person", () => {
     const { m: phone, store } = await device(r, alice, "old-phone");
     const { m: bob } = await device(r, generateKeyPair().secretKey, "bob");
     // Alice created the chat, so her old phone is its committer.
-    const chat = await phone.createChat([bob.identity.publicKey]);
+    const chat = await phone.createChat([bob.me]);
     await phone.sendText(chat, "Before the phone was lost");
     await bob.sync();
 
@@ -119,7 +119,7 @@ describe("several devices per person", () => {
     for (const [k, v] of store.map) copy.map.set(k, v);
     const { m: newPhone } = await device(r, alice, "new-phone", copy);
     expect(newPhone.device).not.toBe(phone.device);
-    expect(newPhone.identity.publicKey).toBe(phone.identity.publicKey);
+    expect(newPhone.me).toBe(phone.me);
 
     await newPhone.sync(); // retires the old phone in each chat and waits
     expect((await newPhone.chats())[0]).toMatchObject({ id: chat, waiting: true });
@@ -147,7 +147,7 @@ describe("several devices per person", () => {
     const { m: phone } = await device(r, alice, "phone");
     const { m: tablet } = await device(r, alice, "tablet");
     const { m: bob } = await device(r, generateKeyPair().secretKey, "bob");
-    const chat = await bob.createChat([phone.identity.publicKey]);
+    const chat = await bob.createChat([phone.me]);
     await phone.sync();
     await tablet.sync();
 
@@ -166,10 +166,10 @@ describe("several devices per person", () => {
     expect(await Messenger.adoptIdentity(fresh, alice.secretKey)).toBe(true);
     expect((await fresh.list("kp:")).length).toBe(0);
     const { m } = await device(r, generateKeyPair().secretKey, "new-phone", fresh);
-    expect(m.identity.publicKey).toBe(alice.publicKey);
+    expect(m.me).toBe(alice.keyId);
 
     const { m: bob, store: busy } = await device(r, generateKeyPair().secretKey, "bob");
-    await bob.createChat([m.identity.publicKey]);
+    await bob.createChat([m.me]);
     expect(await Messenger.adoptIdentity(busy, alice.secretKey)).toBe(false);
   });
 });

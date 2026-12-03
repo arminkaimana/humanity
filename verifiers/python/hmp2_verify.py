@@ -541,12 +541,229 @@ def ed25519_verify(public_key, message, signature):
     return _point_equal(left, right)
 
 
-# --- HMP key helpers (PROTOCOL.md Section 1.3) -------------------------------
+# =============================================================================
+# 6b. ML-DSA-65 signature verification (FIPS 204)
+# =============================================================================
+#
+# Written from the algorithms of FIPS 204 (August 2024): pkDecode (Alg. 23),
+# sigDecode (Alg. 27), HintBitUnpack (Alg. 21), SampleInBall (Alg. 29),
+# RejNTTPoly and ExpandA (Alg. 30, 32), NTT and NTT^-1 (Alg. 41, 42),
+# Decompose and UseHint (Alg. 36, 40), w1Encode (Alg. 28), ML-DSA.Verify
+# (Alg. 3) and ML-DSA.Verify_internal (Alg. 8), for the parameter set ML-DSA-65.
+# Only verification is implemented; this program never signs anything. It is
+# not constant time, which is acceptable because it handles only public data.
+# The shared vectors check it against the TypeScript implementation
+# (@noble/post-quantum) and the Rust one (RustCrypto ml-dsa).
+
+DSA_Q = 8380417
+DSA_D = 13
+DSA_ZETA = 1753
+DSA65 = {"k": 6, "l": 5, "tau": 49, "lambda": 192, "gamma1": 1 << 19, "gamma2": (DSA_Q - 1) // 32,
+         "eta": 4, "beta": 196, "omega": 55}
+DSA65_PUBLIC_KEY_BYTES = 1952
+DSA65_SIGNATURE_BYTES = 3309
+
+
+def _bit_reverse8(n):
+    return int("{:08b}".format(n)[::-1], 2)
+
+
+_DSA_ZETAS = [pow(DSA_ZETA, _bit_reverse8(k), DSA_Q) for k in range(256)]
+_DSA_N_INV = 8347681   # 256^-1 mod q
+
+
+def _dsa_ntt(w):
+    a = list(w)
+    m = 0
+    length = 128
+    while length >= 1:
+        start = 0
+        while start < 256:
+            m += 1
+            z = _DSA_ZETAS[m]
+            for j in range(start, start + length):
+                t = z * a[j + length] % DSA_Q
+                a[j + length] = (a[j] - t) % DSA_Q
+                a[j] = (a[j] + t) % DSA_Q
+            start += 2 * length
+        length //= 2
+    return a
+
+
+def _dsa_ntt_inverse(w):
+    a = list(w)
+    m = 256
+    length = 1
+    while length < 256:
+        start = 0
+        while start < 256:
+            m -= 1
+            z = -_DSA_ZETAS[m]
+            for j in range(start, start + length):
+                t = a[j]
+                a[j] = (t + a[j + length]) % DSA_Q
+                a[j + length] = z * (t - a[j + length]) % DSA_Q
+            start += 2 * length
+        length *= 2
+    return [x * _DSA_N_INV % DSA_Q for x in a]
+
+
+def _unpack_bits(data, bits, count):
+    value = int.from_bytes(data, "little")
+    mask = (1 << bits) - 1
+    return [(value >> (i * bits)) & mask for i in range(count)]
+
+
+def _pack_bits(values, bits):
+    value = 0
+    for i, v in enumerate(values):
+        value |= v << (i * bits)
+    return value.to_bytes(len(values) * bits // 8, "little")
+
+
+def _shake256(data, n):
+    return hashlib.shake_256(data).digest(n)
+
+
+def _rej_ntt_poly(seed):
+    """RejNTTPoly: coefficients below q from SHAKE128(seed), three bytes at a time, top bit cleared."""
+    length = 840
+    while True:
+        stream = hashlib.shake_128(seed).digest(length)
+        out = []
+        pos = 0
+        while len(out) < 256 and pos + 3 <= length:
+            v = stream[pos] | (stream[pos + 1] << 8) | ((stream[pos + 2] & 0x7F) << 16)
+            pos += 3
+            if v < DSA_Q:
+                out.append(v)
+        if len(out) == 256:
+            return out
+        length *= 2
+
+
+def _sample_in_ball(seed, tau):
+    length = 272
+    while True:
+        stream = _shake256(seed, length)
+        signs = int.from_bytes(stream[:8], "little")
+        c = [0] * 256
+        pos = 8
+        ok = True
+        for i in range(256 - tau, 256):
+            while True:
+                if pos >= length:
+                    ok = False
+                    break
+                j = stream[pos]
+                pos += 1
+                if j <= i:
+                    break
+            if not ok:
+                break
+            c[i] = c[j]
+            c[j] = -1 if (signs >> (i + tau - 256)) & 1 else 1
+        if ok:
+            return c
+        length *= 2
+
+
+def _hint_bit_unpack(y, omega, k):
+    h = [[0] * 256 for _ in range(k)]
+    index = 0
+    for i in range(k):
+        if y[omega + i] < index or y[omega + i] > omega:
+            return None
+        first = index
+        while index < y[omega + i]:
+            if index > first and y[index - 1] >= y[index]:
+                return None
+            h[i][y[index]] = 1
+            index += 1
+    for i in range(index, omega):
+        if y[i] != 0:
+            return None
+    return h
+
+
+def _use_hint(hint, r, gamma2):
+    m = (DSA_Q - 1) // (2 * gamma2)
+    r_plus = r % DSA_Q
+    r0 = r_plus % (2 * gamma2)
+    if r0 > gamma2:
+        r0 -= 2 * gamma2
+    if r_plus - r0 == DSA_Q - 1:
+        r1 = 0
+        r0 -= 1
+    else:
+        r1 = (r_plus - r0) // (2 * gamma2)
+    if hint == 1 and r0 > 0:
+        return (r1 + 1) % m
+    if hint == 1 and r0 <= 0:
+        return (r1 - 1) % m
+    return r1
+
+
+def ml_dsa65_verify(public_key, message, signature, ctx=b""):
+    """FIPS 204 ML-DSA.Verify for ML-DSA-65 (pure, with a context string). Returns True or False, never raises."""
+    P = DSA65
+    k, l, gamma1, gamma2 = P["k"], P["l"], P["gamma1"], P["gamma2"]
+    if len(public_key) != DSA65_PUBLIC_KEY_BYTES or len(signature) != DSA65_SIGNATURE_BYTES or len(ctx) > 255:
+        return False
+    # pkDecode
+    rho = public_key[:32]
+    t1 = [_unpack_bits(public_key[32 + 320 * i:32 + 320 * (i + 1)], 10, 256) for i in range(k)]
+    # sigDecode
+    c_len = P["lambda"] // 4
+    c_tilde = signature[:c_len]
+    z_bytes = 32 * 20
+    z = []
+    for i in range(l):
+        raw = _unpack_bits(signature[c_len + z_bytes * i:c_len + z_bytes * (i + 1)], 20, 256)
+        z.append([gamma1 - v for v in raw])
+    h = _hint_bit_unpack(signature[c_len + z_bytes * l:], P["omega"], k)
+    if h is None:
+        return False
+    if max(abs(v) for poly in z for v in poly) >= gamma1 - P["beta"]:
+        return False
+    # Verify_internal with M' = 0 || len(ctx) || ctx || M
+    m_prime = bytes([0, len(ctx)]) + ctx + message
+    tr = _shake256(public_key, 64)
+    mu = _shake256(tr + m_prime, 64)
+    c = _sample_in_ball(c_tilde, P["tau"])
+    c_hat = _dsa_ntt([v % DSA_Q for v in c])
+    z_hat = [_dsa_ntt([v % DSA_Q for v in poly]) for poly in z]
+    w1 = []
+    for r in range(k):
+        acc = [0] * 256
+        for s_ in range(l):
+            a_hat = _rej_ntt_poly(rho + bytes([s_, r]))
+            zs = z_hat[s_]
+            for j in range(256):
+                acc[j] += a_hat[j] * zs[j]
+        t1_hat = _dsa_ntt([(v << DSA_D) % DSA_Q for v in t1[r]])
+        w_approx = _dsa_ntt_inverse([(acc[j] - c_hat[j] * t1_hat[j]) % DSA_Q for j in range(256)])
+        w1.append([_use_hint(h[r][j], w_approx[j], gamma2) for j in range(256)])
+    w1_encoded = b"".join(_pack_bits(poly, 4) for poly in w1)
+    return _shake256(mu + w1_encoded, c_len) == c_tilde
+
+
+# --- HMP key helpers (HMP-2 Section 1.3) -------------------------------------
+#
+# Two key types: composite ML-DSA-65 + Ed25519 keys (RFC 10073,
+# id-MLDSA65-Ed25519-SHA512), the author type of every kind except
+# mls_message; and Ed25519 keys, the one-time author type of mls_message.
+
+COMPOSITE_PUBLIC_KEY_BYTES = 1984
+COMPOSITE_SIGNATURE_BYTES = 3373
+COMPOSITE_PREFIX = b"CompositeAlgorithmSignatures2025"
+COMPOSITE_LABEL = b"COMPSIG-MLDSA65-Ed25519-SHA512"
+RE_COMPOSITE_KEY_TEXT = re.compile(r"[A-Za-z0-9_-]{2646}", re.ASCII)
 
 _public_key_cache = {}
 
 
-def is_public_key(value):
+def is_ed25519_public_key(value):
     """A base64url (43 characters) canonical Ed25519 point that is not of small order."""
     if not isinstance(value, str) or RE_PUBLIC_KEY_TEXT.fullmatch(value) is None:
         return False
@@ -560,14 +777,44 @@ def is_public_key(value):
     return result
 
 
+def is_public_key(value):
+    """A composite public key: 1984 bytes (2646 characters) whose Ed25519 component is a valid Ed25519 key."""
+    if not isinstance(value, str) or RE_COMPOSITE_KEY_TEXT.fullmatch(value) is None:
+        return False
+    if value in _public_key_cache:
+        return _public_key_cache[value]
+    try:
+        raw = from_base64url(value, COMPOSITE_PUBLIC_KEY_BYTES)
+        result = ed25519_is_valid_public_key(raw[DSA65_PUBLIC_KEY_BYTES:])
+    except HmpError:
+        result = False
+    _public_key_cache[value] = result
+    return result
+
+
 def key_id_of(public_key):
-    """key_id = HEX(SHA256("HMP:KEY_ID:1" || 0x00 || public_key_bytes))"""
-    return domain_hash(SEP["KEY_ID"], from_base64url(public_key, 32)).hex()
+    """key_id = HEX(SHA256("HMP:KEY_ID:1" || 0x00 || public_key_bytes)), for either key type."""
+    length = COMPOSITE_PUBLIC_KEY_BYTES if len(public_key) == 2646 else 32
+    return domain_hash(SEP["KEY_ID"], from_base64url(public_key, length)).hex()
+
+
+def composite_verify(public_key, message, signature):
+    """RFC 10073 Composite-ML-DSA.Verify for id-MLDSA65-Ed25519-SHA512 with an empty ctx. Both components must verify."""
+    if len(public_key) != COMPOSITE_PUBLIC_KEY_BYTES or len(signature) != COMPOSITE_SIGNATURE_BYTES:
+        return False
+    m_prime = COMPOSITE_PREFIX + COMPOSITE_LABEL + bytes([0]) + hashlib.sha512(message).digest()
+    if not ml_dsa65_verify(public_key[:DSA65_PUBLIC_KEY_BYTES], m_prime, signature[:DSA65_SIGNATURE_BYTES], COMPOSITE_LABEL):
+        return False
+    return ed25519_verify(public_key[DSA65_PUBLIC_KEY_BYTES:], m_prime, signature[DSA65_SIGNATURE_BYTES:])
 
 
 def verify_domain(public_key, signature, separator, data):
-    """Verify sign(separator, data) made by public_key. Never raises."""
+    """Verify sign(separator, data) made by a composite or Ed25519 public key. Never raises."""
     try:
+        if isinstance(public_key, str) and len(public_key) == 2646:
+            pub = from_base64url(public_key, COMPOSITE_PUBLIC_KEY_BYTES)
+            sig = from_base64url(signature, COMPOSITE_SIGNATURE_BYTES)
+            return composite_verify(pub, domain_input(separator, data), sig)
         sig = from_base64url(signature, 64)
         pub = from_base64url(public_key, 32)
     except HmpError:
@@ -748,9 +995,9 @@ PROTOCOL = "HMP"
 VERSION = 2
 PUBLIC_NETWORK = "humanity"
 
-SEP_EVENT = "HMP:EVENT:2"
-SEP_EVENT_SIG = "HMP:EVENT_SIG:2"
-SEP_KEY_LINK = "HMP:KEY_LINK:2"
+SEP_EVENT = "HMP:EVENT:2Q"            # "2Q": composite post-quantum signatures (HIP-0004)
+SEP_EVENT_SIG = "HMP:EVENT_SIG:2Q"
+SEP_KEY_LINK = "HMP:KEY_LINK:2Q"
 SEP_SEGMENT = "HMP:SEGMENT:2"
 SEP_TIMESTAMP = "HMP:TIMESTAMP:2"
 SEP_LINEAGE = "HMP:LINEAGE:2"
@@ -764,9 +1011,10 @@ KINDS = ("attestation", "filter_list", "key_package", "key_rotation", "letter", 
 TRANSIENT_KINDS = ("key_package", "mls_message")
 EVENT_FIELDS = ("protocol", "version", "network", "kind", "author", "created_at", "nonce", "difficulty", "prev", "body")
 
-MAX_EVENT_BYTES = 16384
+MAX_EVENT_BYTES = 24576
 MAX_FILTER_LIST_EVENT_BYTES = 262144
-MAX_LETTER_EVENT_BYTES = 65536
+MAX_LETTER_EVENT_BYTES = 81920
+MAX_KEY_PACKAGE_EVENT_BYTES = 32768
 MAX_DIFFICULTY = 64
 MAX_SEGMENT_BITS = 16
 MAX_FILTER_ENTRIES = 2000
@@ -788,7 +1036,8 @@ EMPTY_SET_ROOT = hashlib.sha256(b"").hexdigest()
 
 RE_LANGUAGE = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*", re.ASCII)
 RE_NONCE = re.compile(r"[0-9a-f]{32}", re.ASCII)
-RE_SIGNATURE = re.compile(r"[A-Za-z0-9_-]{86}", re.ASCII)
+RE_SIGNATURE = re.compile(r"[A-Za-z0-9_-]{4498}", re.ASCII)            # composite
+RE_ED25519_SIGNATURE = re.compile(r"[A-Za-z0-9_-]{86}", re.ASCII)
 RE_COUNTRY = re.compile(r"[A-Z]{2}", re.ASCII)
 RE_HTTPS_ENDPOINT = re.compile(
     r"https://[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)*", re.ASCII)
@@ -830,7 +1079,7 @@ def leading_zero_bits(id_hex):
 
 
 def compute_event_id(event):
-    """event_id = HEX(SHA256("HMP:EVENT:2" || 0x00 || JCS(event)))"""
+    """event_id = HEX(SHA256("HMP:EVENT:2Q" || 0x00 || JCS(event)))"""
     return object_hash(SEP_EVENT, event)
 
 
@@ -947,7 +1196,7 @@ def _check_key_rotation(issues, b, author):
     issues.exact_keys("$.body", b, ("new_key", "reason", "compromised_since", "new_key_sig"))
     new_key = b.get("new_key")
     if not is_public_key(new_key):
-        issues.add("$.body.new_key", "format", "Invalid Ed25519 public key")
+        issues.add("$.body.new_key", "format", "Invalid composite public key")
     elif new_key == author:
         issues.add("$.body.new_key", "value", "The new key must differ from the author key")
     if b.get("reason") not in ROTATION_REASONS:
@@ -1279,7 +1528,7 @@ def _check_letter(issues, b, created_at):
 
 MLS_SCHEME = "hmp-mls-1"
 KEY_PACKAGE_ROLES = ("bot", "person")
-MAX_KEY_PACKAGE_BYTES = 8192
+MAX_KEY_PACKAGE_BYTES = 16384
 MAX_MLS_PAYLOAD_BYTES = 11000
 MAX_KEY_PACKAGE_RELAYS = 5
 MAX_KEY_PACKAGE_DAYS = 90
@@ -1368,8 +1617,11 @@ def validate_event_shape(value):
     kind = value.get("kind")
     if not isinstance(kind, str) or kind not in KINDS:
         issues.add("$.kind", "value", "Unknown kind")
-    if not is_public_key(value.get("author")):
-        issues.add("$.author", "format", "Invalid Ed25519 public key")
+    if kind == "mls_message":
+        if not is_ed25519_public_key(value.get("author")):
+            issues.add("$.author", "format", "Invalid Ed25519 public key")
+    elif not is_public_key(value.get("author")):
+        issues.add("$.author", "format", "Invalid composite public key")
     if not is_rfc3339_utc(value.get("created_at")):
         issues.add("$.created_at", "format", "Expected RFC 3339 UTC timestamp")
     nonce = value.get("nonce")
@@ -1421,13 +1673,15 @@ def verify_signed_event(signed, expected_network=None):
     shape = validate_event_shape(signed.get("event"))
     issues.items.extend(shape)
     sig = signed.get("sig")
-    if not isinstance(sig, str) or RE_SIGNATURE.fullmatch(sig) is None:
+    event_value = signed.get("event")
+    sig_pattern = RE_ED25519_SIGNATURE if is_object(event_value) and event_value.get("kind") == "mls_message" else RE_SIGNATURE
+    if not isinstance(sig, str) or sig_pattern.fullmatch(sig) is None:
         issues.add("$envelope.sig", "format", "Expected base64url signature")
     if issues.items:
         return None, issues.items
     event = signed["event"]
     try:
-        limit = {"filter_list": MAX_FILTER_LIST_EVENT_BYTES, "letter": MAX_LETTER_EVENT_BYTES}.get(event["kind"], MAX_EVENT_BYTES)
+        limit = {"filter_list": MAX_FILTER_LIST_EVENT_BYTES, "letter": MAX_LETTER_EVENT_BYTES, "key_package": MAX_KEY_PACKAGE_EVENT_BYTES}.get(event["kind"], MAX_EVENT_BYTES)
         if len(canonical_bytes(event)) > limit:
             issues.add("$", "size", "Event too large")
             return None, issues.items
@@ -1774,6 +2028,22 @@ class VectorRunner(BaseVectorRunner):
         _id, issues = verify_signed_event(v["valid"][0]["signed"], "humanity")
         self.check("event of another network", bool(issues))
 
+    def run_composite(self):
+        v = self.load("composite.json")
+        for key in v["keys"]:
+            pub = from_base64url(key["public_key"])
+            seed = from_base64url(key["secret_key"])
+            # Python checks only the Ed25519 part of key derivation; ML-DSA key generation is not implemented here.
+            ed_pub = pub[-32:]
+            ed_seed = seed[-32:]
+            self.check("key %s: Ed25519 component" % key["name"], ed25519_public_key_from_seed(ed_seed) == ed_pub)
+            self.check("key %s: key_id" % key["name"], key_id_of(key["public_key"]) == key["key_id"])
+            checker = is_public_key if key["name"] == "composite" else is_ed25519_public_key
+            self.check("key %s: valid public key" % key["name"], checker(key["public_key"]))
+        for c in v["cases"]:
+            ok = verify_domain(c["public_key"], c["signature"], c["separator"], bytes.fromhex(c["data_hex"]))
+            self.check("signature: " + c["name"], ok == c["valid"])
+
     def run_pow_segments(self):
         for c in self.load("pow.json")["cases"]:
             self.check("pow %s" % c["id"][:12], leading_zero_bits(c["id"]) == c["leading_zero_bits"])
@@ -1875,6 +2145,7 @@ class VectorRunner(BaseVectorRunner):
 
     def run_all(self):
         for name, func in (
+            ("composite.json", self.run_composite),
             ("events.json", self.run_events),
             ("agreement.json", self.run_agreement),
             ("pow.json, segments.json", self.run_pow_segments),

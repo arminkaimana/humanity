@@ -30,7 +30,7 @@ A bot is an ordinary member of the chats it is added to and reads everything sen
 
 ## What it does
 
-- **Identity.** A messaging key (Ed25519) per messenger, used for nothing else. Contact cards (`humanity://contact/…`) carry the key and the relay, never a name.
+- **Identity.** A messaging key (composite ML-DSA-65 + Ed25519, HIP-0004) per person, used for nothing else. A person is known by its `key_id`: MLS credentials and contact cards (`humanity://contact/…`, version 2) carry the `key_id` and the relay, never a name. Each `mls_message` is signed with a fresh Ed25519 key.
 - **Key packages** are published as `key_package` events signed by the messaging key; the MLS credential names that key, and receivers check it.
 - **Messages** are `mls_message` events signed with a fresh key each, in mailboxes derived from MLS secrets (a Welcome mailbox per KeyPackage, a group mailbox per epoch).
 - **Cipher suite 3** (X25519, ChaCha20-Poly1305, SHA-256, Ed25519). It runs without WebCrypto (Hermes in React Native): hashing, signatures and the AEAD come from ts-mls's noble provider, HPKE from hpke-js with its pure X25519 KEM, and HMAC and HKDF from `@noble/hashes`. A test checks that it interoperates with ts-mls's WebCrypto implementation.

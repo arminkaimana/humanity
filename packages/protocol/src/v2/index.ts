@@ -9,5 +9,5 @@ export * from "./letter.js";
 export * from "./messaging.js";
 
 // Shared primitives that HMP 2 clients need, re-exported so that browsers can import only the HMP 2 entry point.
-export { generateKeyPair, keyPairFromSecret, keyIdOf, isPublicKey, type KeyPair } from "../keys.js";
+export { generateKeyPair, generateEd25519KeyPair, keyPairFromSecret, keyIdOf, isPublicKey, isEd25519PublicKey, isCompositePublicKey, COMPOSITE, type KeyPair } from "../keys.js";
 export { canonicalize, parseStrictJson } from "../jcs.js";

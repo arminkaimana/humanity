@@ -30,7 +30,7 @@ describe("files in chats", () => {
     const r = await relay();
     const alice = await person(r);
     const bob = await person(r);
-    const chat = await alice.createChat([bob.identity.publicKey]);
+    const chat = await alice.createChat([bob.me]);
     const bytes = photo(25_000);
 
     const sent = await alice.sendFile(chat, { name: "../garden.jpg", mime: "image/jpeg", bytes, caption: "Our garden", width: 1280, height: 960 });
@@ -58,7 +58,7 @@ describe("files in chats", () => {
     const r = await relay();
     const alice = await person(r);
     const bob = await person(r);
-    const chat = await alice.createChat([bob.identity.publicKey]);
+    const chat = await alice.createChat([bob.me]);
     await expect(alice.sendFile(chat, { name: "big.bin", mime: "application/octet-stream", bytes: photo(MAX_FILE_BYTES + 1) })).rejects.toMatchObject({ code: "file_too_large" });
     const biggest = await alice.sendFile(chat, { name: "max.bin", mime: "not a mime", bytes: photo(MAX_FILE_BYTES) });
     expect(biggest.file!.mime).toBe("application/octet-stream");

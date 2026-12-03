@@ -1,12 +1,14 @@
 /**
  * What the messenger needs from a Relay (HMP-2 Section 8.1): its network and minimum difficulty, listing events by
- * kind, author or mailbox, and submitting. Everything returned is untrusted and verified by the caller.
+ * kind, author, author key_id or mailbox, and submitting. Everything returned is untrusted and verified by the caller.
  */
 import { v2 } from "@humanity/protocol";
 
 export interface ListQuery {
   kind: "key_package" | "mls_message";
   author?: string;
+  /** key_id of the author key (HMP-2 Section 8.1). */
+  authorId?: string;
   mailboxes?: string[];
   after?: string;
   limit?: number;
@@ -64,6 +66,7 @@ export class HttpRelay implements MessagingRelay {
   async list(q: ListQuery) {
     const p = new URLSearchParams({ kind: q.kind, limit: String(q.limit ?? 200) });
     if (q.author) p.set("author", q.author);
+    if (q.authorId) p.set("author_id", q.authorId);
     if (q.mailboxes) p.set("mailbox", q.mailboxes.join(","));
     if (q.after) p.set("after", q.after);
     const r = ((await this.json(`/v2/events?${p}`)) ?? {}) as { events?: unknown; next?: unknown; more?: unknown };

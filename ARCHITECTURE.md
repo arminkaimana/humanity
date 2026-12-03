@@ -24,7 +24,7 @@ There is no central component. The official deployment at humanmemoryprotocol.or
 
 | Package | Role | Platform |
 | --- | --- | --- |
-| `packages/protocol` | Canonical JSON, keys and strict Ed25519, hashing, Merkle sets, HMP 2 events, kinds, proof of work, segments, timestamps, interpretation, archive verification | Any JavaScript runtime, no platform APIs |
+| `packages/protocol` | Canonical JSON, composite ML-DSA-65 + Ed25519 keys and strict Ed25519, hashing, Merkle sets, HMP 2 events, kinds, proof of work, segments, timestamps, interpretation, archive verification | Any JavaScript runtime, no platform APIs |
 | `verifiers/python` | Independent implementation of the same rules; plain-text reader | Python 3.9+, standard library only |
 | `packages/database` | SQL access for SQLite and Cloudflare D1, migrations | Node.js, Workers |
 | `packages/core` | Event store, relay service and policy, Guardian sync, manifests, timestamp batching, archive export and import, OpenTimestamps client | Node.js, Workers |

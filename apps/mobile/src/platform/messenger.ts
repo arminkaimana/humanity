@@ -5,6 +5,7 @@
  */
 import type { SqlDatabase } from "@humanity/database";
 import { HttpRelay, Messenger } from "@humanity/messenger";
+import { isCompositeSecretKey } from "@humanity/protocol";
 import { SqlMessengerStore } from "../logic/messengerStore";
 import { installationId, messagingKeySecret, storeMessagingKey } from "./device";
 
@@ -12,6 +13,7 @@ export async function openMessenger(personal: SqlDatabase, relayUrl: string): Pr
   const synced = await messagingKeySecret().catch(() => null);
   const m = await Messenger.open(new SqlMessengerStore(personal), new HttpRelay(relayUrl), { identitySecret: synced ?? undefined, installation: await installationId() });
   // The first device of a person shares its key; a device that already had chats under another key keeps its own.
-  if (!synced) await storeMessagingKey(m.identity.secretKey).catch(() => undefined);
+  // An Ed25519-only key from before HIP-0004 is replaced by the messenger's new composite key, which is shared instead.
+  if (!synced || !isCompositeSecretKey(synced)) await storeMessagingKey(m.identity.secretKey).catch(() => undefined);
   return m;
 }

@@ -459,7 +459,7 @@ export const es: Record<MessageKey, string> = {
   "letters.noNetwork": "No se puede contactar con el relé, así que la carta no se puede sellar ahora. Tu texto sigue aquí; inténtalo más tarde.",
   "letters.sealing": "Sellando la carta… {n} intentos",
   "letters.consentOk": "Sellar",
-  "letters.consentText": "La carta se guardará cifrada en una red pública. Personas que no conoces pueden conservar copias indefinidamente y no se puede borrar. La protege un cifrado que puede debilitarse con las décadas: nadie puede garantizar que siga siendo ilegible ni que se conserve. Su fecha de apertura y su tamaño aproximado son visibles para todos.",
+  "letters.consentText": "La carta se guardará cifrada en una red pública. Personas que no conoces pueden conservar copias indefinidamente y no se puede borrar. La protege un cifrado que puede debilitarse con las décadas: nadie puede garantizar que siga siendo ilegible ni que se conserve. Su fecha de apertura y su tamaño aproximado son visibles para todos. La fecha la guarda la red pública drand con su criptografía; si se rompiera, quien tenga el código de la carta podría abrirla antes, pero nadie más podría leerla.",
   "letters.consentTitle": "¿Sellar esta carta en la red?",
   "letters.sealedMark": "Se cifra en este teléfono · solo sus destinatarios pueden abrirla",
   "settings.transfer": "Pasar a otro dispositivo",

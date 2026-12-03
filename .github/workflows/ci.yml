@@ -36,7 +36,7 @@ jobs:
         run: |
           python3 -I verifiers/python/hmp2_verify.py vectors tests/protocol-vectors/v2
           python3 -I -m unittest discover -s verifiers/python
-      - name: Second implementation that opens letters (Rust, HIP-0002 Section 10)
+      - name: Independent implementation (letters, composite signatures) (Rust, HIP-0002 Section 10)
         run: |
           cargo build --release --locked --manifest-path verifiers/rust/Cargo.toml
           verifiers/rust/target/release/hmp2-letters vectors tests/protocol-vectors/v2
