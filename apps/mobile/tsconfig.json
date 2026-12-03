@@ -2,6 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
+    // Each app type-checks against its own @types/react (19 for the app, 18 for the website). Without this, libraries
+    // resolve React types through pnpm's shared hoisting folder, which holds whichever version was linked last.
+    "paths": {
+      "react": ["./node_modules/@types/react/index.d.ts"],
+      "react/*": ["./node_modules/@types/react/*"]
+    },
     "lib": ["ES2022"],
     "types": []
   },
